@@ -98,12 +98,12 @@ void initGraphics(void) {
 }
 
 void cleanup(void) {
-    uint8 regs[0xe];
+    union REGS regs;
     if (timerHandlerInstalled == 1) {
         restoreTimerIrqHandler();
     }
-    regs[1] = 0; // func 0
-    regs[0] = 3; // mode 3 (80x25)
-    intDispatch(IRQ_VIDEO, regs, regs);
+    regs.h.ah = 0; // func 0
+    regs.h.al = 3; // mode 3 (80x25)
+    intDispatch(IRQ_VIDEO, &regs, &regs);
     misc_clearKeyFlags();
 }

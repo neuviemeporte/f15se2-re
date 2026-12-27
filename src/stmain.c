@@ -276,8 +276,8 @@ void checkQuitFlag(void) {
 #endif
 
 void initGraphics() {
-    /* unused stack data eliminated by compiler, but original binary has sub sp,0xe in preamble - ??? */
-    uint8 unused[14];
+    /* Never used, but the original makes room for it. */
+    union REGS unused;
     seedRandom();
     gfx_setPageN(0);
     gfx_allocPage(0);
@@ -294,13 +294,13 @@ void initGraphics() {
 }
 
 void cleanup(void) {
-    uint8 regs[0xe];
+    union REGS regs;
     if (timerHandlerInstalled == 1) {
         restoreTimerIrqHandler();
     }
-    regs[1] = 0; // func 0
-    regs[0] = 3; // mode 3 (80x25)
-    intDispatch(IRQ_VIDEO, regs, regs);
+    regs.h.ah = 0; // func 0
+    regs.h.al = 3; // mode 3 (80x25)
+    intDispatch(IRQ_VIDEO, &regs, &regs);
     misc_clearKeyFlags();
 }
 
@@ -370,9 +370,9 @@ void drawLine(const int16 *pageNum, int16 x1, int16 y1, int16 x2, int16 y2, int1
 
 void showPic640(const char *filename) {
     int16 fileHandle;
-    callRegsSet[1] = INT_VID_MODESET;
-    callRegsSet[0] = MODE_640_350;
-    intDispatch(IRQ_VIDEO, callRegsSet, callRegsSet);
+    callRegsSet.h.ah = INT_VID_MODESET;
+    callRegsSet.h.al = MODE_640_350;
+    intDispatch(IRQ_VIDEO, &callRegsSet, &callRegsSet);
     gfx_setDac(4);
     fileHandle = openFileWrapper(filename, 0);
     picBlit(fileHandle, 0);

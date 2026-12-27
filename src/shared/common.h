@@ -7,6 +7,7 @@
 #include "../inttype.h"
 #include "../const.h"
 #include "../pointers.h"
+#include <dos.h>
 
 /* program teardown - stmain.c, enmain.c */
 void cleanup(void);
@@ -25,7 +26,7 @@ int16 randMul(uint16 limit);
 /* strings and memory - strmem.asm */
 void strcpyFromFar(char *dst, const char FAR *src);
 void memcpyFromFar(void *dst, const void FAR *src, int16 count);
-void intDispatch(int16 intNum, uint8 *inRegs, uint8 *outRegs);
+void intDispatch(int16 intNum, union REGS *inRegs, union REGS *outRegs);
 void dos_printstring(const char *str);
 
 /* overlays - ovlload.asm */

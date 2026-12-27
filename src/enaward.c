@@ -61,10 +61,12 @@ extern const int32 medalThresholds[] = {1000L, 2500L, 4000L, 6400L, 7800L};
 /* not used */
 const uint8 medalTrailingData[] = {4, 3, 3, 2, 7, 5, 3, 2, 8, 7, 4, 2, 8, 6, 5, 3};
 
-/* colorStyleTable - color/style table (16 int16 entries) */
-int16 colorStyleTable[] = {
-    0x0006, 0x009D, 0x00DB, 0x00BD, 0x00D9, 0x0093, 0x0039, 0x0002,
-    0x0078, 0x0087, 0x0000, 0x0000, 0x0000, 0x0000, 0x008D, 0x0000};
+/* The color pairs a blinking menu item goes through: how many, then the pairs. */
+uint16 colorStyleTable[2][7] = {
+    {6, 0x9D, 0xDB, 0xBD, 0xD9, 0x93, 0x39},
+    {2, 0x78, 0x87}};
+/* not used */
+uint16 unusedColorStyle[2] = {0x8D, 0};
 
 /* Map view bounds */
 extern const int16 mapViewX1 = 8;
@@ -97,7 +99,7 @@ void showPostMissionAwards(void) {
             drawStringCentered(awardPage, "your family and friends mourn your loss.", 36, 182, 250);
         } else {
             // 1fa8
-            if (((uint16)gameVars->rank < 6) && (promoThresholds[gameVars->rank] < gameVars->totalScore)) {
+            if ((gameVars->rank < 6) && (promoThresholds[gameVars->rank] < gameVars->totalScore)) {
                 gfx_setFadeSteps(6);
                 openShowPic("promo.pic", *awardPage);
                 awardColor = 1;
@@ -113,7 +115,7 @@ void showPostMissionAwards(void) {
                 if (totalPoints > medalThresholds[idx])
                     break;
             }
-            if (idx < 0 || gameVars->medals & (1 << (char)idx))
+            if (idx < 0 || gameVars->medals & (1 << idx))
                 goto done;
             gfx_waitRetrace();
             gfx_setFadeSteps(10);
@@ -123,7 +125,7 @@ void showPostMissionAwards(void) {
             strcpy(stringBuffer, "the ");
             strcat(stringBuffer, medalNames[idx]);
             drawStringCentered(awardPage, stringBuffer, 36, 183, 250);
-            gameVars->medals |= (1 << (char)idx);
+            gameVars->medals |= (1 << idx);
         }
         gfx_commitPage();
         gfx_flipPage();

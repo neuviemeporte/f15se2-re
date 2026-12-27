@@ -22,7 +22,7 @@
 uint8 g_dacSupported = 0;
 uint8 exitCode = 0x81;
 int16 gfxModeUnset = 0;
-int16 f15DgtlResult = 0;
+uint16 f15DgtlResult = 0;
 /* The world's files. egame copies the name of the theater's over the first. */
 char *regnStr = (char *)"regn.xxx";
 const char *scenarioPlh[8] = {

@@ -38,7 +38,7 @@ extern uint8 cbreakHit;
 extern uint8 timerCounter3;
 extern uint8 timerCounter4;
 extern char selectDone;
-extern int16 colorStyleTable[];
+extern uint16 colorStyleTable[][7];
 extern struct SpriteParams *spriteAirBlink;
 extern struct SpriteParams *spriteSamBlink;
 extern struct SpriteParams *spriteGroundBlink;

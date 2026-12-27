@@ -63,7 +63,7 @@ char unusedIntQZ[1546];
 int16 mapObjTotal;
 uint8 worldUnitFlags[100];
 int16 unusedBE;
-uint8 callRegsSet[14];
+union REGS callRegsSet;
 uint8 unitSideTable[100];
 int16 routeDistOffset;
 int16 unusedAK;

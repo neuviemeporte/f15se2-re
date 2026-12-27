@@ -701,5 +701,5 @@ void setTimedMessage(char *message) {
 
 // ==== seg000:0xa224 ====
 int16 missileTargetCompat(int16 weaponType, int16 objIdx) {
-    return (int16)(char)g_targetCompatTable[weaponType * 13 + ((int16)(char)unitSideTable[targetObjectTable[objIdx].nameIndex & 0x7f] & 0xf)];
+    return g_targetCompatTable[weaponType * 13 + (unitSideTable[targetObjectTable[objIdx].nameIndex & 0x7f] & 0xf)];
 }

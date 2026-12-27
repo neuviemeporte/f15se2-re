@@ -122,8 +122,7 @@ int16 showMsgWaitKey(const char *msg) {
 
 void replaceExtension(char *path, const char *source) {
     int8 ch;
-    for (; (ch = *path) != '.';) {
-        if (ch == 0) break;
+    while ((ch = *path) != '.' && ch != 0) {
         path++;
     }
     strcpy(path, source);

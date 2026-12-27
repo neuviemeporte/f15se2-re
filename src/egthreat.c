@@ -57,7 +57,7 @@ void updateThreatSites() {
             targetObjectTable[siteIdx].threatTimer -= 1;
             if (targetObjectTable[siteIdx].threatTimer <= 0) {
                 targetObjectTable[siteIdx].threatTimer =
-                    ((int16)(char)g_frameRateScaling << 8) /
+                    (g_frameRateScaling << 8) /
                         ((targetObjectTable[siteIdx].alertLevel >> 3) + 0x20) +
                     siteIdx / 2;
             }
@@ -103,7 +103,7 @@ void fireGroundThreat(int16 targetIdx) {
     (void)unusedG;
 
     threatType = targetObjectTable[targetIdx].active;
-    score = computeThreatRangeBearing(targetObjectTable[targetIdx].mapX, targetObjectTable[targetIdx].mapY, 0, threatType, sectorHeading, (int16 *)siteRange);
+    score = computeThreatRangeBearing(targetObjectTable[targetIdx].mapX, targetObjectTable[targetIdx].mapY, 0, threatType, sectorHeading, siteRange);
     g_threatToneLevel = 0;
     if (score > 0) {
         clampedRange = score;
@@ -186,8 +186,10 @@ void fireGroundThreat(int16 targetIdx) {
 }
 
 // ==== seg000:0x660e ====
-int16 computeThreatRangeBearing(int16 threatX, int16 threatY, int16 threatAlt, int16 threatType, int16 *outBearing, int16 *outRange) {
-    int16 threatBearing, deltaX, mapDist, deltaY;
+uint16 computeThreatRangeBearing(int16 threatX, int16 threatY, int16 threatAlt, int16 threatType, int16 *outBearing, uint16 *outRange) {
+    int16 threatBearing, deltaX;
+    uint16 mapDist;
+    int16 deltaY;
     uint16 score;
     char unusedL[4];
 
@@ -200,7 +202,7 @@ int16 computeThreatRangeBearing(int16 threatX, int16 threatY, int16 threatAlt, i
     deltaY = playerMapYNow - threatY;
     mapDist = (uint16)rangeApprox(deltaX, deltaY) >> 6;
     threatBearing = computeBearing(deltaX, -deltaY);
-    score = (score = (g_threatTypes[threatType].dangerTier + g_difficulty * 2 + 3) * g_threatTypes[threatType].lethality / 16) * (((uint16)g_playerViewAlt >> 6) + 0x40) >> 7;
+    score = (score = (g_threatTypes[threatType].dangerTier + g_difficulty * 2 + 3) * g_threatTypes[threatType].lethality / 16) * ((g_playerViewAlt >> 6) + 0x40) >> 7;
     *outBearing = threatBearing;
     *outRange = mapDist;
     return score;
@@ -245,7 +247,8 @@ int16 g_lastSpawnTick = 0;
 
 // ==== seg000:0x67b4 ====
 void updateObjects(void) {
-    int16 unusedK, goalHeading, newPitch, relSector, viewBearing, skillTier, baseBearing, targetRange;
+    int16 unusedK, goalHeading, newPitch, relSector, viewBearing, skillTier, baseBearing;
+    uint16 targetRange;
     char unused[4];
     int16 ledDir, noseDir, siteNum, tgtIdx, fireTime, planeIdx, flownLen, mode, wantedCmd, leastScore, tgtX, routeX, tiltDelta, trackSlot, horizStep, vel, tgtY, routeY, smokeNum, tgtZ, fuelRadius;
 
@@ -354,9 +357,9 @@ void updateObjects(void) {
                 targetRange = rangeApprox(routeX, routeY);
                 newPitch = computeBearing((tgtZ - mapPlaneList[planeIdx].alt) >> 5, targetRange);
                 newPitch = clampRange(newPitch, -0x2000, 0x1000);
-                if (mode == 1 && (uint16)targetRange < 0x600) {
+                if (mode == 1 && targetRange < 0x600) {
                     g_activeThreatCount++;
-                    if ((uint16)targetRange < 0x400 && !(frameTick & 3) &&
+                    if (targetRange < 0x400 && !(frameTick & 3) &&
                         abs(mapPlaneList[planeIdx].heading - goalHeading) < 0x800 &&
                         abs(mapPlaneList[planeIdx].pitch - newPitch) < 0x800) {
                         trackSlot = ((frameTick >> 2) & 3) + bulletEntryCount;
@@ -503,9 +506,8 @@ void updateObjects(void) {
                 mapPlaneList[planeIdx].posX = (int16)(mapPlaneList[planeIdx].worldX >> 5);
                 mapPlaneList[planeIdx].posY = (int16)(mapPlaneList[planeIdx].worldY >> 5);
 
-                if (mapPlaneList[planeIdx].alt <= 30000) {
-                    /* below the ceiling */
-                } else {
+                if (mapPlaneList[planeIdx].alt > 30000) {
+                    DEBUG_CHECK();
                     mapPlaneList[planeIdx].pitch = 0;
                 }
 
@@ -520,7 +522,7 @@ void updateObjects(void) {
                     }
                 }
 
-                if ((uint16)targetRange < 0x10 && mode == 2) {
+                if (targetRange < 0x10 && mode == 2) {
                     if (mapPlaneList[planeIdx].flags & AIRCRAFTF_APPROACH) {
                         mapPlaneList[planeIdx].flags |= AIRCRAFTF_LANDED;
                     } else {
@@ -567,15 +569,16 @@ void updateObjects(void) {
                     mapPlaneList[planeIdx].posX,
                     mapPlaneList[planeIdx].posY);
 
-                if ((mapPlaneList[planeIdx].flags & AIRCRAFTF_PRESENT) &&
-                    (fireTime = (((uint8)planeIdx & 8) >> 3) + (planeIdx & 7) * 2,
-                     frameTick % (g_frameRateScaling << 4) == fireTime * g_frameRateScaling) &&
-                    !(mapPlaneList[planeIdx].flags & AIRCRAFTF_SHOT_DOWN)) {
-                    fireAirThreat(planeIdx);
+                if (mapPlaneList[planeIdx].flags & AIRCRAFTF_PRESENT) {
+                    fireTime = ((planeIdx & 8) >> 3) + (planeIdx & 7) * 2;
+                    if (frameTick % (g_frameRateScaling << 4) == fireTime * g_frameRateScaling &&
+                        !(mapPlaneList[planeIdx].flags & AIRCRAFTF_SHOT_DOWN)) {
+                        fireAirThreat(planeIdx);
+                    }
                 }
             } else {
                 /* Free slot: launch an aircraft from an airfield within range of the alert. */
-                if (((uint8)planeIdx & 7) == (((uint8)(missionFrameTick >> 4)) & 7)) {
+                if ((planeIdx & 7) == ((missionFrameTick >> 4) & 7)) {
                     if (planeIdx < mapPlanesNumber - 4) {
                         if (planeIdx != 0) {
                             if (224 / (g_difficulty + 2) < missionFrameTick - g_lastSpawnTick) {
@@ -588,7 +591,7 @@ void updateObjects(void) {
                                                 routeY = aimPointY - targetObjectTable[tgtIdx].mapY;
                                                 targetRange = (uint16)rangeApprox(routeX, routeY) >> 6;
                                                 fuelRadius = aircraftTypes[g_threatSpec].range;
-                                                if ((uint16)(fuelRadius / 2) > (uint16)targetRange) {
+                                                if (fuelRadius / 2 > targetRange) {
                                                     g_lastSpawnTick = missionFrameTick;
                                                     spawnEnemyAircraft(planeIdx, tgtIdx);
                                                     scheduleEventCheck(planeIdx + VIEWOBJ_AIRCRAFT, 2);
@@ -610,7 +613,9 @@ void updateObjects(void) {
 void fireAirThreat(int16 objIdx) {
     char unusedL0[4];
     uint16 acqRange;
-    int16 idx, missileSlot, range, threatBearing;
+    int16 idx, missileSlot;
+    uint16 range;
+    int16 threatBearing;
     char unusedL[8];
     int16 unused;
     char unusedG[4];
@@ -629,11 +634,11 @@ void fireAirThreat(int16 objIdx) {
         mapPlaneList[objIdx].posY,
         mapPlaneList[objIdx].alt,
         idx,
-        &threatBearing, (int16 *)&acqRange);
+        &threatBearing, &acqRange);
 
     g_threatToneLevel = 4;
 
-    if ((uint16)range > acqRange) {
+    if (range > acqRange) {
         /* close enough — increment heat */
         mapPlaneList[objIdx].damage += ((g_difficultyTier + g_difficulty) * 16 + 0x20) >> ((ownAircraftFlags & 0x10) != 0);
 

@@ -57,11 +57,11 @@ char previousPositionShown;
 int16 g_samShowTtl;
 /* The objects of the map tiles */
 uint8 terrainObjBuf[4000];
-int16 stallSpeedScaled;
+uint16 stallSpeedScaled;
 uint8 gridResWorld[64];
 int16 firedMissileSlot;
 int16 unusedIntKV;
-int16 airspeed;
+uint16 airspeed;
 int16 g_enemyAircraftCount;
 int16 camOrientMatrix[9];
 /* Where the camera was in the last frames, for the delayed view */
@@ -90,7 +90,7 @@ struct SimObject mapPlaneList[20];
 int16 g_missileTonePause;
 int32 camWorldY;
 int16 aimPointX;
-int16 g_ourLiftForce;
+uint16 g_ourLiftForce;
 int16 g_currentWreckFallVel;
 int16 camWorldZ;
 int16 aimPointY;
@@ -101,7 +101,7 @@ struct DynTileOverride addedTileList[30];
 int16 aimPointZ;
 int16 unusedIntOZ;
 int32 g_playerWorldX;
-int16 g_lastShotTimeLeft;
+uint16 g_lastShotTimeLeft;
 /* Filled by findNearestTileObject */
 struct TileObject foundTile;
 int16 unusedIntQU;
@@ -111,22 +111,22 @@ struct ReplayEvent g_missionTracks[256];
 /* The coordinates the points of 3D objects are made of */
 int16 g_shapeVertValuesX[32];
 int16 g_ejectSequence;
-uint8 g_modelCornerYTable[0x40];
+int16 g_modelCornerYTable[32];
 int16 g_scopeRangeArcDistance;
 uint8 g_modelCornerPoolZ[0x10];
 ViewMode g_cameraViewKind;
 int16 g_waypointAngle;
 int16 lookPitchAngle;
 int16 arcLabelTarget;
-int16 skyFillNo;
+uint8 skyFillNo;
 int16 unusedIntRX;
 int16 g_globeBufferRadii[16];
 int16 ourHitGridX;
 int16 surfaceGroundHeight;
 int16 playerPlaneTacmapX;
-int16 g_shotDownMapX;
+uint16 g_shotDownMapX;
 /* Object numbers of destroyed targets, by what they stood on */
-uint8 waterHitName[4];
+char waterHitName[4];
 int16 g_lastHitSitePosY;
 int16 g_modelFormatMagic;
 int16 g_startState;
@@ -136,7 +136,7 @@ int16 playerMapYNow;
 int16 mapObjTotal;
 /* 0xFF while something happens. The three are shifted down each frame, but nothing reads them */
 int16 g_unusedFlagHistoryA;
-int16 g_shotDownMapY;
+uint16 g_shotDownMapY;
 uint8 worldUnitFlags[0x64];
 int16 g_ringScopeBegin;
 int16 g_threatScopeRingEndAngle;
@@ -148,7 +148,7 @@ union REGS callRegsSet;
 int16 g_unusedEventPrevB;
 int16 shotDownPosAlt;
 /* What each kind of unit is */
-uint8 unitSideTable[UNIT_STATE_COUNT];
+int8 unitSideTable[UNIT_STATE_COUNT];
 int16 g_glidePathSymbolRow;
 int16 g_aamLockOnFlag;
 int16 routeDistOffset;
@@ -164,7 +164,7 @@ int16 bombTargetIdx;
 int16 unusedAP;
 int32 g_viewTargetY;
 int16 crashViewpointMapX;
-uint8 groundObjectShape[2];
+char groundObjectShape[2];
 int16 g_viewTargetZ;
 int16 viewTargetObj;
 /* For putting numbers into texts */

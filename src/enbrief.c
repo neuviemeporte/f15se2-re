@@ -22,8 +22,8 @@ static char spriteToggle;
 static char animationDone;
 
 /* Private helpers for this translation unit. */
-int16 mapToScreenY(uint8 mapCoord);
-int16 mapToScreenX(uint8 mapCoord);
+uint16 mapToScreenY(uint8 mapCoord);
+uint16 mapToScreenX(uint8 mapCoord);
 void drawClippedLineEx(int16 x1, int16 y1, int16 x2, int16 y2, int16 cx1, int16 cy1, int16 cx2, int16 cy2, int16 flag);
 void drawClippedLine(int16 x1, int16 y1, int16 x2, int16 y2);
 void drawEventSprite(int16 recordIdx);
@@ -33,7 +33,7 @@ void blinkWidget(MenuItem *item, int16 *gfxPage);
 uint16 drawFlightPath(int16 *gfxPage, uint16 maxRecord);
 void showEventPopup(void);
 void drawFlightLine(int16 p1, int16 p2, int16 p3, int16 p4);
-char *formatFlightTime(int16 timeValue, char *buffer);
+char *formatFlightTime(uint16 timeValue, char *buffer);
 void plotMapPoint(int16 x, int16 y, int16 color, int16 unused);
 void processDebriefInput(const int16 *cursorBounds, const MenuItem *menuItem, int16 *gfxPage);
 void drawMenuItem(const MenuItem *items, uint16 index, int16 *gfxPage);
@@ -214,7 +214,7 @@ int16 isPointInRect(const MenuItem *p) {
     (void)unusedK;
     (void)unusedL;
 
-    colorStylesPtr = (uint16 *)((char *)colorStyleTable + menuItem->colorTableIdx * 14);
+    colorStylesPtr = colorStyleTable[menuItem->colorTableIdx];
     timerCounter3 = 0;
     joyBtn0 = joyBtn1 = 0;
     inputChanged = selectDone = animationDone = repeatActive = 0;
@@ -573,12 +573,12 @@ void drawMenuItem(const MenuItem *items, uint16 index, int16 *gfxPage) {
             break;
         }
         drawWrappedText(gfxPage, reportString, 80, 240, 38, 8);
-        if ((uint8)flightRecords[trackReplayPosition].status & STATUS_PRIMARY_HIT) {
+        if (flightRecords[trackReplayPosition].status & STATUS_PRIMARY_HIT) {
             strcpy(reportString, "\x8c"
                                  "PRIMARY OBJECTIVE");
             drawStringCentered(gfxPage, reportString, 232, gfxPage[5], 87);
         }
-        if ((uint8)flightRecords[trackReplayPosition].status & STATUS_SECONDARY_HIT) {
+        if (flightRecords[trackReplayPosition].status & STATUS_SECONDARY_HIT) {
             strcpy(reportString, "\x8c"
                                  "SECNDRY OBJECTIVE");
             drawStringCentered(gfxPage, reportString, 232, gfxPage[5], 87);
@@ -706,12 +706,13 @@ loop_top:
 }
 
 uint16 drawFlightPath(int16 *gfxPage, uint16 maxRecord) {
-    int16 recordIdx, currX, currY, prevX, prevY;
+    uint16 recordIdx;
+    int16 currX, currY, prevX, prevY;
     char unusedJ[20];
 
     (void)unusedJ;
     recordIdx = -1;
-    while (++recordIdx, (flightRecords[recordIdx].status & STATUS_TYPE_MASK) != 0 && (uint16)recordIdx <= maxRecord) {
+    while (++recordIdx, (flightRecords[recordIdx].status & STATUS_TYPE_MASK) != 0 && recordIdx <= maxRecord) {
         gfx_setColor(COLOR_BLACK);
         if (recordIdx == 0) {
             plotMapPoint(flightRecords[0].mapX, flightRecords[0].mapY, 0, 0);
@@ -726,7 +727,7 @@ uint16 drawFlightPath(int16 *gfxPage, uint16 maxRecord) {
         }
     }
     recordIdx = -1;
-    while (++recordIdx, (flightRecords[recordIdx].status & STATUS_TYPE_MASK) != 0 && (uint16)recordIdx <= maxRecord) {
+    while (++recordIdx, (flightRecords[recordIdx].status & STATUS_TYPE_MASK) != 0 && recordIdx <= maxRecord) {
         if ((flightRecords[recordIdx].status & STATUS_TYPE_MASK) != EVENT_TIMESTAMP) {
             drawEventSprite(recordIdx);
         }
@@ -735,11 +736,11 @@ uint16 drawFlightPath(int16 *gfxPage, uint16 maxRecord) {
     return recordIdx;
 }
 
-char *formatFlightTime(int16 timeValue, char *buffer) {
+char *formatFlightTime(uint16 timeValue, char *buffer) {
     int16 timeBits, hours, minutes, seconds;
 
     timeBits = targetData.target1MiscBits[0] + targetData.target2MiscBits[0];
-    nightMission = ((char)timeBits & 3) == 0;
+    nightMission = (timeBits & 3) == 0;
     if (targetData.target1Type[0] == 1 || targetData.target2Type[0] == 1) {
         nightMission = 0;
     }
@@ -748,36 +749,36 @@ char *formatFlightTime(int16 timeValue, char *buffer) {
     }
     timeValue += (timeBits & 0xF) << 8;
     strcpy(buffer, "00:00:00");
-    hours = (uint16)timeValue / 1800;
+    hours = timeValue / 1800;
     buffer[0] += nightMission + 1;
     buffer[1] += hours % 10;
-    minutes = ((uint16)timeValue / 30) % 60;
+    minutes = (timeValue / 30) % 60;
     buffer[3] += minutes / 10;
     buffer[4] += minutes % 10;
-    seconds = ((uint16)timeValue * 2) % 60;
+    seconds = (timeValue * 2) % 60;
     buffer[6] += seconds / 10;
     buffer[7] += seconds % 10;
     return buffer;
 }
 
-int16 mapToScreenX(uint8 mapCoord) {
-    return ((uint16)mapCoord << 7) / MAP_SCALE_X;
+uint16 mapToScreenX(uint8 mapCoord) {
+    return (mapCoord << 7) / MAP_SCALE_X;
 }
 
-int16 mapToScreenY(uint8 mapCoord) {
-    return ((uint16)mapCoord << 7) / MAP_SCALE_Y;
+uint16 mapToScreenY(uint8 mapCoord) {
+    return (mapCoord << 7) / MAP_SCALE_Y;
 }
 
 void plotMapPoint(int16 x, int16 y, int16 color, int16 unused) {
-    int16 sx, sy;
+    uint16 sx, sy;
     (void)unused;
     sx = mapToScreenX(x);
     sy = mapToScreenY(y);
     if (color != -1 &&
-        (uint16)sx >= (uint16)mapViewX1 &&
-        (uint16)sx < (uint16)mapViewX2 &&
-        (uint16)sy >= (uint16)mapViewY1 &&
-        (uint16)sy < (uint16)mapViewY2) {
+        sx >= mapViewX1 &&
+        sx < mapViewX2 &&
+        sy >= mapViewY1 &&
+        sy < mapViewY2) {
         drawMapPixel(sx, sy, color);
     }
 }
@@ -817,8 +818,10 @@ void drawMapPixel(int16 x, int16 y, int16 color) {
     drawClippedLine(x, y, x, y);
 }
 
-int32 calcMissionScore(int16 param) {
-    int16 weaponCount, ejected, recordIdx, unused;
+int32 calcMissionScore(uint16 param) {
+    int16 weaponCount, ejected;
+    uint16 recordIdx;
+    int16 unused;
     int32 score;
     int16 unitId, waypoints;
 
@@ -833,7 +836,7 @@ int32 calcMissionScore(int16 param) {
         weaponCount = 15;
     }
 
-    for (recordIdx = 0; (uint16)recordIdx <= (uint16)param && flightRecords[recordIdx].status; recordIdx++) {
+    for (recordIdx = 0; recordIdx <= param && flightRecords[recordIdx].status; recordIdx++) {
         unitId = flightRecords[recordIdx].unitId;
         switch (flightRecords[recordIdx].status & STATUS_TYPE_MASK) {
         case EVENT_EJECTED:
@@ -971,16 +974,16 @@ void showEventPopup(void) {
         spriteIdx = 10;
         break;
     }
-    if ((uint16)(mapToScreenX(flightRecords[trackReplayPosition].mapX) + mapViewX1) < 115 &&
-        (uint16)(mapToScreenY(flightRecords[trackReplayPosition].mapY) + mapViewY1) < 89) {
+    if ((mapToScreenX(flightRecords[trackReplayPosition].mapX) + mapViewX1) < 115 &&
+        (mapToScreenY(flightRecords[trackReplayPosition].mapY) + mapViewY1) < 89) {
         eventPicX = mapToScreenX(flightRecords[trackReplayPosition].mapX) + mapViewX1 + 10;
         eventPicY = mapToScreenY(flightRecords[trackReplayPosition].mapY) + mapViewY1 + 10;
-    } else if ((uint16)(mapToScreenX(flightRecords[trackReplayPosition].mapX) + mapViewX1) >= 115 &&
-               (uint16)(mapToScreenY(flightRecords[trackReplayPosition].mapY) + mapViewY1) < 89) {
+    } else if ((mapToScreenX(flightRecords[trackReplayPosition].mapX) + mapViewX1) >= 115 &&
+               (mapToScreenY(flightRecords[trackReplayPosition].mapY) + mapViewY1) < 89) {
         eventPicX = mapToScreenX(flightRecords[trackReplayPosition].mapX) + mapViewX1 - 58;
         eventPicY = mapToScreenY(flightRecords[trackReplayPosition].mapY) + mapViewY1 + 10;
-    } else if ((uint16)(mapToScreenX(flightRecords[trackReplayPosition].mapX) + mapViewX1) >= 115 &&
-               (uint16)(mapToScreenY(flightRecords[trackReplayPosition].mapY) + mapViewY1) >= 89) {
+    } else if ((mapToScreenX(flightRecords[trackReplayPosition].mapX) + mapViewX1) >= 115 &&
+               (mapToScreenY(flightRecords[trackReplayPosition].mapY) + mapViewY1) >= 89) {
         eventPicX = mapToScreenX(flightRecords[trackReplayPosition].mapX) + mapViewX1 - 58;
         eventPicY = mapToScreenY(flightRecords[trackReplayPosition].mapY) + mapViewY1 - 40;
     } else {

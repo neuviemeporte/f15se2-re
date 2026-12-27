@@ -143,15 +143,16 @@ void updateThreatTargeting(void) {
                         for (scan = 0; scan < mapObjTotal; scan++) {
                             if ((mode != WCLASS_ANTI_RADAR || targetObjectTable[scan].active != 0) &&
                                 (((mode == WCLASS_ANTI_SHIP || mode == WCLASS_AIR_TO_GROUND) && (targetObjectTable[scan].flags & TARGETF_BOAT)) ||
-                                 (mode != WCLASS_ANTI_SHIP && !(targetObjectTable[scan].flags & TARGETF_BOAT))) &&
-                                (seekerLocked = samCanAcquireTarget(rocketNo, targetObjectTable[scan].mapX,
-                                                                    targetObjectTable[scan].mapY, 0, mode),
-                                 acqRange < bestDist && seekerLocked != 0)) {
-                                newBearing = g_acqAimY;
-                                bestDist = acqRange;
-                                bestIdx = scan;
-                                bestAlt = 0;
-                                locked = 1;
+                                 (mode != WCLASS_ANTI_SHIP && !(targetObjectTable[scan].flags & TARGETF_BOAT)))) {
+                                seekerLocked = samCanAcquireTarget(rocketNo, targetObjectTable[scan].mapX,
+                                                                   targetObjectTable[scan].mapY, 0, mode);
+                                if (acqRange < bestDist && seekerLocked != 0) {
+                                    newBearing = g_acqAimY;
+                                    bestDist = acqRange;
+                                    bestIdx = scan;
+                                    bestAlt = 0;
+                                    locked = 1;
+                                }
                             }
                         }
                     } else {
@@ -216,8 +217,8 @@ void updateThreatTargeting(void) {
             if (mode == WCLASS_GUIDED_BOMB && g_projectiles[rocketNo].pitch > -0x800)
                 g_projectiles[rocketNo].pitch = -0x800;
             if (mode == WCLASS_FREE_FALL_BOMB || g_projectiles[rocketNo].alt == 1) {
-                if ((g_projectiles[rocketNo].pitch -= 0x800 / g_frameRateScaling) <
-                    g_projectiles[rocketNo].targetRef)
+                g_projectiles[rocketNo].pitch -= 0x800 / g_frameRateScaling;
+                if (g_projectiles[rocketNo].pitch < g_projectiles[rocketNo].targetRef)
                     g_projectiles[rocketNo].pitch = g_projectiles[rocketNo].targetRef;
             }
 
@@ -330,7 +331,7 @@ void updateThreatTargeting(void) {
                     } else {
                         if (missileTargetCompat(g_projectiles[rocketNo].weaponIdx, bestIdx) >
                                 randomRange(4) ||
-                            (uint16)(g_frameRateScaling * 10) <= g_lastShotTimeLeft) {
+                            g_frameRateScaling * 10 <= g_lastShotTimeLeft) {
                             destroyGroundTarget(bestIdx);
                         } else {
                             strcpy(stringBuffer, "Ineffective");
@@ -467,9 +468,9 @@ void destroyGroundTarget(int16 targetIdx) {
             symbol = getTargetSymbol(targetIdx);
         } else {
             if (isTargetOverWater(targetIdx) != 0) {
-                symbol = (int16)(char)waterHitName[0];
+                symbol = waterHitName[0];
             } else {
-                symbol = (int16)(char)groundObjectShape[0];
+                symbol = groundObjectShape[0];
             }
             if (symbol != placedTileResult->id) {
                 worldUnitFlags[placedTileResult->id]++;
@@ -537,7 +538,7 @@ void bombTarget(void) {
 
 void fireMissile() {
     int16 spec, n, newIdx, weaponIdx;
-    if (abs((int16)g_ourRoll) > 0x3000) return;
+    if (abs(g_ourRoll) > 0x3000) return;
     if (g_inLandingCorridor != 0) return;
     if (g_ejectSequence != 0) return;
 
@@ -582,7 +583,7 @@ void fireMissile() {
         g_projectiles[newIdx].mapX = playerPlaneTacmapX;
         g_projectiles[newIdx].mapY = playerMapYNow;
         g_projectiles[newIdx].alt = g_playerViewAlt - 20;
-        g_projectiles[newIdx].speed = (uint16)airspeed >> 11;
+        g_projectiles[newIdx].speed = airspeed >> 11;
         DEBUG_CHECK();
         g_projectiles[newIdx].heading = g_ourHead;
         g_projectiles[newIdx].pitch = g_ourPitch;

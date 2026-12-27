@@ -92,8 +92,10 @@ void drawWorldObject(int16 shapeId, int32 worldX, int32 worldY, int16 altitude, 
         relY >>= rightShift;
         relHeight >>= rightShift;
     }
-    if ((int32)(int16)labs(relX) < (int32)0x7FFF) {
-        if ((int32)(int16)labs(relY) < (int32)0x7FFF) {
+    // BUGFIX: labs() was used without <stdlib.h>, so only the low 16 bits of its result are compared. An object that is
+    // too far away can pass, and is then drawn in the wrong place.
+    if ((int16)labs(relX) < 0x7FFFL) {
+        if ((int16)labs(relY) < 0x7FFFL) {
             setViewPosition(0, 0, -relHeight);
             mapDetailLevel = 1;
             projectSceneObject(g_world3dData + dataOff, -objYaw, objPitch, objRoll, (int16)relX, -(int16)relY, altitude != 0);
@@ -125,7 +127,7 @@ void drawTargetView(int16 shapeId, int16 worldX, int16 worldY, int16 altitude, i
         g_trkRoll = 0;
         relX = worldX - playerPlaneTacmapX;
         relY = worldY - playerMapYNow;
-        relZ = (altitude - g_playerViewAlt) >> 5;
+        relZ = (int16)(altitude - g_playerViewAlt) >> 5;
         bearing = computeBearing(relX, -relY);
         pitch = computeBearing(relZ, rangeApprox(relX, relY));
         viewRange = rangeApprox(relZ, rangeApprox(relX, relY));
@@ -161,16 +163,16 @@ void drawTargetView(int16 shapeId, int16 worldX, int16 worldY, int16 altitude, i
         radius = cosMul(pitch, viewRange);
         g_extraScaleShift = 2;
         if (shift < 0) {
-            g_extraScaleShift = (uint8)(shift + 2);
+            g_extraScaleShift = shift + 2;
             shift = 0;
         }
-        relX = sinMul(bearing, radius) >> (char)shift;
-        relY = -(cosMul(bearing, radius)) >> (char)shift;
-        relZ = sinMul(pitch, viewRange) >> (char)shift;
+        relX = sinMul(bearing, radius) >> shift;
+        relY = -(cosMul(bearing, radius)) >> shift;
+        relZ = sinMul(pitch, viewRange) >> shift;
     } else {
         relX = (worldX - playerPlaneTacmapX) << 4;
         relY = (worldY - playerMapYNow) << 4;
-        relZ = (altitude - g_playerViewAlt) >> 1;
+        relZ = (int16)(altitude - g_playerViewAlt) >> 1;
         g_trkBearing = g_ourHead;
         trkPitchAngle = chaseViewPitch;
         g_trkRoll = g_ourRoll;
@@ -185,20 +187,20 @@ void drawTargetView(int16 shapeId, int16 worldX, int16 worldY, int16 altitude, i
         if (horizonY > 184 || trkPitchAngle > 0x1800) {
             horizonY = 184;
         }
-        *(g_targetViewParams + 2) = colorLut[3];
+        g_targetViewParams[2] = colorLut[3];
         if (horizonY != 128) {
             fillSpanRect(g_targetViewParams, 232, 128, 304, horizonY);
         }
         horizonColor = g_world3dData[0x2f];
-        objGroup = (int16)(signed char)unitSideTable[shapeId & 0x7f];
+        objGroup = unitSideTable[shapeId & 0x7f];
         if (objGroup & 0x10) {
             horizonColor = 8;
         }
-        modelGroup = (char)(objGroup & 0xf);
+        modelGroup = objGroup & 0xf;
         if (modelGroup == 12 || modelGroup == 9 || modelGroup == 11) {
             horizonColor = 1;
         }
-        *(g_targetViewParams + 2) = colorLut[horizonColor];
+        g_targetViewParams[2] = colorLut[horizonColor];
         if (horizonY != 184) {
             fillSpanRect(g_targetViewParams, 232, horizonY, 304, 184);
         }

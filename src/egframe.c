@@ -82,8 +82,8 @@ const struct ThreatType g_threatTypes[23] = {
 
 /* aircraftTypes[19]: enemy/AI aircraft catalogue indexed by SimObject.spec —
  * name (+0), altName (" "+NATO reporting name, +7), then speed/turn/model fields.
- * modelId == -1 marks a type with no 3D model; viewModelId/viewModelIdFar are
- * read as a 2-element pair (egtarget.c). */
+ * modelId == -1 marks a type with no 3D model; viewModelId is the model when
+ * near and when far. */
 struct AircraftType aircraftTypes[19] = {
     {"MIG-23", " Flogger", 740, 560, 3, 17, 10, 2, 0},
     {"MIG-25", " Foxbat", 570, 700, 2, 18, 0, 2, 0},
@@ -827,7 +827,7 @@ void updateTracerParticles() {
             g_particles[i].posY += g_particles[i].alt >> 9;
             g_particles[i].spin += 0x600;
         }
-        if (!((char)frameTick & 0x0f)) {
+        if (!(frameTick & 0x0f)) {
             particleIdx = (frameTick >> 4) & 7;
             g_particles[particleIdx].posX = targetObjectTable[g_smokeSourceIdx].mapX;
             g_particles[particleIdx].posY = targetObjectTable[g_smokeSourceIdx].mapY;
@@ -880,8 +880,8 @@ void resetSimObjectLocks() {
 void initWeaponLoadout() {
     int16 i;
 
-    i = gunDamageTally = g_bombDamageMask = 0;
-    for (; i < 3; i++) {
+    gunDamageTally = g_bombDamageMask = 0;
+    for (i = 0; i < 3; i++) {
         missleSpec[i].weaponIdx = commonInfo->weaponType[i];
         missleSpec[i].ammo = commonInfo->weaponCount[i];
     }
@@ -949,7 +949,7 @@ void finalizeMission(int16 outcome) {
 
 // ==== seg000:0x1bc3 ====
 void scheduleEventCheck(int16 eventObjIdx, uint16 priority) {
-    if (priority > (uint16)g_directorMode) return;
+    if (priority > g_directorMode) return;
     if (g_directorEventDeadline != -1) return;
     viewTargetObj = eventObjIdx;
     scheduleTimedEvent(VIEW_MISSILE, g_directorMode == 1 ? 3 : 4);
@@ -1059,8 +1059,8 @@ void findWaypointFeatures() {
     for (slot = 0; slot < 2; slot++) {
         if (targetData[slot].flags >> 8 != 0) {
             placedTileResult = findNearestTileObject(
-                (uint32)(uint16)targetObjectTable[targetData[slot].targetIndex].mapX << 5,
-                (0x8000L - (uint32)(uint16)targetObjectTable[targetData[slot].targetIndex].mapY) << 5);
+                (uint32)targetObjectTable[targetData[slot].targetIndex].mapX << 5,
+                (0x8000L - (uint32)targetObjectTable[targetData[slot].targetIndex].mapY) << 5);
             if (placedTileResult != 0) {
                 unitSideTable[nameIdx] = unitSideTable[placedTileResult->id];
                 strcpy(placeNames[nameIdx], placeNames[placedTileResult->id]);

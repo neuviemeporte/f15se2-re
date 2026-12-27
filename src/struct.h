@@ -135,10 +135,10 @@ struct Pilot {
     char name[PILOTNAMELEN]; // 0
     int32 total_score;       // 0x16
     uint16 last_score;       // 0x1a
-    int8 rank;               // 0x1c
+    uint8 rank;              // 0x1c
     uint8 medals;            /* bitmask of earned medals (bits 0-6), bits 5-6 also = dead/retired status */
-    int8 theater;            // 0x1e
-    int8 difficulty;         // 0x1f
+    uint8 theater;           // 0x1e
+    uint8 difficulty;        // 0x1f
 };
 #pragma pack()
 STATIC_ASSERT(sizeof(struct Pilot) == 32);
@@ -285,8 +285,8 @@ STATIC_ASSERT(sizeof(struct TargetSlot) == 18);
  * is an orientation angle whose high byte advances each frame (passed where
  * drawWorldObject() takes its pitch argument). 8-byte record, stride 8. */
 struct Particle {
-    int16 posX;
-    int16 posY;
+    uint16 posX;
+    uint16 posY;
     int16 alt;
     int16 spin;
 };
@@ -491,8 +491,7 @@ struct AircraftType {
     int16 range;           /* +0x14 spawn/engage range */
     int16 maneuverability; /* +0x16 turn-command clamp = +/- field*0x1000 */
     int16 modelId;         /* +0x18  -1 = no 3D model */
-    int16 viewModelId;     /* +0x1A near/far view model pair [0] */
-    int16 viewModelIdFar;  /* +0x1C view model pair [1] */
+    int16 viewModelId[2];  /* +0x1A the model when near and when far */
     int16 killCount;       /* +0x1E kills tally (+=1 on a kill) */
 };
 #pragma pack()

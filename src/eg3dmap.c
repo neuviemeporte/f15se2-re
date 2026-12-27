@@ -60,10 +60,10 @@ struct TileObject *findNearestTileObject(uint32 worldX, uint32 worldY) {
         for (ringIdx = 0; ringIdx < 9; ringIdx++) {
             scaledPos = scaleCoordToLod(lodIdx, worldX);
             tileCol = scaledPos >> 12;
-            fracX = (int16)scaledPos & 0xfff;
+            fracX = scaledPos & 0xfff;
             scaledPos = scaleCoordToLod(lodIdx, worldY);
             gridRow = scaledPos >> 12;
-            fracY = (int16)scaledPos & 0xfff;
+            fracY = scaledPos & 0xfff;
             gridDx = g_neighborSampling.gridX[ringIdx];
             gridDy = g_neighborSampling.gridY[ringIdx];
             offsetX = g_neighborSampling.lut[gridDx] - fracX + 0x800;
@@ -152,10 +152,10 @@ void drawNearestTileObject(uint32 coord1, uint32 coord2, uint32 coord3) {
     lodIdx = 4;
     scaledPos = scaleCoordToLod(lodIdx, coord1);
     nearTileX = (int16)(scaledPos >> 12);
-    fracX = (int16)scaledPos & 0xfff;
+    fracX = scaledPos & 0xfff;
     scaledPos = scaleCoordToLod(lodIdx, coord2);
     nearTileY = (int16)(scaledPos >> 12);
-    fracY = (int16)scaledPos & 0xfff;
+    fracY = scaledPos & 0xfff;
     g_viewPosZ = (int16)scaleCoordToLod(lodIdx, coord3);
     offsetX = 0x800 - fracX;
     yOff = 0x800 - fracY;
@@ -182,7 +182,7 @@ void drawNearestTileObject(uint32 coord1, uint32 coord2, uint32 coord3) {
         g_objRelY = nextTileObj->y - g_viewPosY;
         g_objTransform[0] = nextTileObj->z - g_viewPosZ;
         g_modelStreamPtr++;
-        *(uint8 *)&g_objRenderMode = 0;
+        g_objRenderMode &= 0xff00;
         g_objDistance = 0;
         advanceModelPointerLod();
         if (*g_modelStreamPtr & 0x40) {
@@ -206,13 +206,13 @@ void renderMapTerrain(const int16 *transform, int16 mapX, int16 mapY, int16 zoom
 
 void drawMapTiles(int16 originX, int16 originY, int16 zoomShift) {
     int16 dotY, endY, minTileX, objNum, minTileY, tileNum, gridRow, col, dotX, endX;
-    g_mapOriginX = originX >> (char)zoomShift;
-    g_mapOriginY = originY >> (char)zoomShift;
+    g_mapOriginX = originX >> zoomShift;
+    g_mapOriginY = originY >> zoomShift;
     for (g_mapLodIndex = 4; g_mapLodIndex >= 0; g_mapLodIndex--) {
         mapDetailLevel = g_mapTileLodTable[g_mapLodIndex];
         g_modelOddBit = (g_mapLodIndex <= 1) ? 0x40 : 0;
         tacmapZoomShiftBits = zoomShift - mapDetailLevel * 2 + 8;
-        tileSize = 0x1000 >> (char)tacmapZoomShiftBits;
+        tileSize = 0x1000 >> tacmapZoomShiftBits;
         if (tileSize > 16) {
             g_gridMapDim = 4 << (8 - (char)mapDetailLevel * 2);
             computeTileBounds(&minTileX, &endX, &minTileY, &endY);
@@ -229,8 +229,8 @@ void drawMapTiles(int16 originX, int16 originY, int16 zoomShift) {
                                 // this type of tile has been destroyed, and then this reads past the end of buf3d3.
                                 g_modelStreamPtr = (char FAR *)(g_world3dData + buf3d3[nextTileObj->shape]);
                                 drawMapTileObject(g_modelStreamPtr,
-                                                  (nextTileObj->x >> (char)tacmapZoomShiftBits) + dotX,
-                                                  (nextTileObj->y >> (char)tacmapZoomShiftBits) + dotY);
+                                                  (nextTileObj->x >> tacmapZoomShiftBits) + dotX,
+                                                  (nextTileObj->y >> tacmapZoomShiftBits) + dotY);
                             }
                             nextTileObj++;
                         }
@@ -334,7 +334,7 @@ void projectModelVertices(int16 screenX, int16 screenY) {
         if (packed != 0) {
             vertexData = (uint8)*g_modelStreamPtr++;
             screenVtxX = (g_shapeVertValuesX[objectPointXSlots[vertexData]] >> tacmapZoomShiftBits) + screenX;
-            screenVtxY = (((int16 *)g_modelCornerYTable)[objectPointYSlots[vertexData]] >> tacmapZoomShiftBits) + screenY;
+            screenVtxY = (g_modelCornerYTable[objectPointYSlots[vertexData]] >> tacmapZoomShiftBits) + screenY;
         } else {
             screenVtxX = (*(*(int16 FAR **)&g_modelStreamPtr)++ >> tacmapZoomShiftBits) + screenX;
             screenVtxY = (*(*(int16 FAR **)&g_modelStreamPtr)++ >> tacmapZoomShiftBits) + screenY;

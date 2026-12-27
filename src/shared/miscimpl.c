@@ -34,14 +34,8 @@ void FAR pollJoystick(void) {
 
 void FAR copyJoystickData(uint8 FAR *ptr) {}
 
-void intDispatch(int16 intnum, uint8 *inreg, uint8 *outreg) {
-    union REGS r;
-    /* inreg[0] = AL, inreg[1] = AH */
-    r.h.al = inreg[0];
-    r.h.ah = inreg[1];
-    int86(intnum, &r, &r);
-    outreg[0] = r.h.al;
-    outreg[1] = r.h.ah;
+void intDispatch(int16 intnum, union REGS *inreg, union REGS *outreg) {
+    int86(intnum, inreg, outreg);
 }
 
 int16 getTimeOfDay(void) {

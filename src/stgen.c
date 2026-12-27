@@ -631,7 +631,7 @@ counterMore1k:
         commonInfo->weaponCount[item] = missiles[commonInfo->weaponType[item]].quantity;
     }
     dayBits = targetData[0].missionNum + targetData[1].missionNum;
-    nightMissionFlag = ((uint8)dayBits & 3) == 0;
+    nightMissionFlag = (dayBits & 3) == 0;
     dayBits = (dayBits & 0xf) << 8;
     if ((targetData[0].missionType == 1) || (targetData[1].missionType == 1)) {
         nightMissionFlag = 0;

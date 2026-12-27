@@ -23,7 +23,4 @@
 
 #define OFF_STACK_JOYDATA 0xcde
 
-#define ROSTER_SCORE_LO 0x16
-#define ROSTER_SCORE_HI 0x18
-
 #endif /* OFFSETS_H */

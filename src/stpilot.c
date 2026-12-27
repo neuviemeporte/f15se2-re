@@ -25,7 +25,7 @@ void displayPilots(void);
 void printPilot(int16);
 void processPilotInput();
 void gameDataToPilot(struct Pilot *pilot);
-void pilotToGameData(const uint8 *pilotData);
+void pilotToGameData(const struct Pilot *pilot);
 void pilotNameInput(int16 *, int16, int16, int16, struct Pilot *);
 void loadHallfame(void);
 void saveHallfame();
@@ -82,7 +82,7 @@ void pilotSelect(int16 needSplash) {
     gfx_flipPage();
     processPilotInput();
     Log(("pilotSelect(): processed pilot input, selected %d", selectedPilotNo));
-    pilotToGameData((uint8 *)&hallOfFame[selectedPilotNo]);
+    pilotToGameData(&hallOfFame[selectedPilotNo]);
     screenBuf[3] = 0;
     clearRect(screenBuf, 0, 0, SCREEN_MAXX, SCREEN_MAXY);
 }
@@ -90,8 +90,7 @@ void pilotSelect(int16 needSplash) {
 void updateHallfame() {
     int16 shiftIdx;
     if (gameVars->hallOfFameEligible != 0) {
-        selectedPilotNo = HALLFAME_SLOTS - 2;
-        for (; selectedPilotNo >= 0; selectedPilotNo--) {
+        for (selectedPilotNo = HALLFAME_SLOTS - 2; selectedPilotNo >= 0; selectedPilotNo--) {
             if (hallOfFame[selectedPilotNo].total_score >= gameVars->totalScore) break;
         }
         selectedPilotNo++;
@@ -194,7 +193,7 @@ void processPilotInput() {
         case KEYCODE_ESC:
             hallOfFame[selectedPilotNo].theater = hallOfFame[selectedPilotNo].difficulty = hallOfFame[selectedPilotNo].total_score = hallOfFame[selectedPilotNo].last_score = hallOfFame[selectedPilotNo].medals = hallOfFame[selectedPilotNo].rank = 0;
             pilotNameInput(screenBuf, MAX_PILOT_NAME_LEN, PILOT_NAME_HEIGHT, PILOT_NAME_HEIGHT, &hallOfFame[selectedPilotNo]);
-            pilotToGameData((uint8 *)&hallOfFame[selectedPilotNo]);
+            pilotToGameData(&hallOfFame[selectedPilotNo]);
             pilotSlot = selectedPilotNo;
             while (pilotSlot < HALLFAME_SLOTS - 1) {
                 hallOfFame[pilotSlot] = hallOfFame[pilotSlot + 1];
@@ -255,22 +254,20 @@ void gameDataToPilot(struct Pilot *pilot) {
     pilot->theater = gameVars->theater;
     pilot->difficulty = gameVars->difficulty;
     pilot->rank = (gameVars->rankHigh * 64) + gameVars->rank;
-    pilot->medals = (uint8)((gameVars->campaignProgress == 2) ? 0x20 : 0) + (uint8)((gameVars->campaignProgress == 1) ? 0x40 : 0) + gameVars->medals;
+    pilot->medals = ((gameVars->campaignProgress == 2) ? 0x20 : 0) + ((gameVars->campaignProgress == 1) ? 0x40 : 0) + gameVars->medals;
 }
 
-// TODO: change argument to struct Pilot
-void pilotToGameData(const uint8 *pilotData) {
+void pilotToGameData(const struct Pilot *pilot) {
     int16 charIdx;
-    for (charIdx = 0; 1; charIdx++) {
-        if ((gameVars->pilotName[charIdx] = pilotData[charIdx]) == '\0') break;
+    for (charIdx = 0; (gameVars->pilotName[charIdx] = pilot->name[charIdx]) != '\0'; charIdx++) {
     }
-    gameVars->totalScore = *(const uint32 *)(pilotData + ROSTER_SCORE_LO);
-    gameVars->lastScore = *(const uint16 *)(pilotData + ROSTER_LASTSCORE);
-    gameVars->theater = *(pilotData + ROSTER_THEATER);
-    gameVars->difficulty = *(pilotData + ROSTER_DIFFICULTY);
-    gameVars->rank = *(pilotData + ROSTER_UNK1) & 0xf;
-    gameVars->medals = *(pilotData + ROSTER_UNK2) & 0x1f;
-    gameVars->rankHigh = *(pilotData + ROSTER_UNK1) >> 6;
+    gameVars->totalScore = pilot->total_score;
+    gameVars->lastScore = pilot->last_score;
+    gameVars->theater = pilot->theater;
+    gameVars->difficulty = pilot->difficulty;
+    gameVars->rank = pilot->rank & 0xf;
+    gameVars->medals = pilot->medals & 0x1f;
+    gameVars->rankHigh = pilot->rank >> 6;
     gameVars->campaignProgress = 0;
     gameVars->pilotIdx = selectedPilotNo;
 }

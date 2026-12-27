@@ -35,7 +35,7 @@ void drawTacticalMap(char page) {
     setDrawColor(COLOR_DARKGRAY);
     gridCount = 1;
     if (g_radarScopeRange < 2 && g_currentDetailValue != 0) {
-        gridCount = (1 << (2 - (uint8)g_radarScopeRange)) + 1;
+        gridCount = (1 << (2 - g_radarScopeRange)) + 1;
     }
     minLo = 1 - gridCount;
     gridX = playerPlaneTacmapX & 0xf800;
@@ -164,7 +164,7 @@ void projectMapPoint(int16 mapX, int16 mapY) {
     int16 scaledX, scaledY;
     char shift;
     g_pointDepth = 0;
-    shift = 7 - (char)g_radarScopeRange;
+    shift = 7 - g_radarScopeRange;
     scaledX = (mapX - playerPlaneTacmapX) >> shift;
     scaledY = (playerMapYNow - mapY) >> shift;
     vtxScratch.vproj.x.lo = cosMul(g_ourHead, scaledX) - sinMul(g_ourHead, scaledY);

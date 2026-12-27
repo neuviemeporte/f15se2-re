@@ -61,7 +61,7 @@ int16 FAR transformAndCullObjectFar(int16, int16, int16);
 void projectObjects(int16 heading, int16 rangeGate, int32 worldX, int32 worldY, int32 worldZ) {
     uint16 facingOctant;
     int16 ofsX, ofsY, itemIdx, fracX, unusedA, ringIdx, tileX, tileY, unusedJ;
-    int32 scaled;
+    uint32 scaled;
     int16 fracY, tileNum;
 
     (void)unusedA;
@@ -79,14 +79,14 @@ void projectObjects(int16 heading, int16 rangeGate, int32 worldX, int32 worldY, 
     for (; mapDetailLevel >= 1; mapDetailLevel--) {
         if (g_lodObjectCount[mapDetailLevel] != 0) {
             scaled = scaleCoordToLod(mapDetailLevel, worldX);
-            tileX = (uint32)scaled >> 12;
-            fracX = (int16)scaled & 0xfff;
+            tileX = scaled >> 12;
+            fracX = scaled & 0xfff;
             scaled = scaleCoordToLod(mapDetailLevel, worldY);
-            tileY = (uint32)scaled >> 12;
-            fracY = (int16)scaled & 0xfff;
+            tileY = scaled >> 12;
+            fracY = scaled & 0xfff;
             scaled = scaleCoordToLod(mapDetailLevel, worldZ);
-            if ((uint32)scaled < 0x7fff) {
-                g_objLocalZ = (int16)(((uint32)scaled < 2UL) ? 2UL : (uint32)scaled);
+            if (scaled < 0x7fff) {
+                g_objLocalZ = (int16)((scaled < 2UL) ? 2UL : scaled);
                 for (ringIdx = 0;; ringIdx++) {
                     if (mapDetailLevel == 4 && g_currentDetailValue >= DETAIL_HIGH) {
                         if (ringIdx == 15) {
@@ -123,7 +123,7 @@ void projectObjects(int16 heading, int16 rangeGate, int32 worldX, int32 worldY, 
                         goto next_iter;
                     }
                     if (ringIdx >= 4 || g_currentDetailValue >= DETAIL_HIGH) {
-                        g_objColorBase = (g_currentDetailValue == DETAIL_HIGH) ? 0 : ((uint8)mapDetailLevel << 8);
+                        g_objColorBase = (g_currentDetailValue == DETAIL_HIGH) ? 0 : (mapDetailLevel << 8);
                         nextTileObj = terrainTileStarts[mapDetailLevel][tileNum];
                         for (itemIdx = 0; itemIdx < matrix3dt[mapDetailLevel][tileNum]; itemIdx++) {
                             if (nextTileObj->shape & 0x80) {

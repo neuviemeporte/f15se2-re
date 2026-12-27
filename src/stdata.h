@@ -122,7 +122,7 @@ extern char objKinds[];
 extern uint32 homeSpawnY;
 extern int16 mapObjTotal;
 extern uint8 worldUnitFlags[];
-extern uint8 callRegsSet[];
+extern union REGS callRegsSet;
 extern uint8 unitSideTable[];
 extern int16 routeDistOffset;
 extern int16 selectedPilotNo;

@@ -77,7 +77,7 @@ void keyDispatch(uint16 scanCode) {
             countermeasures(DECOY_CHAFF);
             break;
         case SCAN_L:
-            if (g_playerViewAlt != surfaceGroundHeight) {
+            if ((int16)g_playerViewAlt != surfaceGroundHeight) {
                 ownAircraftFlags ^= PLAYERF_GEAR_UP;
                 g_gearDownArmed = 0;
                 makeSound(SOUND_GEAR, 2);
@@ -124,7 +124,8 @@ void keyDispatch(uint16 scanCode) {
             }
             break;
         case SCAN_ALT_V:
-            /* a plain (x + 1) & 3 doesn't match */
+            /* Most likely `x = ++x & 3` in the original, which gives the same code but is undefined in
+               standard C. */
             g_axisInputAccum[2] = (++g_axisInputAccum[2], g_axisInputAccum[2] & 3);
             strcpy(stringBuffer, "Sounds ");
             strcat(stringBuffer, itoa(3 - g_axisInputAccum[2], g_numericTextScratch, 10));
@@ -199,7 +200,7 @@ void keyDispatch(uint16 scanCode) {
                 g_autopilotAltitude = 0;
                 hudMessage("Autopilot off");
             } else {
-                g_autopilotAltitude = g_playerViewAlt < 1000 ? 1000 : g_playerViewAlt;
+                g_autopilotAltitude = (int16)g_playerViewAlt < 1000 ? 1000 : (int16)g_playerViewAlt;
                 hudMessage("Autopilot on");
             }
             break;
@@ -249,7 +250,7 @@ void keyDispatch(uint16 scanCode) {
             if (g_ejectSequence == 0) {
                 makeSound(SOUND_EXPLOSION, 2);
                 makeSound(SOUND_EJECT, 2);
-                if ((abs((int16)g_ourRoll) >> 5) + (abs(g_ourPitch) >> 5) + g_flightKnots > randomRange(500) + 500) {
+                if ((abs(g_ourRoll) >> 5) + (abs(g_ourPitch) >> 5) + g_flightKnots > randomRange(500) + 500) {
                     finalizeMission(6);
                 } else {
                     commonInfo->landingType = 2;
@@ -297,16 +298,16 @@ void keyDispatch(uint16 scanCode) {
 
     switchIndicatorColor(3, (ownAircraftFlags & PLAYERF_GEAR_UP)       ? 4
                             : (g_flightKnots < 250 || (frameTick & 1)) ? 2
-                                                                                 : 10);
+                                                                       : 10);
 
     switchIndicatorColor(2, (ownAircraftFlags & PLAYERF_BRAKES) ? 14
-                            : (uint8)gfxModeUnset != 0                 ? 3
-                                                                          : 2);
+                            : (uint8)gfxModeUnset != 0          ? 3
+                                                                : 2);
 }
 
 /* voiceCueThresholds[0..2]: per-weapon digital-voice-cue thresholds (vs f15DgtlResult). */
 // BUGFIX: playVoiceCue(4) reads past the end of this array.
-extern const int16 voiceCueThresholds[3] = {0x31F3, 0x4796, 0x5C92};
+extern const uint16 voiceCueThresholds[3] = {0x31F3, 0x4796, 0x5C92};
 
 // ==== seg000:0xd9db ====
 
@@ -330,7 +331,7 @@ void makeSound(int16 soundId, int16 priority) {
 // ==== seg000:0xda5f ====
 void playVoiceCue(int16 weaponIdx) {
     if (g_axisInputAccum[2] < 2 && g_ejectSequence == 0 &&
-        (uint16)voiceCueThresholds[weaponIdx] < (uint16)f15DgtlResult) {
+        voiceCueThresholds[weaponIdx] < f15DgtlResult) {
         audio_playSample(weaponIdx);
     }
 }
@@ -361,7 +362,7 @@ void recalcTimeScale(void) {
 void setupLodDistances(void) {
     int16 lod;
     for (lod = 0; lod < 6; lod++) {
-        g_lodDistances[lod] = 0x20 << ((char)lod + (char)(g_currentDetailValue > DETAIL_HIGH ? DETAIL_HIGH : g_currentDetailValue));
+        g_lodDistances[lod] = 0x20 << (lod + (g_currentDetailValue > DETAIL_HIGH ? DETAIL_HIGH : g_currentDetailValue));
     }
     g_lodDistances[6] = g_lodDistances[5] + g_lodDistances[4];
     g_lodDistances[7] = clampRange(g_lodDistances[5] << 1, 0x1000, 9999);

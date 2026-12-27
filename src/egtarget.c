@@ -3,9 +3,6 @@
 #include "eg3dview.h"
 #include "egcode.h"
 #include "egcombat.h"
-#ifndef BUGFIX
-#define G_PLAYERVIEWALT_UNSIGNED /* this TU views g_playerViewAlt as uint16 */
-#endif
 #include "egdata.h"
 #include "egflight.h"
 #include "egframe.h"
@@ -85,7 +82,7 @@ void updateTargetLock(void) {
             g_groundTargetLock = best = -1;
         }
 
-        maxRange = 100 << (6 - (uint8)g_nightMode);
+        maxRange = 100 << (6 - g_nightMode);
 
         if (g_groundTargetLock != -1) {
             candNo = g_groundTargetLock - 0x80;
@@ -144,9 +141,9 @@ void updateTargetLock(void) {
                               g_particles[candNo].alt);
             if (g_pointDepth < 0 && g_pointDepth > -0x100) {
                 drawWorldObject(
-                    (uint8)(((uint8)g_smokeParticleSlot - (uint8)candNo) & 7) < 4 ? 3 : 17,
-                    (int32)(uint16)g_particles[candNo].posX << 5,
-                    (int32)(uint16)g_particles[candNo].posY << 5,
+                    ((g_smokeParticleSlot - candNo) & 7) < 4 ? 3 : 17,
+                    (int32)g_particles[candNo].posX << 5,
+                    (int32)g_particles[candNo].posY << 5,
                     g_particles[candNo].alt, 0,
                     g_particles[candNo].spin, 0, 0);
             }
@@ -154,7 +151,7 @@ void updateTargetLock(void) {
     }
 
     /* Select an air target and draw the aircraft */
-    maxRange = 0x4b << (6 - (uint8)g_nightMode);
+    maxRange = 0x4b << (6 - g_nightMode);
 
     depthShift = (g_hudVisible != 0 && (uint16)(g_friendlyBaseDistance + g_playerViewAlt) > 1500) ? 1 : 0;
     if (g_hudVisible != 0 && (uint16)(g_friendlyBaseDistance + g_playerViewAlt) > 4000) {
@@ -208,7 +205,7 @@ void updateTargetLock(void) {
 
                     /* Draw the target */
                     drawWorldObject(
-                        (&aircraftTypes[mapPlaneList[candNo].spec].viewModelId)[(g_pointDepth > -0x10) ? 0 : 1],
+                        aircraftTypes[mapPlaneList[candNo].spec].viewModelId[(g_pointDepth > -0x10) ? 0 : 1],
                         mapPlaneList[candNo].worldX, mapPlaneList[candNo].worldY, mapPlaneList[candNo].alt,
                         mapPlaneList[candNo].heading, mapPlaneList[candNo].pitch,
                         mapPlaneList[candNo].bank, 2 - depthShift);
@@ -255,8 +252,8 @@ void updateTargetLock(void) {
         projectWorldToHud(g_shotDownMapX, g_shotDownMapY, shotDownPosAlt);
         if (g_pointDepth < 0 && g_pointDepth > -0x100) {
             drawWorldObject(14,
-                            (int32)(uint16)g_shotDownMapX << 5,
-                            (int32)(uint16)g_shotDownMapY << 5,
+                            (int32)g_shotDownMapX << 5,
+                            (int32)g_shotDownMapY << 5,
                             shotDownPosAlt, 0, 0, 0,
                             g_currentWreckFallVel > 0 ? 4 : 3);
         }
@@ -271,7 +268,7 @@ void updateTargetLock(void) {
                     0x01000000L - g_playerPlaneWorldNorth, g_playerViewAlt + 0x10, g_ourHead, g_ourPitch, g_ourRoll,
                     2 - depthShift);
 
-    if ((uint16)g_playerViewAlt < 1000 && g_nightMode == 0) {
+    if (g_playerViewAlt < 1000 && g_nightMode == 0) {
         drawWorldObject(21, (int32)g_playerWorldX, 0x01000000L - g_playerPlaneWorldNorth,
                         surfaceGroundHeight, g_ourHead, 0, 0, 2);
     }
@@ -394,7 +391,7 @@ void drawHudWorldOverlay(void) {
                             pointY = 0x8000 - (int16)(placedTileResult->y >> 5);
 
                             if (rangeApprox(ourHitGridX - pointX, g_lastHitSitePosY - pointY) < 24 / (g_difficulty + 2) &&
-                                (targetObjectTable[featureIdx].nameIndex & 0x7f) != *(uint8 *)groundObjectShape) {
+                                (targetObjectTable[featureIdx].nameIndex & 0x7f) != (uint8)groundObjectShape[0]) {
                                 destroyGroundTarget(featureIdx);
                                 strcat(stringBuffer, " destroyed by gunfire");
                                 hudMessage(stringBuffer);
@@ -541,8 +538,8 @@ void drawHudWorldOverlay(void) {
                 } else if (!(frameTick & 1) &&
                            ((g_difficultyTier < 2 && (unitSideTable[targetObjectTable[targetNo].nameIndex & 0x7f] & 0xc0) != 0) ||
                             (targetObjectTable[targetNo].flags & (TARGETF_NEUTRAL | TARGETF_FRIENDLY)) != 0 ||
-                            (mapCellSides[((uint16)targetObjectTable[targetNo].mapX >> 11) +
-                                          ((uint16)targetObjectTable[targetNo].mapY >> 11) * 16] &
+                            (mapCellSides[(targetObjectTable[targetNo].mapX >> 11) +
+                                          (targetObjectTable[targetNo].mapY >> 11) * 16] &
                              1) != 0)) {
                     drawStringActivePage("No Target", 252, 142, COLOR_WHITE);
                 }
@@ -593,7 +590,7 @@ void drawHudWorldOverlay(void) {
     if (g_infoDisplayKind == PANEL_TRACKCAM && g_activeWeaponId == WEAPONTYPE_AIR_TO_AIR && g_airTargetLock != -1) {
         targetNo = g_airTargetLock & 0x7f;
 
-        drawTargetView(aircraftTypes[mapPlaneList[targetNo].spec].viewModelId,
+        drawTargetView(aircraftTypes[mapPlaneList[targetNo].spec].viewModelId[0],
                        mapPlaneList[targetNo].posX,
                        mapPlaneList[targetNo].posY,
                        mapPlaneList[targetNo].alt,
@@ -641,7 +638,7 @@ void drawHudWorldOverlay(void) {
 
         // BUGFIX: pointX and pointY are only set when banked less than 45 degrees, but the range bars below always
         // use them. The impact point should be computed regardless of the bank.
-        if (samNum == SAM_IDX_FFBOMB && abs((int16)g_ourRoll) < 0x2000) {
+        if (samNum == SAM_IDX_FFBOMB && abs(g_ourRoll) < 0x2000) {
             tmp = computeLoftAngle();
             throwRange = cosMul(tmp, g_altitude) / (sinMul(-tmp, 0x20) + 1);
             pointX = sinMul(g_ourHead, throwRange) + playerPlaneTacmapX;
@@ -780,7 +777,7 @@ void projectWorldToHud(int16 worldX, int16 worldY, int16 worldZ) {
     if (g_cameraViewKind & VIEWF_EXTERNAL) {
         relX -= (int16)((g_playerWorldX - camEyeX) >> 5);
         relY -= (int16)((g_playerPlaneWorldNorth - camWorldY) >> 5);
-        relZ -= (int16)(-((int32)(uint16)g_playerViewAlt - camWorldZ) >> 5);
+        relZ -= (int16)(-((int32)g_playerViewAlt - camWorldZ) >> 5);
     }
 
     eyeX = rotateVectorComponent(0, relX, relY, relZ);
@@ -882,7 +879,7 @@ int16 computeLoftAngle() {
 // ==== seg000:0xc864 ====
 int16 getTargetSymbol(int16 wpIdx) {
     if (targetObjectTable[wpIdx].flags & TARGETF_DESTROYED) {
-        return (isTargetOverWater(wpIdx) ? (int16)(char)waterHitName[0] : (int16)(char)groundObjectShape[0]) + 0x100;
+        return (isTargetOverWater(wpIdx) ? waterHitName[0] : groundObjectShape[0]) + 0x100;
     } else {
         return targetObjectTable[wpIdx].nameIndex;
     }
@@ -892,6 +889,6 @@ int16 getTargetSymbol(int16 wpIdx) {
 int16 isTargetOverWater(int16 wpIdx) {
     int16 category;
 
-    category = ((char *)unitSideTable)[targetObjectTable[wpIdx].nameIndex & 0x7f] & 0x0f;
+    category = unitSideTable[targetObjectTable[wpIdx].nameIndex & 0x7f] & 0x0f;
     return (category == 12 || category == 9 || category == 11) ? 1 : 0;
 }
