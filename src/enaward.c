@@ -86,9 +86,8 @@ void showPostMissionAwards(void) {
         // 1ef4
         awardFont = 4;
         awardColor = 0;
-        idx = 0;
         // 1f05
-        for (; (stringBuffer[idx] = gameVars->pilotName[idx]) != 0; idx++) {}
+        for (idx = 0; (stringBuffer[idx] = gameVars->pilotName[idx]) != 0; idx++) {}
         drawStringCentered(awardPage, stringBuffer, 193, 153, 95);
         awardColor = 7;
         awardFont = 1;
@@ -114,9 +113,7 @@ void showPostMissionAwards(void) {
         gfx_flipPage();
         waitForKeyOrJoy();
     }
-medals:
-    idx = 4;
-    for (; idx >= 0; idx--) {
+    for (idx = 4; idx >= 0; idx--) {
         if (totalPoints > medalThresholds[idx])
             break;
     }

@@ -50,72 +50,60 @@ int16 aspectScaleY(int16 screenY);
 // ==== seg000:0x2fda ====
 
 struct TileObject *findNearestTileObject(uint32 worldX, uint32 worldY) {
-    // These locals keep single-letter names on purpose: MSC 5.1 hashes each
-    // name to a fixed stack-frame slot, and this frame (18 scalars, with two
-    // hash collisions and an int16-aliased-as-long scratch) only byte-matches the
-    // original with this exact layout. Renaming to descriptive names shifts the
-    // slots and breaks the match. See drawNearestTileObject() below for the same
-    // algorithm with readable names. Legend:
-    //   c = lod (detail level 1..2)      e = neighbour sample index 0..8
-    //   m = scratch, aliased as long for scaleCoordToLod() (m & n hold the long)
-    //   i = tileX     k = tileY          r = fracX     d = fracY  (query point)
-    //   a = neighbour col delta          b = neighbour row delta
-    //   o = baseDx    p = baseDy         (query point -> neighbour cell offset)
-    //   n = tile block index (process3dg)    f = entry index within the block
-    //   g = shape id/bits
-    //   h = objDx     j = objDy          (query point -> candidate object)
-    //   q = distance metric (best-so-far compare)    l = unused frame padding
-    int16 p, q, a, r, b, c, d, e, f, g, h, i, j, k, l, m, n, o;
+    /* In the order of the stack, which follows the hashes of the names (see tools/msc_hash.py). */
+    int16 offsetX, tileNum;
+    uint32 scaledPos;
+    int16 gridRow, relY, tileCol, relX, curShape, entryIdx, ringIdx, fracY, lodIdx, fracX, gridDy, tileDist, gridDx, offsetY;
 
     foundTile.dist = 0x7fff;
-    for (c = 1; c <= 2; c++) {
-        for (e = 0; e < 9; e++) {
-            *(int32 *)&m = scaleCoordToLod(c, worldX);
-            i = *(uint32 *)&m >> 0xc;
-            r = m & 0xfff;
-            *(int32 *)&m = scaleCoordToLod(c, worldY);
-            k = *(uint32 *)&m >> 0xc;
-            d = m & 0xfff;
-            a = g_neighborSampling.gridX[e];
-            b = g_neighborSampling.gridY[e];
-            o = g_neighborSampling.lut[a] - r + 0x800;
-            p = g_neighborSampling.lut[b] - d + 0x800;
-            n = process3dg(c, i += a, k += b);
-            if (n != -1) {
-                nextTileObj = terrainTileStarts[c][n];
-                for (f = 0; matrix3dt[c][n] > f; f++) {
+    for (lodIdx = 1; lodIdx <= 2; lodIdx++) {
+        for (ringIdx = 0; ringIdx < 9; ringIdx++) {
+            scaledPos = scaleCoordToLod(lodIdx, worldX);
+            tileCol = scaledPos >> 12;
+            fracX = (int16)scaledPos & 0xfff;
+            scaledPos = scaleCoordToLod(lodIdx, worldY);
+            gridRow = scaledPos >> 12;
+            fracY = (int16)scaledPos & 0xfff;
+            gridDx = g_neighborSampling.gridX[ringIdx];
+            gridDy = g_neighborSampling.gridY[ringIdx];
+            offsetX = g_neighborSampling.lut[gridDx] - fracX + 0x800;
+            offsetY = g_neighborSampling.lut[gridDy] - fracY + 0x800;
+            tileNum = process3dg(lodIdx, tileCol += gridDx, gridRow += gridDy);
+            if (tileNum != -1) {
+                nextTileObj = terrainTileStarts[lodIdx][tileNum];
+                for (entryIdx = 0; matrix3dt[lodIdx][tileNum] > entryIdx; entryIdx++) {
                     if (unitSideTable[nextTileObj->shape & 0x7f] != 0) {
-                        h = o + nextTileObj->x;
-                        j = nextTileObj->y + p;
-                        q = abs(h) + abs(j);
-                        if (c == 1) {
-                            q >>= 2;
+                        relX = offsetX + nextTileObj->x;
+                        relY = nextTileObj->y + offsetY;
+                        tileDist = abs(relX) + abs(relY);
+                        if (lodIdx == 1) {
+                            tileDist >>= 2;
                         } else {
-                            h <<= 2;
-                            j <<= 2;
+                            relX <<= 2;
+                            relY <<= 2;
                         }
                         // BUGFIX: bit 0x80 is set for the tile type, so it is also seen in other cells that use the same
-                        // tile. Nothing is found for those and g keeps the bit, which reads past the end of buf3d3 and
+                        // tile. Nothing is found for those and curShape keeps the bit, which reads past the end of buf3d3 and
                         // stores a wrong foundTile.id. It should be masked with 0x7f.
-                        g = nextTileObj->shape;
+                        curShape = nextTileObj->shape;
                         if ((nextTileObj->shape & 0x80) != 0 &&
-                            lookupTileEntry(c, f, i, k) != 0) {
-                            g = addedTileList[g_tileEntryIdx].shape;
+                            lookupTileEntry(lodIdx, entryIdx, tileCol, gridRow) != 0) {
+                            curShape = addedTileList[g_tileEntryIdx].shape;
                         }
-                        if (q < foundTile.dist) {
-                            g_modelStreamPtr = (char FAR *)(g_world3dData + buf3d3[g]);
+                        if (tileDist < foundTile.dist) {
+                            g_modelStreamPtr = (char FAR *)(g_world3dData + buf3d3[curShape]);
                             if (*(int16 FAR *)g_modelStreamPtr != 0 ||
                                 *((char FAR *)g_modelStreamPtr + 2) != 0 ||
                                 g_render3DTiles != 0) {
-                                foundTile.lod = (uint8)c;
-                                foundTile.subIndex = (uint8)f;
-                                foundTile.tileX = (uint8)i;
-                                foundTile.tileY = (uint8)k;
+                                foundTile.lod = (uint8)lodIdx;
+                                foundTile.subIndex = (uint8)entryIdx;
+                                foundTile.tileX = (uint8)tileCol;
+                                foundTile.tileY = (uint8)gridRow;
                                 foundTile.entry = nextTileObj;
-                                foundTile.id = g;
-                                foundTile.dist = q;
-                                foundTile.x = worldX + (int32)h;
-                                foundTile.y = worldY + (int32)j;
+                                foundTile.id = curShape;
+                                foundTile.dist = tileDist;
+                                foundTile.x = worldX + (int32)relX;
+                                foundTile.y = worldY + (int32)relY;
                             }
                         }
                     }
@@ -193,8 +181,7 @@ void drawNearestTileObject(uint32 coord1, uint32 coord2, uint32 coord3) {
         g_objRelX = nextTileObj->x - g_viewPosX;
         g_objRelY = nextTileObj->y - g_viewPosY;
         g_objTransform[0] = nextTileObj->z - g_viewPosZ;
-        FP_OFF(g_modelStreamPtr)
-        ++;
+        g_modelStreamPtr++;
         *(uint8 *)&g_objRenderMode = 0;
         g_objDistance = 0;
         advanceModelPointerLod();

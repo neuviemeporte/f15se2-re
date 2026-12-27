@@ -149,10 +149,9 @@ void fireGroundThreat(int16 targetIdx) {
                                 missileIdx = (g_difficulty != 0) ? targetIdx % g_difficulty : 0;
                                 if (g_projectiles[missileIdx].ttl == 0) {
                                     if (sams[threatType].lockRange > (uint16)siteRange[0]) {
-                                        threatType = threatType; /* needed to match */
-                                        g_projectiles[missileIdx].mapX = targetObjectTable[targetIdx].mapX + 8;
-                                        missileIdx = missileIdx; /* needed to match */
-                                        targetIdx = targetIdx;   /* needed to match */
+                                        {
+                                            g_projectiles[missileIdx].mapX = targetObjectTable[targetIdx].mapX + 8;
+                                        }
                                         g_projectiles[missileIdx].mapY = targetObjectTable[targetIdx].mapY;
                                         g_projectiles[missileIdx].alt = 0;
                                         g_projectiles[missileIdx].speed = 1;
@@ -247,10 +246,11 @@ int16 g_lastSpawnTick = 0;
 
 // ==== seg000:0x67b4 ====
 void updateObjects(void) {
-    int16 goalHeading, newPitch, relSector, viewBearing, skillTier, baseBearing, targetRange;
+    int16 unusedK, goalHeading, newPitch, relSector, viewBearing, skillTier, baseBearing, targetRange;
     char unused[4];
     int16 ledDir, noseDir, siteNum, tgtIdx, fireTime, planeIdx, flownLen, mode, wantedCmd, leastScore, tgtX, routeX, tiltDelta, trackSlot, horizStep, vel, tgtY, routeY, smokeNum, tgtZ, fuelRadius;
 
+    (void)unusedK;
     (void)unused;
 
     if ((frameTick & 1) == 0 && g_smokeSourceIdx == -1) {
@@ -368,22 +368,20 @@ void updateObjects(void) {
                 newPitch = clampRange(newPitch, -0x2000, 0x1000);
                 if (mode == 1 && (uint16)targetRange < 0x600) {
                     g_activeThreatCount++;
-                    if ((uint16)targetRange >= 0x400) goto after_missile_table;
-                    if (frameTick & 3) goto after_missile_table;
-                    if (abs(mapPlaneList[planeIdx].heading.w - goalHeading) >= 0x800) goto after_missile_table;
-                    if (abs(mapPlaneList[planeIdx].pitch - newPitch) >= 0x800) goto after_missile_table;
+                    if ((uint16)targetRange < 0x400 && !(frameTick & 3) &&
+                        abs(mapPlaneList[planeIdx].heading.w - goalHeading) < 0x800 &&
+                        abs(mapPlaneList[planeIdx].pitch - newPitch) < 0x800) {
+                        trackSlot = ((frameTick >> 2) & 3) + bulletEntryCount;
+                        vel = 312 / g_frameRateScaling;
+                        tracerTrailList[trackSlot].velZ = sinMul(-mapPlaneList[planeIdx].pitch, vel) << 5;
+                        vel = cosMul(mapPlaneList[planeIdx].pitch, vel);
+                        tracerTrailList[trackSlot].velX = sinMul(mapPlaneList[planeIdx].heading.w, vel);
+                        tracerTrailList[trackSlot].velY = -cosMul(mapPlaneList[planeIdx].heading.w, vel);
+                        tracerTrailList[trackSlot].posX = mapPlaneList[planeIdx].posX;
+                        tracerTrailList[trackSlot].posY = mapPlaneList[planeIdx].posY;
+                        tracerTrailList[trackSlot].alt = mapPlaneList[planeIdx].alt;
+                    }
 
-                    trackSlot = ((frameTick >> 2) & 3) + bulletEntryCount;
-                    vel = 312 / g_frameRateScaling;
-                    tracerTrailList[trackSlot].velZ = sinMul(-mapPlaneList[planeIdx].pitch, vel) << 5;
-                    vel = cosMul(mapPlaneList[planeIdx].pitch, vel);
-                    tracerTrailList[trackSlot].velX = sinMul(mapPlaneList[planeIdx].heading.w, vel);
-                    tracerTrailList[trackSlot].velY = -cosMul(mapPlaneList[planeIdx].heading.w, vel);
-                    tracerTrailList[trackSlot].posX = mapPlaneList[planeIdx].posX;
-                    tracerTrailList[trackSlot].posY = mapPlaneList[planeIdx].posY;
-                    tracerTrailList[trackSlot].alt = mapPlaneList[planeIdx].alt;
-
-                after_missile_table:
                     /* Dogfight: the maneuver depends on where the player is and which way both are heading. */
                     skillTier = clampRange((planeIdx & 3) + g_difficulty, 0, 2);
                     if (planeIdx == 0) skillTier = 1;
@@ -475,29 +473,23 @@ void updateObjects(void) {
                     wantedCmd >>= 2;
                 }
 
-                {
-                    register int16 u = planeIdx * (int16)sizeof(struct SimObject);
-                    mapPlaneList[planeIdx].bank.w += (wantedCmd * (g_difficulty + 2)) / g_frameRateScaling;
-                    mapPlaneList[planeIdx].heading.w += (mapPlaneList[planeIdx].bank.w >> 3) / g_frameRateScaling;
+                mapPlaneList[planeIdx].bank.w += (wantedCmd * (g_difficulty + 2)) / g_frameRateScaling;
+                mapPlaneList[planeIdx].heading.w += (mapPlaneList[planeIdx].bank.w >> 3) / g_frameRateScaling;
 
-                    tiltDelta = newPitch - mapPlaneList[planeIdx].pitch;
-                    if (!(mapPlaneList[planeIdx].flags.b[0] & AIRCRAFTF_SHOT_DOWN)) goto no_smoke;
+                tiltDelta = newPitch - mapPlaneList[planeIdx].pitch;
+                if (mapPlaneList[planeIdx].flags.b[0] & AIRCRAFTF_SHOT_DOWN) {
                     tiltDelta = -0x200;
-                    if (frameTick & 3) goto no_smoke;
-                    smokeNum = (frameTick >> 1) & 7;
-                    g_particles[smokeNum].posX = *(int16 *)((char *)mapPlaneList + u + 2);
+                    if (!(frameTick & 3)) {
+                        {
+                            smokeNum = (frameTick >> 1) & 7;
+                            g_particles[smokeNum].posX = mapPlaneList[planeIdx].posX;
+                        }
+                        g_particles[smokeNum].posY = mapPlaneList[planeIdx].posY;
+                        g_particles[smokeNum].alt = mapPlaneList[planeIdx].alt;
+                        g_particles[smokeNum].spin = randomRange(32) << 11;
+                        g_smokeParticleSlot = smokeNum;
+                    }
                 }
-                {
-                    register int16 t = smokeNum * (int16)sizeof(struct Particle);
-                    register int16 v = planeIdx * (int16)sizeof(struct SimObject);
-                    /* g_particles[smokeNum] via register offset t: idiomatic g_particles[smokeNum].posX
-                       recomputes the offset and shifts register allocation (verify mismatch). */
-                    *(int16 *)((char *)g_particles + t + 2) = *(int16 *)((char *)mapPlaneList + v + 4);
-                    *(int16 *)((char *)g_particles + t + 4) = *(int16 *)((char *)mapPlaneList + v + 6);
-                    *(int16 *)((char *)g_particles + t + 6) = randomRange(32) << 11;
-                    g_smokeParticleSlot = smokeNum;
-                }
-            no_smoke:
 
                 if (mapPlaneList[planeIdx].pitch < 0 &&
                     -(sinMul(mapPlaneList[planeIdx].pitch, 2000) - 200) > mapPlaneList[planeIdx].alt &&
@@ -682,9 +674,11 @@ void fireAirThreat(int16 objIdx) {
                             if (idx != 0) {
 
                                 /* launch the missile */
-                                g_projectiles[missileSlot].mapX = mapPlaneList[objIdx].posX;
-                                g_projectiles[missileSlot].mapY = mapPlaneList[objIdx].posY;
-                                do { /* the block only makes the compiler calculate the addresses again */
+                                {
+                                    g_projectiles[missileSlot].mapX = mapPlaneList[objIdx].posX;
+                                    g_projectiles[missileSlot].mapY = mapPlaneList[objIdx].posY;
+                                }
+                                {
                                     g_projectiles[missileSlot].alt = mapPlaneList[objIdx].alt - 25;
                                     g_projectiles[missileSlot].speed = sams[idx].maxSpeed >> 6;
                                     g_projectiles[missileSlot].heading = mapPlaneList[objIdx].heading.w;
@@ -692,7 +686,7 @@ void fireAirThreat(int16 objIdx) {
                                     g_projectiles[missileSlot].bank = mapPlaneList[objIdx].bank.w;
                                     g_projectiles[missileSlot].ttl = (int16)((((int32)sams[idx].lockRange << 3) * (int32)g_frameRateScaling) / (int32)g_projectiles[missileSlot].speed);
                                     g_projectiles[missileSlot].specIdx = idx;
-                                } while (0);
+                                }
                                 g_projectiles[missileSlot].targetRef = -objIdx;
 
                                 strcpy(stringBuffer, sams[idx].name);

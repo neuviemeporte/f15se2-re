@@ -179,7 +179,9 @@ void processPilotInput() {
 
     pilotSelectFlag = 1;
     setTimerIrqHandler();
-    while (prevIdx = selectedPilotNo, true) switch (pollMenuInput()) {
+    for (;;) {
+        prevIdx = selectedPilotNo;
+        switch (pollMenuInput()) {
         case KEYCODE_ENTER:
             if ((hallOfFame[selectedPilotNo].medals & 0x60) == 0) {
                 restoreTimerIrqHandler();
@@ -226,6 +228,7 @@ void processPilotInput() {
             yPos = ((selectedPilotNo & (PILOTS_PER_COLUMN - 1)) * PILOT_ROW_HEIGHT) + PILOT_TOP_MARGIN;
             gfx_switchColor(screenBuf, xPos, yPos, xPos + PILOT_ENTRY_WIDTH, yPos + PILOT_NAME_HEIGHT, COLOR_LIGHTGRAY, COLOR_WHITE);
         }
+    }
     Log(("processPilotInput(): returning, selected %d", selectedPilotNo));
 }
 

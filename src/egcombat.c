@@ -61,16 +61,16 @@ void updateThreatTargeting(void) {
 
     for (rocketNo = 0; rocketNo < 12; rocketNo++) {
         if (g_projectiles[rocketNo].ttl != 0) {
-            samType = g_projectiles[rocketNo].specIdx;
-            locked = 0;
-            newBearing = 0;
-            mode = sams[samType].weaponClass;
+            {
+                samType = g_projectiles[rocketNo].specIdx;
+                locked = 0;
+                newBearing = 0;
+                mode = sams[samType].weaponClass;
+            }
 
             /* Enemy missiles home on the player, unless a flare or chaff draws them away or the launcher
                stops tracking. */
             if (rocketNo < 8) {
-                rocketNo = rocketNo; /* needed to match */
-
                 // BUGFIX: the original leaves out the last argument, so whether the missile is plotted as
                 // one pixel or as a 2x2 block depends on what happens to be on the stack.
 #ifdef BUGFIX
@@ -295,8 +295,9 @@ void updateThreatTargeting(void) {
             if ((uint16)((abs(bestAlt - g_projectiles[rocketNo].alt) >> 5) + bestDist) <
                     (uint16)((g_projectiles[rocketNo].speed << 4) / g_frameRateScaling) &&
                 locked != 0) {
-                ourHitGridX = g_projectiles[rocketNo].mapX;
-                rocketNo = rocketNo; /* needed to match */
+                {
+                    ourHitGridX = g_projectiles[rocketNo].mapX;
+                }
                 g_lastHitSitePosY = g_projectiles[rocketNo].mapY;
                 g_hitSiteAlt = g_projectiles[rocketNo].alt;
                 explosionShakeTimer = 8;
@@ -320,12 +321,12 @@ void updateThreatTargeting(void) {
                     if (mode == WCLASS_AIR_TO_AIR) {
                         destroyAircraft(bestIdx);
                         smokeNum = (frameTick >> 1) & 7;
-                        g_particles[smokeNum].posX = ourHitGridX =
-                            mapPlaneList[bestIdx].posX;
-                        g_particles[smokeNum].posY = g_lastHitSitePosY =
-                            mapPlaneList[bestIdx].posY;
-                        bestIdx = bestIdx;   /* needed to match */
-                        smokeNum = smokeNum; /* needed to match */
+                        {
+                            g_particles[smokeNum].posX = ourHitGridX =
+                                mapPlaneList[bestIdx].posX;
+                            g_particles[smokeNum].posY = g_lastHitSitePosY =
+                                mapPlaneList[bestIdx].posY;
+                        }
                         g_particles[smokeNum].alt = g_hitSiteAlt =
                             mapPlaneList[bestIdx].alt;
                     } else {
@@ -522,14 +523,10 @@ int16 markTargetReached(int16 targetIdx) {
 void bombTarget(void) {
     int16 hit;
     if (!(ownAircraftFlags & PLAYERF_TRAINING) && g_autopilotEngaged != -1) {
-        hit = 0;
-        goto check;
-        do {
+        for (hit = 0; hit <= g_difficulty; hit++) {
             g_bombDamageMask |= (1 << randomRange(8));
             gunDamageTally++;
-            hit++;
-        check:;
-        } while (hit <= g_difficulty);
+        }
         refreshActivePanel(PANEL_DAMAGE);
         playerHitReceivedFlag = 1;
         makeSound(SOUND_BIG_EXPLOSION, 2);
@@ -551,7 +548,7 @@ void fireMissile() {
         strcpy(stringBuffer, missiles[weaponIdx].longName);
         strcat(stringBuffer, ":0");
         setTimedMessage(stringBuffer);
-        goto end;
+        return;
     }
 
     if (spec == 0) return;
@@ -581,62 +578,62 @@ void fireMissile() {
         n++;
     } while (n < 12);
 
-    if (newIdx == -1) goto check_end;
+    if (newIdx != -1) {
+        {
+            g_projectiles[newIdx].mapX = playerPlaneTacmapX;
+            g_projectiles[newIdx].mapY = playerMapYNow;
+            g_projectiles[newIdx].alt = g_playerViewAlt - 20;
+            g_projectiles[newIdx].speed = (uint16)airspeed >> 11;
+        }
+        g_projectiles[newIdx].heading = g_ourHead;
+        g_projectiles[newIdx].pitch = g_ourPitch;
+        g_projectiles[newIdx].bank = g_ourRoll;
 
-    g_projectiles[newIdx].mapX = playerPlaneTacmapX;
-    g_projectiles[newIdx].mapY = playerMapYNow;
-    g_projectiles[newIdx].alt = g_playerViewAlt - 20;
-    g_projectiles[newIdx].speed = (uint16)airspeed >> 11;
-    newIdx = newIdx; /* needed to match */
-    g_projectiles[newIdx].heading = g_ourHead;
-    g_projectiles[newIdx].pitch = g_ourPitch;
-    g_projectiles[newIdx].bank = g_ourRoll;
+        {
+            g_projectiles[newIdx].ttl = (int16)(((int32)sams[spec].lockRange << (6 - (sams[spec].weaponClass == WCLASS_AIR_TO_GROUND ? 3 : 2))) * (int32)g_frameRateScaling / (int32)((sams[spec].maxSpeed >> 6) + 1)) + 6;
+        }
 
-    g_projectiles[newIdx].ttl = (int16)(((int32)sams[spec].lockRange << (6 - (sams[spec].weaponClass == WCLASS_AIR_TO_GROUND ? 3 : 2))) * (int32)g_frameRateScaling / (int32)((sams[spec].maxSpeed >> 6) + 1)) + 6;
+        if (g_projectiles[newIdx].ttl <= 6) {
+            g_projectiles[newIdx].ttl = 999;
+        }
 
-    newIdx = newIdx; /* needed to match */
-    if (g_projectiles[newIdx].ttl <= 6) {
-        g_projectiles[newIdx].ttl = 999;
+        g_projectiles[newIdx].specIdx = spec;
+        g_projectiles[newIdx].weaponIdx = weaponIdx;
+        g_projectiles[newIdx].targetLock = -1;
+
+        if (spec != SAM_IDX_FFBOMB) {
+            g_projectiles[newIdx].pitch -= 0x1000;
+        } else {
+            g_projectiles[newIdx].targetRef = computeLoftAngle() - 0x400;
+            bombTargetIdx = g_groundTargetLock;
+        }
+
+        if (g_groundTargetLock >= 0 && sams[spec].weaponClass == WCLASS_AIR_TO_GROUND) {
+            g_projectiles[newIdx].targetLock = g_groundTargetLock;
+        }
+
+        if (g_groundTargetLock >= 0 && sams[spec].weaponClass == WCLASS_ANTI_SHIP && (targetObjectTable[g_groundTargetLock].flags & TARGETF_BOAT)) {
+            g_projectiles[newIdx].targetLock = g_groundTargetLock;
+        }
+
+        if (spec == SAM_IDX_RTBOMB) {
+            g_projectiles[newIdx].pitch = (int16)0xc000;
+            g_projectiles[newIdx].speed = 1;
+        }
+
+        firedMissileSlot = newIdx;
+        strcpy(stringBuffer, missiles[weaponIdx].longName);
+        strcat(stringBuffer, " fired");
+        hudMessage(stringBuffer);
+
+        makeSound(sams[spec].lockRange != 0 ? SOUND_MISSILE_FIRED : SOUND_BOMB_RELEASED, 2);
+
+        scheduleEventCheck(newIdx, 1);
     }
 
-    g_projectiles[newIdx].specIdx = spec;
-    g_projectiles[newIdx].weaponIdx = weaponIdx;
-    g_projectiles[newIdx].targetLock = -1;
-
-    if (spec != SAM_IDX_FFBOMB) {
-        g_projectiles[newIdx].pitch -= 0x1000;
-    } else {
-        g_projectiles[newIdx].targetRef = computeLoftAngle() - 0x400;
-        bombTargetIdx = g_groundTargetLock;
-    }
-
-    if (g_groundTargetLock >= 0 && sams[spec].weaponClass == WCLASS_AIR_TO_GROUND) {
-        g_projectiles[newIdx].targetLock = g_groundTargetLock;
-    }
-
-    if (g_groundTargetLock >= 0 && sams[spec].weaponClass == WCLASS_ANTI_SHIP && (targetObjectTable[g_groundTargetLock].flags & TARGETF_BOAT)) {
-        g_projectiles[newIdx].targetLock = g_groundTargetLock;
-    }
-
-    if (spec == SAM_IDX_RTBOMB) {
-        g_projectiles[newIdx].pitch = (int16)0xc000;
-        g_projectiles[newIdx].speed = 1;
-    }
-
-    firedMissileSlot = newIdx;
-    strcpy(stringBuffer, missiles[weaponIdx].longName);
-    strcat(stringBuffer, " fired");
-    hudMessage(stringBuffer);
-
-    makeSound(sams[spec].lockRange != 0 ? SOUND_MISSILE_FIRED : SOUND_BOMB_RELEASED, 2);
-
-    scheduleEventCheck(newIdx, 1);
-
-check_end:
     if (g_infoDisplayKind == PANEL_WEAPONS) {
         refreshActivePanel(PANEL_WEAPONS);
     }
-end:;
 }
 
 // ==== seg000:0x8df4 ====

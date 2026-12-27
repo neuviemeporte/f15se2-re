@@ -26,7 +26,7 @@ static int16 g_objLocalY;
 static int16 g_objLocalZ;
 
 /* Projection vertex-offset table for process3dg LOD expansion (eg3dproj),
-   indexed (char*)&g_dirGridOffsets + f*2 + 18*row. */
+   nine entries for each direction. The high detail loop takes 15, so it reads on into the next one. */
 extern const int16 g_dirGridOffsets[192] = {
     -1, 1, 0, -1, 1, 0, -1, 1, 0, 2, 1, 2,
     0, 2, 1, 0, 1, 0, 2, 2, 2, 1, 1, 1,
@@ -44,6 +44,8 @@ extern const int16 g_dirGridOffsets[192] = {
     -1, 2, -2, 1, -1, 0, -2, -2, -2, -2, -2, -1,
     -1, -1, -1, -1, 0, 0, 0, 0, 0, -2, -2, -1,
     -2, 0, -1, -2, 1, -1, -2, 2, -1, 1, 0, 0};
+#define DIR_GRID ((const int16(*)[9])g_dirGridOffsets)
+
 struct NeighborSampling g_neighborSampling = {
     {-1, 1, 1, -1, 0, 1, 0, -1, 0},
     {1, 1, -1, -1, 1, 0, -1, 0, 0, -8192, -4096},
@@ -57,7 +59,8 @@ int16 g_objColorBase = 0;
 int16 FAR transformAndCullObjectFar(int16, int16, int16);
 
 void projectObjects(int16 heading, int16 rangeGate, int32 worldX, int32 worldY, int32 worldZ) {
-    int16 ofsX, facingOctant, ofsY, itemIdx, fracX, unusedA, ringIdx, tileX, tileY, unusedJ;
+    uint16 facingOctant;
+    int16 ofsX, ofsY, itemIdx, fracX, unusedA, ringIdx, tileX, tileY, unusedJ;
     int32 scaled;
     int16 fracY, tileNum;
 
@@ -96,8 +99,8 @@ void projectObjects(int16 heading, int16 rangeGate, int32 worldX, int32 worldY, 
                     if (ringIdx == 15) {
                         break;
                     }
-                    ofsX = *(const int16 *)((const char *)g_dirGridOffsets + ringIdx * 2 + (uint16)18 * (uint16)facingOctant);
-                    ofsY = *(const int16 *)((const char *)g_dirGridOffsets + ringIdx * 2 + (uint16)18 * (uint16)((facingOctant + 2) & 7));
+                    ofsX = DIR_GRID[facingOctant][ringIdx];
+                    ofsY = DIR_GRID[(facingOctant + 2) & 7][ringIdx];
                     g_objLocalX = fracX - (ofsX << 12) - 0x800;
                     g_objLocalY = fracY - (ofsY << 12) - 0x800;
                     g_objRenderMode = 7;
@@ -115,8 +118,8 @@ void projectObjects(int16 heading, int16 rangeGate, int32 worldX, int32 worldY, 
                         ofsX = g_neighborSampling.gridX[ringIdx];
                         ofsY = g_neighborSampling.gridY[ringIdx];
                     } else {
-                        ofsX = *(const int16 *)((const char *)g_dirGridOffsets + ringIdx * 2 + (uint16)18 * (uint16)facingOctant);
-                        ofsY = *(const int16 *)((const char *)g_dirGridOffsets + ringIdx * 2 + (uint16)18 * (uint16)((facingOctant + 2) & 7));
+                        ofsX = DIR_GRID[facingOctant][ringIdx];
+                        ofsY = DIR_GRID[(facingOctant + 2) & 7][ringIdx];
                     }
                     g_objLocalX = fracX - (ofsX << 12) - 0x800;
                     g_objLocalY = fracY - (ofsY << 12) - 0x800;

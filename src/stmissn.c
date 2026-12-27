@@ -179,8 +179,7 @@ int16 missionMenuSelect(const char **names, const char **desc, const char *title
         animateArm(row + 1, row);
     }
     do {
-    again:
-        if ((input = pollMenuInput()) != KEYCODE_ENTER) {
+        while ((input = pollMenuInput()) != KEYCODE_ENTER) {
             if (input == KEYCODE_UPARROW) {
                 if (selection > 0) {
                     timerCounter3 = 6;
@@ -192,7 +191,6 @@ int16 missionMenuSelect(const char **names, const char **desc, const char *title
                 animateArm(selection, selection + 1);
                 selection++;
             }
-            goto again;
         }
     } while (menuRowMissing[selection] != 0);
     timerCounter3 = 6;
@@ -336,8 +334,7 @@ void printMission() {
     }
     timerCounter = 0;
     armStep++;
-printMissionAgain:
-    if (joyOrKey() == 0) {
+    while (joyOrKey() == 0) {
         if (timerCounter >= PRINTMISS_TIMESTEP) {
             timerCounter = 0;
             if (armStep < 5) {
@@ -348,7 +345,6 @@ printMissionAgain:
                 armStep++;
             }
         }
-        goto printMissionAgain;
     }
     for (; armStep <= 5; armStep++) {
         animateArm(armStep, armStep + 1);

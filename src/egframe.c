@@ -463,88 +463,87 @@ void updateFrame(void) {
         playVoiceCue(2);
     }
 
-    if ((frameTick & 7) != 0) goto skip_target_section;
-
-    /* The nearest friendly or neutral base becomes the landing waypoint. */
-    g_prevThreatIndex = landingBaseIndex;
-    g_friendlyBaseDistance = 0x7fff;
-    for (i = 0; i < mapObjTotal; i++) {
-        if ((targetObjectTable[i].flags & (TARGETF_AIRFIELD | TARGETF_CARRIER)) != 0 &&
-            (targetObjectTable[i].flags & (TARGETF_NEUTRAL | TARGETF_FRIENDLY)) != 0 &&
-            (targetObjectTable[i].flags & TARGETF_AIRSTRIP) == 0) {
-            tmp = rangeApprox(playerPlaneTacmapX - targetObjectTable[i].mapX, playerMapYNow - targetObjectTable[i].mapY);
-            if (tmp < g_friendlyBaseDistance) {
-                g_friendlyBaseDistance = tmp;
-                landingBaseIndex = i;
+    if ((frameTick & 7) == 0) {
+        /* The nearest friendly or neutral base becomes the landing waypoint. */
+        g_prevThreatIndex = landingBaseIndex;
+        g_friendlyBaseDistance = 0x7fff;
+        for (i = 0; i < mapObjTotal; i++) {
+            if ((targetObjectTable[i].flags & (TARGETF_AIRFIELD | TARGETF_CARRIER)) != 0 &&
+                (targetObjectTable[i].flags & (TARGETF_NEUTRAL | TARGETF_FRIENDLY)) != 0 &&
+                (targetObjectTable[i].flags & TARGETF_AIRSTRIP) == 0) {
+                tmp = rangeApprox(playerPlaneTacmapX - targetObjectTable[i].mapX, playerMapYNow - targetObjectTable[i].mapY);
+                if (tmp < g_friendlyBaseDistance) {
+                    g_friendlyBaseDistance = tmp;
+                    landingBaseIndex = i;
+                }
             }
         }
-    }
-    if (g_prevThreatIndex != landingBaseIndex) {
-        targetData[1].viewIndex = landingBaseIndex;
-        waypoints[3].mapX = targetObjectTable[landingBaseIndex].mapX;
-        waypoints[3].mapY = targetObjectTable[landingBaseIndex].mapY;
-    }
+        if (g_prevThreatIndex != landingBaseIndex) {
+            targetData[1].viewIndex = landingBaseIndex;
+            waypoints[3].mapX = targetObjectTable[landingBaseIndex].mapX;
+            waypoints[3].mapY = targetObjectTable[landingBaseIndex].mapY;
+        }
 
-    /* Magic signature check, only done when the plane is moving? */
-    if ((char)frameTick == 0 && frameTick != 0) {
-        if (*((int32 HUGE *)commonInfo - 1) != COMM_MCB_VALUE_MAGIC) {
-            finalizeMission(1);
-            exitCode = 0;
+        /* Magic signature check, only done when the plane is moving? */
+        if ((char)frameTick == 0 && frameTick != 0) {
+            if (*((int32 HUGE *)commonInfo - 1) != COMM_MCB_VALUE_MAGIC) {
+                finalizeMission(1);
+                exitCode = 0;
+            }
+        }
+
+        /* Populate a newly chosen landing base: two patrol slots and two parked aircraft. */
+        if (g_prevThreatIndex != landingBaseIndex && (targetObjectTable[landingBaseIndex].flags & TARGETF_AIRSTRIP) == 0) {
+            for (i = 1; i <= 2; i++) {
+                mapPlaneList[mapPlanesNumber - i].flags.b[0] &= ~AIRCRAFTF_PRESENT;
+                mapPlaneList[mapPlanesNumber - i].spec = targetObjectTable[landingBaseIndex].flags & TARGETF_FRIENDLY ? 13 : 0;
+                if (targetObjectTable[landingBaseIndex].flags & TARGETF_NEUTRAL) {
+                    mapPlaneList[mapPlanesNumber - i].spec = 18;
+                }
+                mapPlaneList[mapPlanesNumber - i].objType = landingBaseIndex;
+            }
+            for (i = 3; i <= 4; i++) {
+                unitNo = mapPlanesNumber - i;
+                mapPlaneList[unitNo].flags.b[0] |= AIRCRAFTF_PRESENT;
+                mapPlaneList[unitNo].posX = targetObjectTable[landingBaseIndex].mapX;
+                mapPlaneList[unitNo].posY = targetObjectTable[landingBaseIndex].mapY;
+                if ((targetObjectTable[landingBaseIndex].flags & TARGETF_CARRIER) != 0) {
+                    mapPlaneList[unitNo].posX += g_takeoffNorthDir * 5;
+                    mapPlaneList[unitNo].posY += (i & 1) * g_takeoffNorthDir * 0x10;
+                    mapPlaneList[unitNo].alt = 132;
+                } else {
+                    mapPlaneList[unitNo].posX += 10;
+                    mapPlaneList[unitNo].posY += ((i + landingBaseIndex) & 3) * 0x10;
+                    mapPlaneList[unitNo].alt = 4;
+                }
+                mapPlaneList[unitNo].worldX = (int32)mapPlaneList[unitNo].posX << 5;
+                mapPlaneList[unitNo].worldY = (int32)mapPlaneList[unitNo].posY << 5;
+                mapPlaneList[unitNo].heading.w = -randomRange(0x4000);
+                mapPlaneList[unitNo].spec = targetObjectTable[landingBaseIndex].flags & TARGETF_FRIENDLY ? 8 : 11;
+                if (targetObjectTable[landingBaseIndex].flags & TARGETF_NEUTRAL) {
+                    mapPlaneList[unitNo].spec = 9;
+                }
+            }
+        }
+
+        /* Send in one of the base's patrol aircraft if its slot is free. */
+        if ((frameTick & 0x7f) == 0) {
+            if ((targetObjectTable[landingBaseIndex].flags & TARGETF_AIRSTRIP) == 0) {
+                unitNo = frameTick & 0x80 ? mapPlanesNumber - 1 : mapPlanesNumber - 2;
+                if ((mapPlaneList[unitNo].flags.b[0] & AIRCRAFTF_PRESENT) == 0) {
+                    spawnEnemyAircraft(unitNo, landingBaseIndex);
+                    mapPlaneList[unitNo].flags.w = AIRCRAFTF_IN_USE | AIRCRAFTF_PRESENT | AIRCRAFTF_RETURNING | AIRCRAFTF_APPROACH;
+                    mapPlaneList[unitNo].alt = 1000;
+                    mapPlaneList[unitNo].speed = 250;
+                    mapPlaneList[unitNo].worldY += g_takeoffNorthDir * 0x3000;
+                }
+            }
+            g_unusedEventHistOldest = g_unusedEventPrevB;
+            g_unusedEventPrevB = g_unusedFlagHistoryA;
+            g_unusedFlagHistoryA = 0;
         }
     }
 
-    /* Populate a newly chosen landing base: two patrol slots and two parked aircraft. */
-    if (g_prevThreatIndex != landingBaseIndex && (targetObjectTable[landingBaseIndex].flags & TARGETF_AIRSTRIP) == 0) {
-        for (i = 1; i <= 2; i++) {
-            mapPlaneList[mapPlanesNumber - i].flags.b[0] &= ~AIRCRAFTF_PRESENT;
-            mapPlaneList[mapPlanesNumber - i].spec = targetObjectTable[landingBaseIndex].flags & TARGETF_FRIENDLY ? 13 : 0;
-            if (targetObjectTable[landingBaseIndex].flags & TARGETF_NEUTRAL) {
-                mapPlaneList[mapPlanesNumber - i].spec = 18;
-            }
-            mapPlaneList[mapPlanesNumber - i].objType = landingBaseIndex;
-        }
-        for (i = 3; i <= 4; i++) {
-            unitNo = mapPlanesNumber - i;
-            mapPlaneList[unitNo].flags.b[0] |= AIRCRAFTF_PRESENT;
-            mapPlaneList[unitNo].posX = targetObjectTable[landingBaseIndex].mapX;
-            mapPlaneList[unitNo].posY = targetObjectTable[landingBaseIndex].mapY;
-            if ((targetObjectTable[landingBaseIndex].flags & TARGETF_CARRIER) != 0) {
-                mapPlaneList[unitNo].posX += g_takeoffNorthDir * 5;
-                mapPlaneList[unitNo].posY += (i & 1) * g_takeoffNorthDir * 0x10;
-                mapPlaneList[unitNo].alt = 132;
-            } else {
-                mapPlaneList[unitNo].posX += 10;
-                mapPlaneList[unitNo].posY += ((i + landingBaseIndex) & 3) * 0x10;
-                mapPlaneList[unitNo].alt = 4;
-            }
-            mapPlaneList[unitNo].worldX = (int32)mapPlaneList[unitNo].posX << 5;
-            mapPlaneList[unitNo].worldY = (int32)mapPlaneList[unitNo].posY << 5;
-            mapPlaneList[unitNo].heading.w = -randomRange(0x4000);
-            mapPlaneList[unitNo].spec = targetObjectTable[landingBaseIndex].flags & TARGETF_FRIENDLY ? 8 : 11;
-            if (targetObjectTable[landingBaseIndex].flags & TARGETF_NEUTRAL) {
-                mapPlaneList[unitNo].spec = 9;
-            }
-        }
-    }
-
-    /* Send in one of the base's patrol aircraft if its slot is free. */
-    if ((frameTick & 0x7f) == 0) {
-        if ((targetObjectTable[landingBaseIndex].flags & TARGETF_AIRSTRIP) == 0) {
-            unitNo = frameTick & 0x80 ? mapPlanesNumber - 1 : mapPlanesNumber - 2;
-            if ((mapPlaneList[unitNo].flags.b[0] & AIRCRAFTF_PRESENT) == 0) {
-                spawnEnemyAircraft(unitNo, landingBaseIndex);
-                mapPlaneList[unitNo].flags.w = AIRCRAFTF_IN_USE | AIRCRAFTF_PRESENT | AIRCRAFTF_RETURNING | AIRCRAFTF_APPROACH;
-                mapPlaneList[unitNo].alt = 1000;
-                mapPlaneList[unitNo].speed = 250;
-                mapPlaneList[unitNo].worldY += g_takeoffNorthDir * 0x3000;
-            }
-        }
-        g_unusedEventHistOldest = g_unusedEventPrevB;
-        g_unusedEventPrevB = g_unusedFlagHistoryA;
-        g_unusedFlagHistoryA = 0;
-    }
-
-skip_target_section:
     /* Find out if there is a runway or deck under the aircraft. */
     if (g_friendlyBaseDistance < 0x200 || surfaceGroundHeight == g_playerViewAlt) {
         surfaceGroundHeight = 0;
@@ -781,17 +780,16 @@ void tickMessageTimers(void) {
 
 void updateBulletsAndFire(void) {
     int16 k, triggerPressed;
-    register int16 off;
-    int16 bulletIdx, shotVelocity, unused;
+    int16 bulletIdx, shotVelocity, unused, unusedG;
 
     (void)unused;
+    (void)unusedG;
 
     for (k = 0; k < bulletEntryCount + 4; k++) {
-        off = k * 12;
-        if (*((int16 *)((char *)&tracerTrailList[0].posX + off)) != 0) {
-            *((int16 *)((char *)&tracerTrailList[0].posX + off)) += *((int16 *)((char *)&tracerTrailList[0].velX + off));
-            *((int16 *)((char *)&tracerTrailList[0].posY + off)) += *((int16 *)((char *)&tracerTrailList[0].velY + off));
-            *((int16 *)((char *)&tracerTrailList[0].alt + off)) += *((int16 *)((char *)&tracerTrailList[0].velZ + off));
+        if (tracerTrailList[k].posX != 0) {
+            tracerTrailList[k].posX += tracerTrailList[k].velX;
+            tracerTrailList[k].posY += tracerTrailList[k].velY;
+            tracerTrailList[k].alt += tracerTrailList[k].velZ;
         }
     }
     if (!(frameTick & 1)) {
@@ -799,26 +797,22 @@ void updateBulletsAndFire(void) {
     }
     bulletIdx = (frameTick >> 1) % bulletEntryCount;
     triggerPressed = readAxisInput(0);
-    if (!triggerPressed) goto no_fire;
-    if (g_gunAmmo <= 0) goto no_fire;
-    if (g_ejectSequence != 0) goto no_fire;
-    g_gunAmmo = clampRange(g_gunAmmo - 40 / g_frameRateScaling, 0, 1000);
-    makeSound(SOUND_GUN, 2);
-    shotVelocity = 186 / g_frameRateScaling;
-    *((int16 *)((char *)&tracerTrailList[0].velZ + bulletIdx * 12)) = sinMul(g_ourPitch, shotVelocity) << 5;
-    shotVelocity = cosMul(g_ourPitch, shotVelocity);
-    *((int16 *)((char *)&tracerTrailList[0].velX + bulletIdx * 12)) = sinMul(g_ourHead, shotVelocity);
-    *((int16 *)((char *)&tracerTrailList[0].velY + bulletIdx * 12)) = -cosMul(g_ourHead, shotVelocity);
-    off = bulletIdx * 12;
-    *((int16 *)((char *)&tracerTrailList[0].posX + off)) = *((int16 *)((char *)&tracerTrailList[0].velX + off)) + playerPlaneTacmapX;
-    *((int16 *)((char *)&tracerTrailList[0].posY + off)) = *((int16 *)((char *)&tracerTrailList[0].velY + off)) + playerMapYNow;
-    *((int16 *)((char *)&tracerTrailList[0].alt + off)) = *((int16 *)((char *)&tracerTrailList[0].velZ + off)) + g_playerViewAlt - 2;
-    shotFiredFlag = 1;
-    goto done_fire;
-no_fire:
-    *((int16 *)((char *)&tracerTrailList[0].posX + bulletIdx * 12)) = 0;
-    shotFiredFlag = 0;
-done_fire:
+    if (triggerPressed && g_gunAmmo > 0 && g_ejectSequence == 0) {
+        g_gunAmmo = clampRange(g_gunAmmo - 40 / g_frameRateScaling, 0, 1000);
+        makeSound(SOUND_GUN, 2);
+        shotVelocity = 186 / g_frameRateScaling;
+        tracerTrailList[bulletIdx].velZ = sinMul(g_ourPitch, shotVelocity) << 5;
+        shotVelocity = cosMul(g_ourPitch, shotVelocity);
+        tracerTrailList[bulletIdx].velX = sinMul(g_ourHead, shotVelocity);
+        tracerTrailList[bulletIdx].velY = -cosMul(g_ourHead, shotVelocity);
+        tracerTrailList[bulletIdx].posX = tracerTrailList[bulletIdx].velX + playerPlaneTacmapX;
+        tracerTrailList[bulletIdx].posY = tracerTrailList[bulletIdx].velY + playerMapYNow;
+        tracerTrailList[bulletIdx].alt = tracerTrailList[bulletIdx].velZ + g_playerViewAlt - 2;
+        shotFiredFlag = 1;
+    } else {
+        tracerTrailList[bulletIdx].posX = 0;
+        shotFiredFlag = 0;
+    }
     if (triggerPressed) {
         strcpy(stringBuffer, "GUN:");
         strcat(stringBuffer, itoa(g_gunAmmo, g_numericTextScratch, 10));

@@ -78,71 +78,64 @@ void updateTargetLock(void) {
 
     /* Select a ground target: searches when there is no lock or the next one was asked for (bit 0x80),
        and renews an automatic lock every 16th step. */
-    if (!(g_groundTargetLock & 0x80)) {
-        if (frameTick & 0x0f) goto skip_aam;
-        if (g_aamLockOnFlag != 0) goto skip_aam;
-    }
-    if (g_infoDisplayKind != PANEL_TRACKCAM) goto skip_aam;
-    if (g_missileTonePause != 0) goto skip_aam;
-    if (g_activeWeaponId == WEAPONTYPE_AIR_TO_AIR) goto skip_aam;
-    if (g_cameraViewKind & VIEWF_EXTERNAL) goto skip_aam;
-
-    if (!(g_groundTargetLock & 0x80)) {
-        g_groundTargetLock = best = -1;
-    }
-
-    maxRange = 100 << (6 - (uint8)g_nightMode);
-
-    if (g_groundTargetLock != -1) {
-        candNo = g_groundTargetLock - 0x80;
-        targetScore = computeMapTargetRange(candNo) - 1;
-        if (targetObjectTable[candNo].active != 0) {
-            targetScore -= 0x280;
+    if (((g_groundTargetLock & 0x80) || (!(frameTick & 0x0f) && g_aamLockOnFlag == 0)) &&
+        g_infoDisplayKind == PANEL_TRACKCAM && g_missileTonePause == 0 &&
+        g_activeWeaponId != WEAPONTYPE_AIR_TO_AIR && !(g_cameraViewKind & VIEWF_EXTERNAL)) {
+        if (!(g_groundTargetLock & 0x80)) {
+            g_groundTargetLock = best = -1;
         }
-        if (candNo < 3) {
-            targetScore -= 0x0a00;
-        }
-        if (abs((int16)(g_ourHead + g_viewDirectionOffset - g_targetBearing)) > 0x2000) {
-            targetScore = -32000;
-            goto after_lock;
-        }
-        g_aamLockOnFlag = 1;
-    after_lock:;
-    } else {
-        g_aamLockOnFlag = 0;
-        targetScore = -32000;
-    }
 
-    best = -1;
-    for (candNo = 1; candNo < mapObjTotal; candNo++) {
-        computeMapTargetRange(candNo);
-        if (abs((int16)(g_ourHead + g_viewDirectionOffset - g_targetBearing)) < 0x1800 &&
-            candNo + 0x80 != g_groundTargetLock && !(targetObjectTable[candNo].flags & TARGETF_DESTROYED)) {
+        maxRange = 100 << (6 - (uint8)g_nightMode);
+
+        if (g_groundTargetLock != -1) {
+            candNo = g_groundTargetLock - 0x80;
+            targetScore = computeMapTargetRange(candNo) - 1;
             if (targetObjectTable[candNo].active != 0) {
-                targetRange -= 0x280;
+                targetScore -= 0x280;
             }
-            if (candNo == targetData[0].targetIndex || candNo == targetData[1].targetIndex) {
-                targetRange -= 0x0a00;
+            if (candNo < 3) {
+                targetScore -= 0x0a00;
             }
-            if (maxRange > targetRange && targetScore < targetRange) {
-                best = candNo;
-                maxRange = targetRange;
+            if (abs((int16)(g_ourHead + g_viewDirectionOffset - g_targetBearing)) > 0x2000) {
+                targetScore = -32000;
+            } else {
+                g_aamLockOnFlag = 1;
             }
-        }
-    }
-
-    if (best & 0x80) {
-        if (g_groundTargetLock == -1) {
-            g_missileTonePause = 4;
         } else {
-            g_groundTargetLock = -1;
+            g_aamLockOnFlag = 0;
+            targetScore = -32000;
         }
-    } else {
-        g_groundTargetLock = best;
-        g_lockedTargetWasKilled = 0;
+
+        best = -1;
+        for (candNo = 1; candNo < mapObjTotal; candNo++) {
+            computeMapTargetRange(candNo);
+            if (abs((int16)(g_ourHead + g_viewDirectionOffset - g_targetBearing)) < 0x1800 &&
+                candNo + 0x80 != g_groundTargetLock && !(targetObjectTable[candNo].flags & TARGETF_DESTROYED)) {
+                if (targetObjectTable[candNo].active != 0) {
+                    targetRange -= 0x280;
+                }
+                if (candNo == targetData[0].targetIndex || candNo == targetData[1].targetIndex) {
+                    targetRange -= 0x0a00;
+                }
+                if (maxRange > targetRange && targetScore < targetRange) {
+                    best = candNo;
+                    maxRange = targetRange;
+                }
+            }
+        }
+
+        if (best & 0x80) {
+            if (g_groundTargetLock == -1) {
+                g_missileTonePause = 4;
+            } else {
+                g_groundTargetLock = -1;
+            }
+        } else {
+            g_groundTargetLock = best;
+            g_lockedTargetWasKilled = 0;
+        }
     }
 
-skip_aam:
     /* Smoke */
     for (candNo = 0; candNo < 8; candNo++) {
         if (g_particles[candNo].posX != 0) {
@@ -245,23 +238,21 @@ skip_aam:
         if (g_projectiles[candNo].ttl != 0) {
             projectWorldToHud(g_projectiles[candNo].mapX, g_projectiles[candNo].mapY, g_projectiles[candNo].alt);
 
-            if (vtxScratch.vproj.x.lo == -1)
-                goto next3;
-
-            if (g_pointDepth > -0x20) {
-                drawWorldObject(sams[g_projectiles[candNo].specIdx].modelId,
-                                (int32)g_projectiles[candNo].mapX << 5,
-                                (int32)g_projectiles[candNo].mapY << 5,
-                                g_projectiles[candNo].alt,
-                                g_projectiles[candNo].heading, g_projectiles[candNo].pitch,
-                                g_projectiles[candNo].bank + 0x2000,
-                                ((g_cameraViewKind & VIEWF_EXTERNAL) && g_cameraViewKind != VIEW_TARGET) ? 3 : 1);
-            } else {
-                setDrawColor(candNo < 8 ? COLOR_LIGHTRED : COLOR_FLAMING);
-                drawViewportLine(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo);
+            if (vtxScratch.vproj.x.lo != -1) {
+                if (g_pointDepth > -0x20) {
+                    drawWorldObject(sams[g_projectiles[candNo].specIdx].modelId,
+                                    (int32)g_projectiles[candNo].mapX << 5,
+                                    (int32)g_projectiles[candNo].mapY << 5,
+                                    g_projectiles[candNo].alt,
+                                    g_projectiles[candNo].heading, g_projectiles[candNo].pitch,
+                                    g_projectiles[candNo].bank + 0x2000,
+                                    ((g_cameraViewKind & VIEWF_EXTERNAL) && g_cameraViewKind != VIEW_TARGET) ? 3 : 1);
+                } else {
+                    setDrawColor(candNo < 8 ? COLOR_LIGHTRED : COLOR_FLAMING);
+                    drawViewportLine(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo);
+                }
             }
         }
-    next3:;
     }
 
     /* The falling wreck */
@@ -277,9 +268,9 @@ skip_aam:
     }
 
     /* The player's aircraft and its shadow */
-    if (!(g_cameraViewKind & VIEWF_EXTERNAL)) goto done;
-    if (g_cameraViewKind == VIEW_TARGET) goto done;
-    if (g_playerViewAlt == 0 && g_ejectSequence != 0) goto done;
+    if (!(g_cameraViewKind & VIEWF_EXTERNAL)) return;
+    if (g_cameraViewKind == VIEW_TARGET) return;
+    if (g_playerViewAlt == 0 && g_ejectSequence != 0) return;
 
     drawWorldObject(((ownAircraftFlags & PLAYERF_GEAR_UP) == 0) + 6, (int32)g_playerWorldX,
                     0x01000000L - g_playerPlaneWorldNorth, g_playerViewAlt + 0x10, g_ourHead, g_ourPitch, g_ourRoll,
@@ -289,8 +280,6 @@ skip_aam:
         drawWorldObject(21, (int32)g_playerWorldX, 0x01000000L - g_playerPlaneWorldNorth,
                         surfaceGroundHeight, g_ourHead, 0, 0, 2);
     }
-
-done:;
 }
 
 void drawHudWorldOverlay(void) {

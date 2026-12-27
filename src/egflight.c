@@ -153,17 +153,17 @@ void stepFlightModel(void) {
     case SCAN_MINUS:
         g_setThrust = clampRange(g_setThrust - 10, 0, 100);
         UpdateThrottleState();
-        goto switch_break;
+        break;
     case SCAN_EQUAL:
         g_setThrust = clampRange(g_setThrust + ((g_setThrust < 10) ? 5 : 10), 0, 100);
         UpdateThrottleState();
         *((uint8 *)&ownAircraftFlags) &= ~PLAYERF_BRAKES;
-        goto switch_break;
+        break;
     case SCAN_A:
         g_setThrust = 0x90;
         UpdateThrottleState();
         *((uint8 *)&ownAircraftFlags) &= ~PLAYERF_BRAKES;
-        goto switch_break;
+        break;
     case SCAN_SHIFT_EQUAL:
         g_setThrust = 100;
         UpdateThrottleState();
@@ -173,7 +173,7 @@ void stepFlightModel(void) {
         g_setThrust = 0;
         makeSound(SOUND_ENGINE_STOP, 0);
         UpdateThrottleState();
-        goto switch_break;
+        break;
     case SCAN_B:
         *((uint8 *)&ownAircraftFlags) ^= PLAYERF_BRAKES;
     post_key_B_check:
@@ -181,17 +181,17 @@ void stepFlightModel(void) {
             airspeed = 1350;
             makeSound(SOUND_CATAPULT, 2);
         }
-        goto switch_break;
+        break;
     case SCAN_ALT_J:
         if (g_joyCalibTimer == 0) {
             centerJoystick();
             g_joyCalibTimer = 40;
         }
-        goto switch_break;
+        break;
     case SCAN_ALT_Q:
         finalizeMission(1);
         exitCode = 0;
-        goto switch_break;
+        break;
     case SCAN_ALT_B:
         if (g_hudVisible != 0) {
             gfx_copyRect(*g_pageFront, 0, 97, *g_pageOffscreen, 0, 97, 320, 103);
@@ -205,13 +205,12 @@ void stepFlightModel(void) {
             gfx_copyRect(*g_pageOffscreen, 0, 97, *g_pageBack, 0, 97, 320, 103);
             UpdateThrottleState();
         }
-        goto switch_break;
+        break;
     case SCAN_ALT_P:
         waitForKeyPress();
-        goto switch_break;
+        break;
     }
 
-switch_break:
     if (g_joyCalibTimer != 0) {
         g_joyCalibTimer--;
     }
