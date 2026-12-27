@@ -41,7 +41,7 @@ extern int16 gfx_getCurPageSeg_impl(void);
 extern void gfx_setFillColor_impl(uint16 color);
 extern void gfx_dirtyRectFill_impl(uint16 minBufOff, uint16 yMin, uint16 yMax);
 extern void gfx_drawLine_impl(uint16 ux1, uint16 uy1, uint16 ux2, uint16 uy2);
-extern void gfx_drawStringClipped_impl(int16 *params, const char *string, int16 mode);
+extern void gfx_drawStringClipped_impl(struct PageDesc *text, const char *string, int16 mode);
 extern void gfx_blitCore_impl(struct SpriteParams *sprite);
 extern void gfx_complexRender_impl(int16 bxArg, int16 dxArg, int16 cxArg, int16 siArg);
 

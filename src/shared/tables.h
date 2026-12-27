@@ -50,7 +50,7 @@ const struct ThreatType threatTypes[23] = {
 };
 #endif
 
-/* The enemy and allied aircraft, by SimObject.spec. start only uses the speed and the range. */
+/* The enemy and allied aircraft, by Aircraft.spec. start only uses the speed and the range. */
 struct AircraftType aircraftTypes[19] = {
     {"MIG-23", " Flogger", 740, 560, 3, 17, 10, 2, 0},
     {"MIG-25", " Foxbat", 570, 700, 2, 18, 0, 2, 0},

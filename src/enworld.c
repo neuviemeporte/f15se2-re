@@ -9,8 +9,8 @@
 void transferWorldState(void);
 int16 openWorldBuf(void);
 void transferWorldData(void *ptr, int16 size);
-void readFromWorldBuf(void *dest, int16 size, int16 count, FILE *bufHandle);
-void writeToWorldBuf(void *dest, int16 size, int16 count, FILE *bufHandle);
+void readFromWorldBuf(void *ptr, int16 itemsz, int16 count, FILE *unused);
+void writeToWorldBuf(const void *ptr, int16 itemsz, int16 count, FILE *unused);
 
 static uint8 FAR *worldBuf; /* where to read or write next */
 
@@ -30,12 +30,10 @@ void loadWorld(void) {
     transferWorldState();
     placeNames[0] = worldStrBuf;
     nameIdx = 1;
-    i = 0;
-    while (i < 750) {
+    for (i = 0; i < 750; i++) {
         if (worldStrBuf[i] == '\0' && nameIdx < 100) {
             placeNames[nameIdx++] = &worldStrBuf[i + 1];
         }
-        i++;
     }
 }
 
@@ -46,7 +44,7 @@ void transferWorldState(void) {
     transferWorldData(&firstBaseIndex, 2);
     transferWorldData(targetObjectTable, mapObjTotal << 4);
     transferWorldData(&mapPlanesNumber, 2);
-    transferWorldData(mapPlaneList, 36 * mapPlanesNumber);
+    transferWorldData(mapPlaneList, mapPlanesNumber * (int16)sizeof(struct Aircraft));
     transferWorldData(unitSideTable, 100);
     transferWorldData(worldUnitFlags, 100);
     transferWorldData(worldStrBuf, 750);
@@ -54,8 +52,8 @@ void transferWorldState(void) {
     transferWorldData(&routeDistOffset, 2);
     transferWorldData(&escortAircraftSlot, 2);
     transferWorldData(waypoints, 16);
-    transferWorldData(&targetData, 36);
-    transferWorldData(replayDataBuf, 0x600);
+    transferWorldData(targetData, sizeof(targetData));
+    transferWorldData(missionTrackRecords, sizeof(missionTrackRecords));
 }
 
 void transferWorldData(void *ptr, int16 size) {
@@ -71,22 +69,23 @@ int16 openWorldBuf(void) {
     return 1;
 }
 
-void readFromWorldBuf(void *dest, int16 size, int16 count, FILE *bufHandle) {
-    char FAR *farDest;
-    farDest = (char FAR *)dest;
-    movedata(FP_SEG(worldBuf), FP_OFF(worldBuf), FP_SEG(farDest), FP_OFF(farDest), size * count);
-    worldBuf += size * count;
+void readFromWorldBuf(void *ptr, int16 itemsz, int16 count, FILE *unused) {
+    void FAR *farptr;
+    farptr = ptr;
+    movedata(FP_SEG(worldBuf), FP_OFF(worldBuf), FP_SEG(farptr), FP_OFF(farptr), itemsz * count);
+    worldBuf += itemsz * count;
 }
 
-void writeToWorldBuf(void *dest, int16 size, int16 count, FILE *bufHandle) {
-    char FAR *farDest;
-    farDest = (char FAR *)dest;
-    movedata(FP_SEG(farDest), FP_OFF(farDest), FP_SEG(worldBuf), FP_OFF(worldBuf), size * count);
-    worldBuf += size * count;
+void writeToWorldBuf(const void *ptr, int16 itemsz, int16 count, FILE *unused) {
+    const void FAR *farptr;
+    farptr = ptr;
+    movedata(FP_SEG(farptr), FP_OFF(farptr), FP_SEG(worldBuf), FP_OFF(worldBuf), itemsz * count);
+    worldBuf += itemsz * count;
 }
 
 #ifndef NO_ASM
-/* not used, start.exe calls its own */
+/* not used, see worldBuf in comm.h. Unlike the one of start it can't have the FILE * as a parameter, as that
+ * gives it a stack frame here */
 void closeWorldBuf(void) {
 }
 #endif

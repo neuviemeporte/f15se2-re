@@ -81,16 +81,16 @@ int16 jetThrottleSpeed;
 int16 startYDirection;
 /* See above */
 int16 unusedOldYSnap;
-/* 16 x 16 map cells, bits 0 and 1 are set where vehicles are friendly */
-uint8 mapCellSides[0x100];
+/* The map cells as [y][x], bits 0 and 1 are set where vehicles are friendly */
+uint8 mapCellSides[MAP_GRID_SIZE][MAP_GRID_SIZE];
 /* How long an alert lasts, the start value of alertTimer */
 int16 alertStateFrames;
 uint8 objectPointYSlots[0x96];
-struct TargetSlot targetData[2];
+struct Target targetData[2];
 uint8 objectPointZSlots[0x96];
 int32 camWorldX;
 /* Aircraft. The first two fly with the player */
-struct SimObject mapPlaneList[20];
+struct Aircraft mapPlaneList[20];
 int16 autoLockPauseFrames;
 int32 camWorldY;
 /* aimPointX, Y and Z: where alerted enemy aircraft fly to, the last place the player was seen or a decoy */
@@ -105,6 +105,8 @@ int16 currentViewBank;
 struct DynTileOverride addedTileList[30];
 int16 aimPointZ;
 int16 unusedIntOZ;
+/* playerJetFinePosX and Y: position of the player in world units, 32 to a map unit. Y grows to the north, unlike on the map.
+ * jetCoarsePosX and jetCoarsePosY: the same in map units */
 int32 playerJetFinePosX;
 uint16 lastProjectileHitTimeLeft;
 /* Filled by findNearestTileObject */
@@ -126,7 +128,7 @@ int16 arcLabelTarget;
 uint8 skyFillNo;
 int16 unusedIntRX;
 int16 horizonRadiuses[16];
-/* recentBlastSiteXPos, recentBlastSiteYPos and recentBlastSiteZPos: where the last weapon exploded */
+/* recentBlastSiteXPos, recentBlastSiteYPos and Z: where the last weapon exploded, or an aircraft crashed */
 int16 recentBlastSiteXPos;
 int16 surfaceGroundHeight;
 int16 jetCoarsePosX;
@@ -170,7 +172,7 @@ int32 lookTargetWorldX;
 int16 bombTargetIdx;
 int16 unusedAP;
 int32 lookTargetWorldY;
-/* pilotViewXMap, pilotViewYCoord and Z: where the camera stays after the pilot has ejected */
+/* pilotViewXMap, pilotViewYCoord and pilotViewZMap: where the camera stays after the pilot has ejected */
 int16 pilotViewXMap;
 /* Object number of a destroyed target on land, see waterWreckShape */
 char groundWreckageObjectShape[2];

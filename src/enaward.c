@@ -10,26 +10,26 @@
 
 /* The pages the award screens are drawn on, passed to the graphics overlay */
 struct PageDesc awardPageDesc = {
-    0,                       /* pageNum */
-    {0, 0},                  /* pad1 */
-    7,                       /* color (awardColor) */
-    0,                       /* byte6 */
-    {0, 0, 0, 0, 0},         /* pad2 */
-    1,                       /* font (awardFont) */
-    {0, 0, 0, 0, 0, 0, 0, 0} /* pad3 */
+    0,                    /* page */
+    TEXTMODE_TRANSPARENT, /* textMode */
+    7,                    /* color */
+    0,                    /* bgColor */
+    0, 0,                 /* x, y */
+    1,                    /* font */
+    0, 0, 0, 0            /* clipTop, clipBottom, clipLeft, clipRight */
 };
-int16 *awardPage = (int16 *)&awardPageDesc;
+struct PageDesc *awardPage = &awardPageDesc;
 
 struct PageDesc awardPageDesc2 = {
-    0,                       /* pageNum */
-    {0, 0},                  /* pad1 */
-    9,                       /* color */
-    0,                       /* byte6 */
-    {0, 0, 0, 0, 0},         /* pad2 */
-    3,                       /* font */
-    {0, 0, 0, 0, 0, 0, 0, 0} /* pad3 */
+    0,                    /* page */
+    TEXTMODE_TRANSPARENT, /* textMode */
+    9,                    /* color */
+    0,                    /* bgColor */
+    0, 0,                 /* x, y */
+    3,                    /* font */
+    0, 0, 0, 0            /* clipTop, clipBottom, clipLeft, clipRight */
 };
-int16 *awardPage2 = (int16 *)&awardPageDesc2;
+struct PageDesc *awardPage2 = &awardPageDesc2;
 
 /* Rank name pointer table (index 0 = empty, 1-6 = promotable ranks) */
 const char *rankNames[] = {
@@ -77,32 +77,32 @@ extern const int16 mapViewY2 = 178;
 // 1e78
 void showPostMissionAwards(void) {
     int16 idx;
-    awardPage[3] = 0;
+    awardPage->bgColor = 0;
     if (commonInfo->trainingFlag == 0) {
         if (gameVars->careerState == 1) {
             gfx_setFadeSteps(3);
-            openShowPic("desk.pic", *awardPage);
+            openShowPic("desk.pic", awardPage->page);
             drawStringCentered(awardPage, "After ditching three very expensive aircraft,", 36, 179, 250);
             drawStringCentered(awardPage, "you are assigned a desk job.", 36, 188, 250);
             // 1ef4
-            awardFont = 4;
-            awardColor = 0;
+            awardPageDesc.font = 4;
+            awardPageDesc.color = 0;
             // 1f05
             for (idx = 0; (stringBuffer[idx] = gameVars->pilotName[idx]) != 0; idx++) {}
             drawStringCentered(awardPage, stringBuffer, 193, 153, 95);
-            awardColor = 7;
-            awardFont = 1;
+            awardPageDesc.color = 7;
+            awardPageDesc.font = 1;
         } else if (gameVars->careerState == 2) {
             gfx_setFadeSteps(2);
-            openShowPic("death.pic", *awardPage);
+            openShowPic("death.pic", awardPage->page);
             drawStringCentered(awardPage, "In the wake of the horrible crash,", 36, 173, 250);
             drawStringCentered(awardPage, "your family and friends mourn your loss.", 36, 182, 250);
         } else {
             // 1fa8
             if ((gameVars->rank < 6) && (promoThresholds[gameVars->rank] < gameVars->totalScore)) {
                 gfx_setFadeSteps(6);
-                openShowPic("promo.pic", *awardPage);
-                awardColor = 1;
+                openShowPic("promo.pic", awardPage->page);
+                awardPageDesc.color = 1;
                 drawStringCentered(awardPage, "For your consistently successful missions,", 36, 174, 250);
                 strcpy(stringBuffer, "you have been promoted to ");
                 strcat(stringBuffer, rankNames[++gameVars->rank]);
@@ -119,8 +119,8 @@ void showPostMissionAwards(void) {
                 goto done;
             gfx_waitRetrace();
             gfx_setFadeSteps(10);
-            openShowPic("medal.pic", *awardPage);
-            awardColor = 0x0f;
+            openShowPic("medal.pic", awardPage->page);
+            awardPageDesc.color = 0x0f;
             drawStringCentered(awardPage, "For your outstanding performance, you receive", 36, 174, 250);
             strcpy(stringBuffer, "the ");
             strcat(stringBuffer, medalNames[idx]);
@@ -141,5 +141,5 @@ void findEndTerritory(void) {
 
     gridX = commonInfo->mapX >> 0x0b;
     gridY = commonInfo->mapY >> 0x0b;
-    endSide = mapCellSides[gridX + gridY * 16] & 3;
+    endSide = mapCellSides[gridY][gridX] & 3;
 }

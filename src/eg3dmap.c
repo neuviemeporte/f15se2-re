@@ -193,11 +193,11 @@ void testInsideNearestObject(uint32 worldX, uint32 worldY, uint32 worldZ) {
 }
 
 // ==== seg000:0x345e ====
-void renderMapTerrain(const int16 *viewParams, int16 mapX, int16 mapY, int16 zoomShift) {
+void renderMapTerrain(const struct PageDesc *viewParams, int16 mapX, int16 mapY, int16 zoomShift) {
     int16 tmp0, tmp1;
     objShade = 0;
     beginScene(viewParams, 0, 0, 0, 0, 0, 0, 0);
-    gfx_setBlitOffset(gfx_calcRowAddr(viewParams[9], viewParams[7]));
+    gfx_setBlitOffset(gfx_calcRowAddr(viewParams->clipLeft, viewParams->clipTop));
     drawMapTiles(mapX, mapY, zoomShift);
     drawQueuedObjects();
 }
@@ -353,7 +353,7 @@ int16 aspectScaleY(int16 screenY) {
 }
 
 // ==== seg000:0x3932 ====
-void beginScene(const int16 *viewParams, int16 heading, int16 pitch, int16 bank, int16 posX, int16 posY, int16 posZ, int16 renderScene) {
+void beginScene(const struct PageDesc *viewParams, int16 heading, int16 pitch, int16 bank, int16 posX, int16 posY, int16 posZ, int16 renderScene) {
     setupViewport(viewParams);
     setViewRotation(heading, pitch, bank);
     setViewPosition(posX, posY, posZ);
@@ -379,7 +379,7 @@ void beginScene(const int16 *viewParams, int16 heading, int16 pitch, int16 bank,
 #else
         while (frameSyncPending != 0);
 #endif
-        drawHorizonGradient(viewParams[2]);
+        drawHorizonGradient(viewParams->color);
     }
     sortedObjCount = 0;
     spinAngle -= 0x3000 / framesPerSecond;

@@ -11,17 +11,17 @@ int16 cullPaddingTableY[32] = {3, 50, 197, 394, 786, 1570, 3139, 6278,
                             2, 31, 120, 240, 478, 955, 1910, 3820};
 
 // ==== seg000:0x39c0 ====
-void setupViewport(const int16 *rect) {
+void setupViewport(const struct PageDesc *page) {
     int16 viewHeight, viewWidth;
-    viewWidth = rect[10] - rect[9] + 1;
-    viewHeight = rect[8] - rect[7] + 1;
+    viewWidth = page->clipRight - page->clipLeft + 1;
+    viewHeight = page->clipBottom - page->clipTop + 1;
     viewCenterX = ((viewWidth + 1) >> 1) - 1;
     viewCenterY = ((viewHeight + 1) >> 1) - 1;
-    if (rect[7] == 0) {
-        viewCenterY = rect[8] == 199 ? 100 : 56;
+    if (page->clipTop == 0) {
+        viewCenterY = page->clipBottom == 199 ? 100 : 56;
     }
     gfx_setOvlVal2(viewWidth - 1);
-    gfx_setBlitOffset(gfx_calcRowAddr(rect[9], rect[7]));
+    gfx_setBlitOffset(gfx_calcRowAddr(page->clipLeft, page->clipTop));
     clipMaxX = viewWidth - 1;
     clipMaxY = viewHeight - 1;
     curPaddingX = cullPaddingTableX;

@@ -94,28 +94,14 @@ static uint8 pitchLabelTable[92] = {
     0x35, 0x30, 0x00, 0x00, 0x36, 0x30, 0x00, 0x00, 0x37, 0x30, 0x00, 0x00, 0x38, 0x30, 0x00, 0x00,
     0x39, 0x30, 0x00, 0x00, 0x38, 0x30, 0x00, 0x00, 0x37, 0x30, 0x00, 0x00};
 
-static int16 tapeText0[11] = {0, 2, 0x0f, 0, 0, 0, 0, 0x40, 0x5e, 0, 0x140};
-static int16 tapeText1[11] = {0, 2, 0x0f, 0, 0, 0x0a, 0, 0, 0xc8, 0x5a, 0xe6};
-static int16 tapeText2[11] = {0, 2, 0x07, 0, 0, 0, 0, 0x14, 0x5f, 0x4e, 0xf1};
-static int16 tapeText3[11] = {0, 2, 0x0f, 0, 0, 0x10, 0, 0x14, 0x6b, 0x4e, 0x186};
+/* Descriptors of the text on the instruments. setupHudLayoutFar changes the positions. */
+static struct PageDesc tapeText = {0, TEXTMODE_VIEW, 0x0f, 0, 0, 0, 0, 0x40, 0x5e, 0, 0x140};
+static struct PageDesc compassText = {0, TEXTMODE_VIEW, 0x0f, 0, 0, 0x0a, 0, 0, 0xc8, 0x5a, 0xe6};
+static struct PageDesc ladderText = {0, TEXTMODE_VIEW, 0x07, 0, 0, 0, 0, 0x14, 0x5f, 0x4e, 0xf1};
+static struct PageDesc geeText = {0, TEXTMODE_VIEW, 0x0f, 0, 0, 0x10, 0, 0x14, 0x6b, 0x4e, 0x186};
 static int16 tapeSprite0[15] = {0, 0, 0, 0, 0x5a, 0x10, 0x8d, 3, 0, 0xc7, 0, 0x136, 0xf01, 7, 7};
 static int16 tapeSprite1[15] = {0, 0, 0x29, 0, 0x93, 0x2e, 0x19, 0x11, 0, 0xc7, 0, 0x136, 0xf01, 7, 7};
 
-/* The text descriptor of the gfx driver. clipRight is exclusive. */
-struct TextParams {
-    int16 page;
-    int16 unused2;
-    int16 color;
-    int16 unused6;
-    int16 x, y;
-    int16 font;
-    int16 clipTop, clipBottom;
-    int16 clipLeft, clipRight;
-};
-#define tapeText ((struct TextParams *)tapeText0)
-#define compassText ((struct TextParams *)tapeText1)
-#define ladderText ((struct TextParams *)tapeText2)
-#define geeText ((struct TextParams *)tapeText3)
 #define compassScale ((struct SpriteParams *)tapeSprite0)
 #define gunSight ((struct SpriteParams *)tapeSprite1)
 
@@ -127,13 +113,13 @@ struct TextParams {
 #define CLIP_ALL 6
 
 /* These call driver slots that take their arguments in registers (egregsh.asm). */
-extern void FAR CDECL gfx_drawGlyphStr(int16 *text, const char *string, int16 slot);
+extern void FAR CDECL gfx_drawGlyphStr(struct PageDesc *text, const char *string, int16 slot);
 extern void FAR CDECL gfx_drawTapeTicks(int16 startRow, int16 firstLabel, int16 smallHud, int16 side);
 #define TICKS_LEFT 0
 #define TICKS_RIGHT 2
 
-static void NEAR drawText(struct TextParams *text, const char *string, int16 slot) {
-    gfx_drawGlyphStr((int16 *)text, string, slot);
+static void NEAR drawText(struct PageDesc *text, const char *string, int16 slot) {
+    gfx_drawGlyphStr(text, string, slot);
 }
 
 /* The same as sine() in eg3dmath.c, which is out of reach for near calls. */
@@ -145,16 +131,16 @@ static int16 NEAR sineOf(int16 angle) {
 void FAR setupHudLayoutFar(void) {
     halfScaleRender = 0;
 
-    tapeText->font = compassText->font = ladderText->font = geeText->font = 0;
-    tapeText->clipTop = 26;
-    tapeText->clipBottom = 86;
-    compassText->y = 10;
-    compassText->clipLeft = 90;
-    compassText->clipRight = 230;
-    ladderText->clipTop = 20;
-    ladderText->clipLeft = 78;
-    ladderText->clipRight = 241;
-    geeText->y = 16;
+    tapeText.font = compassText.font = ladderText.font = geeText.font = 0;
+    tapeText.clipTop = 26;
+    tapeText.clipBottom = 86;
+    compassText.y = 10;
+    compassText.clipLeft = 90;
+    compassText.clipRight = 230;
+    ladderText.clipTop = 20;
+    ladderText.clipLeft = 78;
+    ladderText.clipRight = 241;
+    geeText.y = 16;
 
     compassScale->bufPtr = gunSight->bufPtr = gfxBufSeg;
     compassScale->dstX = 90;
@@ -190,9 +176,9 @@ static void NEAR drawSpeedTape(void) {
     string[0] = ' ';
     string[3] = '0';
     string[4] = 0;
-    tapeText->y = TAPE_BOTTOM + offset;
+    tapeText.y = TAPE_BOTTOM + offset;
     for (count = TAPE_LABELS; count > 0; count--, label++) {
-        tapeText->y -= TAPE_LABEL_ROWS;
+        tapeText.y -= TAPE_LABEL_ROWS;
         /* Start again from 0.                                                     */
         /* BUGFIX: from 900 to 949 knots this is on the 4th label, and the original */
         /* then misses the end of the loop and goes on for another 255 labels.      */
@@ -201,10 +187,10 @@ static void NEAR drawSpeedTape(void) {
             ticksRow -= TAPE_LABEL_ROWS;
             continue;
         }
-        tapeText->x = 49; /* drawing moves it */
+        tapeText.x = 49; /* drawing moves it */
         string[1] = '0' + label / 2;
         string[2] = (label & 1) ? '5' : '0';
-        drawText(tapeText, string, CLIP_ROWS);
+        drawText(&tapeText, string, CLIP_ROWS);
     }
     gfx_drawTapeTicks(ticksRow, firstLabel, 0, TICKS_LEFT);
 }
@@ -228,14 +214,14 @@ static void NEAR drawAltitudeTape(void) {
     ticksRow = TAPE_TICKS_BOTTOM + offset;
 
     string[3] = 0;
-    tapeText->y = TAPE_BOTTOM + offset;
+    tapeText.y = TAPE_BOTTOM + offset;
     for (count = TAPE_LABELS; count > 0; count--, label++) {
-        tapeText->y -= TAPE_LABEL_ROWS;
+        tapeText.y -= TAPE_LABEL_ROWS;
         if (label < 0) {
             ticksRow -= TAPE_LABEL_ROWS;
             continue;
         }
-        tapeText->x = 255;
+        tapeText.x = 255;
         if (label < 10) {
             string[0] = '0' + label;
             string[1] = string[2] = '0';
@@ -245,7 +231,7 @@ static void NEAR drawAltitudeTape(void) {
             string[1] = '0' + number % 10;
             string[2] = 'K';
         }
-        drawText(tapeText, string, CLIP_ROWS);
+        drawText(&tapeText, string, CLIP_ROWS);
     }
     gfx_drawTapeTicks(ticksRow, firstLabel, 0, TICKS_RIGHT);
 }
@@ -263,14 +249,14 @@ static void NEAR drawCompass(void) {
     int16 offset = ((heading >> 7) & 0x3f) * COMPASS_LABEL_COLUMNS >> 6;
     int16 scale = offset;
 
-    compassText->x = 109 - offset;
-    drawText(compassText, COMPASS_LABEL(label), CLIP_RIGHT);
-    compassText->x = 109 - offset + COMPASS_LABEL_COLUMNS;
-    drawText(compassText, COMPASS_LABEL(label + 1), CLIP_NONE);
-    compassText->x = 109 - offset + COMPASS_LABEL_COLUMNS * 2;
-    drawText(compassText, COMPASS_LABEL(label + 2), CLIP_NONE);
-    compassText->x = 109 - offset + COMPASS_LABEL_COLUMNS * 3;
-    drawText(compassText, COMPASS_LABEL(label + 3), CLIP_LEFT);
+    compassText.x = 109 - offset;
+    drawText(&compassText, COMPASS_LABEL(label), CLIP_RIGHT);
+    compassText.x = 109 - offset + COMPASS_LABEL_COLUMNS;
+    drawText(&compassText, COMPASS_LABEL(label + 1), CLIP_NONE);
+    compassText.x = 109 - offset + COMPASS_LABEL_COLUMNS * 2;
+    drawText(&compassText, COMPASS_LABEL(label + 2), CLIP_NONE);
+    compassText.x = 109 - offset + COMPASS_LABEL_COLUMNS * 3;
+    drawText(&compassText, COMPASS_LABEL(label + 3), CLIP_LEFT);
 
     /* there is a picture of the scale for each of the 10 columns between ticks, */
     /* 3 rows each from the bottom up                                            */
@@ -328,9 +314,9 @@ static void NEAR drawRungLabel(int16 rung, int16 point, uint16 roll) {
     int16 step = roll >> 10;
 
     if (label < 0 || label >= (int16)sizeof(pitchLabelTable) / 4) return;
-    ladderText->x = ladder[point].x + 159 + (rung < 0 ? rungLabelOffsets[2] : rungLabelOffsets[0])[step];
-    ladderText->y = ladder[point].y + 56 + rungLabelOffsets[1][step];
-    drawText(ladderText, (const char *)&pitchLabelTable[label * 4], CLIP_ALL);
+    ladderText.x = ladder[point].x + 159 + (rung < 0 ? rungLabelOffsets[2] : rungLabelOffsets[0])[step];
+    ladderText.y = ladder[point].y + 56 + rungLabelOffsets[1][step];
+    drawText(&ladderText, (const char *)&pitchLabelTable[label * 4], CLIP_ALL);
 }
 
 static void NEAR drawPitchLadder(void) {
@@ -398,7 +384,7 @@ static void NEAR drawPitchLadder(void) {
 
 void FAR drawHudTapesFar(void) {
     int16 page = gfx_getDisplayPage() & 0xff;
-    tapeText->page = compassText->page = ladderText->page = geeText->page = page;
+    tapeText.page = compassText.page = ladderText.page = geeText.page = page;
     compassScale->page = gunSight->page = page;
     gfx_setBlitOffset(0);
 
@@ -424,7 +410,7 @@ void FAR drawHudTapesFar(void) {
     gfx_drawLine(45, 15, 89, 3);
 
     if (hudDrawnFlag != 0) gfx_blitSprite(gunSight);
-    geeText->x = 60;
-    drawText(geeText, geeLoadMsg, CLIP_NONE);
+    geeText.x = 60;
+    drawText(&geeText, geeLoadMsg, CLIP_NONE);
     if (pitchLadderVisible[0] != 0) drawPitchLadder();
 }

@@ -4,8 +4,7 @@
 
 #include <stdio.h>
 
-void strcpyFar(const char *src, const uint16 destSegment, const uint16 destOffset, size_t size) {
-    char FAR *dest = (char FAR *)MK_FP(destSegment, destOffset);
+void strcpyFar(const char *src, char FAR *dest, size_t size) {
     while (size > 0 && *src != '\0') {
         *dest = *src;
         dest++;

@@ -26,7 +26,7 @@ void FAR CDECL gfx_drawLine(uint16 x1, uint16 y1, uint16 x2, uint16 y2) { ((void
 
 void FAR CDECL gfx_dirtyRect(int16 *spanBuf, int16 yMin, int16 yMax) { ((void(FAR *)(int16 *, int16, int16))gfxFarTableExported[37])(spanBuf, yMin, yMax); }
 
-void FAR CDECL gfx_drawGlyphStr(int16 *desc, const char *str, int16 slot) { ((void(FAR *)(int16 *, const char *, int16))gfxFarTableExported[slot])(desc, str, 0); }
+void FAR CDECL gfx_drawGlyphStr(struct PageDesc *desc, const char *str, int16 slot) { ((void(FAR *)(struct PageDesc *, const char *, int16))gfxFarTableExported[slot])(desc, str, 0); }
 
 void FAR CDECL gfx_drawTapeTicks(int16 startRow, int16 firstLabel, int16 smallHud, int16 side) { ((void(FAR *)(int16, int16, int16, int16))gfxFarTableExported[11])(startRow, firstLabel, smallHud, side); }
 

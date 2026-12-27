@@ -82,21 +82,17 @@ static void nullGuardRestore(void) {
 int16 lineX1, lineX2, lineY1, lineY2;
 #endif
 
-uint16 load_driver(const char *filename, const uint16 commPtrOffset) {
+uint16 load_driver(const char *filename) {
     /* load driver overlay into memory */
     uint16 drvAddress;
-    uint16 FAR *commPtr = (uint16 FAR *)MK_FP(commSegment, commPtrOffset);
-    if (commSegment == 0)
-        LogCritical(("COMM segment address invalid"));
     if ((drvAddress = overlay_load(filename)) == 0)
         LogCritical(("unable to load driver %s!", filename));
-    /* place address of loaded driver into an offset in the communication buffer */
-    *commPtr = drvAddress;
-    LogInfo(("Loaded driver %s at 0x%x, address stored in COMM at %p", filename, drvAddress, commPtr));
+    LogInfo(("Loaded driver %s at 0x%x", filename, drvAddress));
     return drvAddress;
 }
 
 void game_init(void) {
+    struct GameComm FAR *comm;
     size_t freeMemory;
     int8 FAR *charPtr;
     uint16 gfxBufAddress;
@@ -119,6 +115,7 @@ void game_init(void) {
     if (commSegment == 0)
         LogCritical(("Unable to allocate memory for COMM"));
     LogInfo(("Allocated COMM buffer at 0x%x, size = %up (%lu)", commSegment, COMM_SIZE_PARA, PARA_TO_BYTES(COMM_SIZE_PARA)));
+    comm = MAKEFAR(struct GameComm, commSegment, 0);
     /* magic values written into the MCB for the COMM buffer, EGAME.EXE later checks for them */
     writeWordFar(commSegment - 1, COMM_MCB_OFFSET_MAGIC1, COMM_MCB_VALUE_MAGIC1);
     writeWordFar(commSegment - 1, COMM_MCB_OFFSET_MAGIC2, COMM_MCB_VALUE_MAGIC2);
@@ -129,25 +126,26 @@ void game_init(void) {
     writeWordFar(SEG_LOWMEM, OFF_IACA_NEEDSPLASH, 1);
     writeWordFar(SEG_LOWMEM, OFF_IACA_FLAG2, 0);
     /* values written into COMM by SU.EXE */
-    writeWordFar(commSegment, COMM_STARTDONE_OFFSET, 0);
-    writeWordFar(commSegment, COMM_SETUP_MONOCHROME_OFFSET, 0);
-    writeWordFar(commSegment, COMM_SETUP_SWITCHT_OFFSET, 0);
-    writeWordFar(commSegment, COMM_SETUP2_OFFSET, 0);
-    writeWordFar(commSegment, COMM_SETUP_DETAIL_OFFSET, 3); /* max detail */
-    writeWordFar(commSegment, COMM_SETUP_USEJOY_OFFSET, 0);
+    comm->startDone = 0;
+    comm->setupMono = 0;
+    comm->setupT = 0;
+    comm->setup2 = 0;
+    comm->setupDetail = 3; /* max detail */
+    comm->setupUseJoy = 0;
 #ifndef NO_ASM
-    strcpyFar(GFX_DRIVER, commSegment, COMM_GFXOVL_NAME_OFFSET, strlen(GFX_DRIVER));
+    strcpyFar(GFX_DRIVER, comm->gfxOvlName, strlen(GFX_DRIVER));
 #endif
     /* sound driver name is read by start.exe (PC-speaker check) in both builds */
-    strcpyFar(SOUND_DRIVER, commSegment, COMM_SNDOVL_NAME_OFFSET, strlen(SOUND_DRIVER));
-    writeWordFar(commSegment, COMM_LANDINGTYPE_OFFSET, 1);
-    writeWordFar(commSegment, COMM_TRAININGFLAG_OFFSET, 'M'); /* mcga */
+    strcpyFar(SOUND_DRIVER, comm->sndOvlName, strlen(SOUND_DRIVER));
+    comm->landingType = 1;
+    comm->trainingFlag = 'M'; /* mcga */
 
 #ifndef NO_ASM
     /* load sound, misc and video driver overlays */
-    load_driver(SOUND_DRIVER, COMM_SNDOVL_ADDR_OFFSET);
-    load_driver(MISC_LIBRARY, COMM_MISCOVL_ADDR_OFFSET);
-    gfxDrvAddress = load_driver(GFX_DRIVER, COMM_GFXOVL_ADDR_OFFSET);
+    comm->sndOvlAddr = load_driver(SOUND_DRIVER);
+    comm->miscOvlAddr = load_driver(MISC_LIBRARY);
+    gfxDrvAddress = load_driver(GFX_DRIVER);
+    comm->gfxOvlAddr = gfxDrvAddress;
 
     /* call function 0 from video driver, init video */
     gfxInit = overlay_functionAddress(gfxDrvAddress, 0);
@@ -161,7 +159,7 @@ void game_init(void) {
         if (ovlSeg == 0)
             LogCritical(("Unable to allocate virtual gfx overlay"));
         gfx_buildVirtualOverlay(ovlSeg);
-        writeWordFar(commSegment, COMM_GFXOVL_ADDR_OFFSET, ovlSeg);
+        comm->gfxOvlAddr = ovlSeg;
         LogInfo(("Virtual gfx overlay at 0x%x", ovlSeg));
 
         /* Stub SOUND and MISC overlays provided by f15.exe itself — no
@@ -175,15 +173,15 @@ void game_init(void) {
             LogCritical(("Unable to allocate stub misc/sound overlays"));
         gfx_buildSoundOverlay(sndSeg);
         gfx_buildMiscOverlay(miscSeg);
-        writeWordFar(commSegment, COMM_SNDOVL_ADDR_OFFSET, sndSeg);
-        writeWordFar(commSegment, COMM_MISCOVL_ADDR_OFFSET, miscSeg);
+        comm->sndOvlAddr = sndSeg;
+        comm->miscOvlAddr = miscSeg;
         LogInfo(("Stub sound overlay at 0x%x, misc overlay at 0x%x", sndSeg, miscSeg));
 
         gfxBufAddress = (uint16)gfx_allocPage(GFX_INIT_ARG);
         LogInfo(("gfx_allocPage returned 0x%x", gfxBufAddress));
     }
 #endif
-    writeWordFar(commSegment, COMM_GFXINIT_RESULT_OFFSET, gfxBufAddress);
+    comm->gfxInitResult = gfxBufAddress;
 
     /* initialization done */
     LogInfo(("COMM contents:"));

@@ -85,7 +85,7 @@ char unusedAttitudeFlag2 = 1;
 char orientationDirty = 0;
 int16 unusedAttitudeWord = 0;
 
-/* throttle: player thrust setting. joyCalibTimer: a frame timer. */
+/* throttle: throttle setting, which jetThrottleSpeed follows. joyCalibTimer: a frame timer. */
 int16 throttle = 0;
 int16 joyCalibTimer = 0;
 
@@ -127,7 +127,7 @@ void stepFlightModel(void) {
                             : ((gameVars->theater & 1) ? 0 : 0x8000); // Else, evaluate the second condition
         }
 
-        if (targetObjectTable[targetData[0].viewIndex].flags & TARGETF_CARRIER) {
+        if (targetObjectTable[targetData[0].baseIdx].flags & TARGETF_CARRIER) {
             ourHeading += 0x400;
         }
 
@@ -196,15 +196,15 @@ void stepFlightModel(void) {
         break;
     case SCAN_ALT_B:
         if (cockpitVisible != 0) {
-            gfx_copyRect(*pageFront, 0, 97, *pageOffscreen, 0, 97, 320, 103);
+            gfx_copyRect(pageFront->page, 0, 97, pageOffscreen->page, 0, 97, 320, 103);
         }
         setDrawColor(COLOR_BLACK);
         fillRectBoth(0, 0, 319, 199);
         blitSprite(0, 0, 113, 55, 12, 7, 0);
         pauseUntilKey();
         if (cockpitVisible != 0) {
-            gfx_copyRect(*pageOffscreen, 0, 97, *pageFront, 0, 97, 320, 103);
-            gfx_copyRect(*pageOffscreen, 0, 97, *pageBack, 0, 97, 320, 103);
+            gfx_copyRect(pageOffscreen->page, 0, 97, pageFront->page, 0, 97, 320, 103);
+            gfx_copyRect(pageOffscreen->page, 0, 97, pageBack->page, 0, 97, 320, 103);
             drawThrottleGauge();
         }
         break;
@@ -286,7 +286,7 @@ void stepFlightModel(void) {
         /* Landing base: line up with the runway, then control descent, throttle, brakes and gear. */
         if (waypointIndex == 3) {
             landingSign = startYDirection;
-            baseIdx = targetData[1].viewIndex;
+            baseIdx = targetData[1].baseIdx;
 
             wayX = targetObjectTable[baseIdx].mapX - jetCoarsePosX;
             wayY = targetObjectTable[baseIdx].mapY - jetCoarsePosY;
@@ -989,8 +989,8 @@ void renderView() {
         if (cockpitVisible != 0) {
             gfx_nop23();
             // the pointer arguments are probably rastports, RectCopy?
-            gfx_copyRect(*pageOffscreen, 0, 97, *pageFront, 0, 97, 320, 103);
-            gfx_copyRect(*pageOffscreen, 0, 97, *pageBack, 0, 97, 320, 103);
+            gfx_copyRect(pageOffscreen->page, 0, 97, pageFront->page, 0, 97, 320, 103);
+            gfx_copyRect(pageOffscreen->page, 0, 97, pageBack->page, 0, 97, 320, 103);
             drawThrottleGauge();
             drawWeaponAmmo();
             drawWeaponSelectMarker(weaponSlotIndex);
@@ -1001,7 +1001,7 @@ void renderView() {
             fillPanelBox(3, 3);
             trackedTargetIsKilled = 0;
         } else {
-            gfx_copyRect(*pageFront, 0, 97, *pageOffscreen, 0, 97, 320, 103);
+            gfx_copyRect(pageFront->page, 0, 97, pageOffscreen->page, 0, 97, 320, 103);
         }
     }
     if (curViewNo != prevCameraViewKind) {
@@ -1010,16 +1010,16 @@ void renderView() {
             if (gfx_getModecode() == GFX_MODE_VGA) {
                 openShowPic(curViewNo == VIEW_LEFT ? "256Left.Pic" : curViewNo == VIEW_RIGHT ? "256Right.Pic"
                                                                                                            : "256Rear.Pic",
-                            *pageFront);
+                            pageFront->page);
             } else {
                 openShowPic(curViewNo == VIEW_LEFT ? "Left.Pic" : curViewNo == VIEW_RIGHT ? "Right.Pic"
                                                                                                         : "Rear.Pic",
-                            *pageFront);
+                            pageFront->page);
             }
-            gfx_copyRect(*pageFront, 0, 97, *pageBack, 0, 97, 320, 103);
-            pageFront[8] = pageBack[8] = 96;
+            gfx_copyRect(pageFront->page, 0, 97, pageBack->page, 0, 97, 320, 103);
+            pageFront->clipBottom = pageBack->clipBottom = 96;
         } else {
-            pageFront[8] = pageBack[8] = cockpitVisible != 0 ? 96 : 199;
+            pageFront->clipBottom = pageBack->clipBottom = cockpitVisible != 0 ? 96 : 199;
         }
         prevCameraViewKind = curViewNo;
     }
@@ -1031,7 +1031,7 @@ void renderView() {
     }
     selectColorLut(nightMode);
     insideObjectCount &= 0xff00;
-    render3DView(-lookHeadingAngle, lookPitchAngle, currentViewBank, camWorldX, camWorldY, (int32)camWorldZ, 0, 0, 320, pageFront[8] + 1);
+    render3DView(-lookHeadingAngle, lookPitchAngle, currentViewBank, camWorldX, camWorldY, (int32)camWorldZ, 0, 0, 320, pageFront->clipBottom + 1);
     extraScaleShift = 0;
     viewInSolidFlag = insideObjectCount;
     if (curViewNo == VIEW_REAR) {

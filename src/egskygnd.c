@@ -67,8 +67,7 @@ void drawHorizonGradient(int16 skyColor) {
             foreY[ringIx] = (((i - j) >> 2) + viewCenterY) - i + j;
         }
     }
-    ringIx = 0;
-    do {
+    for (ringIx = 0; ringIx < 16; ringIx++) {
         facePts[0] = rearX[ringIx];
         facePts[1] = rearY[ringIx];
         facePts[2] = foreX[ringIx];
@@ -78,14 +77,11 @@ void drawHorizonGradient(int16 skyColor) {
         facePts[6] = rearX[ringIx + 1];
         facePts[7] = rearY[ringIx + 1];
         fillPolygon(horizonFillColor, 4, facePts, ringIx + 0x60);
-        ringIx++;
-    } while (ringIx < 16);
+    }
     horizonRadiuses[0] = viewPosZ / 0x200;
-    ringIx = 1;
-    do {
+    for (ringIx = 1; ringIx < 16; ringIx++) {
         horizonRadiuses[ringIx] = viewPosZ / ((16 - ringIx) * 0x20) - horizonRadiuses[0];
-        ringIx++;
-    } while (ringIx < 16);
+    }
     horizonRadiuses[0] = 0;
     {
         register int16 i;
@@ -106,8 +102,7 @@ void drawHorizonGradient(int16 skyColor) {
             foreY[ringIx] = (((i - j) >> 2) + viewCenterY) - i + j;
         }
     }
-    ringIx = 0;
-    do {
+    for (ringIx = 0; ringIx < 16; ringIx++) {
         facePts[0] = rearX[ringIx];
         facePts[1] = rearY[ringIx];
         facePts[2] = foreX[ringIx];
@@ -117,6 +112,5 @@ void drawHorizonGradient(int16 skyColor) {
         facePts[6] = rearX[ringIx + 1];
         facePts[7] = rearY[ringIx + 1];
         fillPolygon(horizonFillColor, 4, facePts, ringIx + 0x70);
-        ringIx++;
-    } while (ringIx < 16);
+    }
 }

@@ -26,7 +26,7 @@ extern int32 totalPoints;
 extern int16 eventPicX;
 extern int16 eventPicY;
 extern char reportString[];
-extern TargetBlock targetData;
+extern struct Target targetData[2];
 extern const int16 mapViewX1;
 extern const int16 mapViewY1;
 extern const int16 mapViewX2;
@@ -63,11 +63,11 @@ extern struct SpriteParams spriteBombDef;
 extern struct SpriteParams spriteBombBlinkDef;
 extern struct SpriteParams spriteDotDef;
 extern struct SpriteParams spriteDotBlinkDef;
-extern int16 *debriefPage;
-extern int16 *debriefPage2;
+extern struct PageDesc *debriefPage;
+extern struct PageDesc *debriefPage2;
 extern struct SpriteParams *spriteMapArea;
 extern struct SpriteParams *spriteStatusBar;
-extern int16 *cursorBoundsPtr;
+extern struct CursorBounds *cursorBoundsPtr;
 extern const char *theaterSprFiles[];
 extern const char *debriefMenuStrings[];
 extern MenuItem debriefMenuItems[];
@@ -75,11 +75,11 @@ extern int16 worldBufLoaded;
 extern char *placeNames[];
 extern char worldStrBuf[];
 extern FILE *diskFilePtr;
-extern struct WorldObject targetObjectTable[];
+extern struct MapTarget targetObjectTable[];
 extern int16 mapFormatNumber;
 extern int16 threatObjCount;
 extern int16 firstBaseIndex;
-extern uint8 mapPlaneList[];
+extern struct Aircraft mapPlaneList[];
 extern uint8 worldUnitFlags[];
 extern int16 routeDistOffset;
 extern int16 escortAircraftSlot;
@@ -92,21 +92,9 @@ extern int16 mapPlanesNumber;
 extern int16 totalEvents;
 extern int16 debriefMenuItemArg;
 extern char animExitRequested;
-
-/* The flight recording read back from the COMM block is one contiguous 0x600
- * block. The DOS build viewed it as a 2-byte time head plus a FlightRecord
- * array and relied on the linker placing two separate globals back to back;
- * that adjacency is not guaranteed, so a single buffer backs both views.
- * flightTimeTable is the +0 (timestamp) view, flightRecords the +2
- * (FlightRecord) view — note record i's timestamp word is the two bytes just
- * before record i, i.e. flightTimeTable[i*3] == (int*)&flightRecords[i] - 1
- * (see endbrui.c). The views are constant-address expressions into one fixed
- * buffer, so they compile to the same direct accesses as before. */
-extern uint8 replayDataBuf[0x600];
-#define flightTimeTable ((int16 *)replayDataBuf)
-#define flightRecords ((FlightRecord *)(replayDataBuf + 2))
+extern struct ReplayEvent missionTrackRecords[256];
 extern struct PageDesc awardPageDesc;
-extern int16 *awardPage;
+extern struct PageDesc *awardPage;
 extern char stringBuffer[];
 extern const char *rankNames[];
 extern const int32 promoThresholds[];
@@ -121,7 +109,7 @@ extern int16 ownPlanesDowned;
 extern int16 enemyStructuresLost;
 extern int16 enemyPlanesDowned;
 extern char unitSideTable[];
-extern char mapCellSides[];
+extern char mapCellSides[MAP_GRID_SIZE][MAP_GRID_SIZE];
 extern struct Game FAR *gameVars;
 extern char hercMode;
 extern uint8 joyAxes[];
@@ -133,9 +121,5 @@ extern int16 vgaBufOffset;
 extern int16 spriteSheetBufPtr;
 extern int16 endSide;
 extern int16 curDebriefItem;
-
-/* Award screen page descriptor views (awardPageDesc defined in endata.c) */
-#define awardFont (awardPageDesc.font)
-#define awardColor (awardPageDesc.color)
 
 #endif /* F15_SE2_ENDATA */

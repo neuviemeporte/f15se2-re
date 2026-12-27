@@ -38,8 +38,8 @@ void FAR CDECL gfx_copyBlock(void) {
 }
 
 /* Slot 0x05: gfx_drawString */
-void FAR CDECL gfx_drawString(int16 *pageNum, const char *string) {
-    ((void(FAR *)(int16 *, const char *))gfxFarTableExported[5])(pageNum, string);
+void FAR CDECL gfx_drawString(struct PageDesc *pageDesc, const char *string) {
+    ((void(FAR *)(struct PageDesc *, const char *))gfxFarTableExported[5])(pageDesc, string);
 }
 
 /* Slot 0x06: gfx_drawStringUnclipped */
@@ -208,8 +208,8 @@ void FAR CDECL gfx_dirtyRect2(void) {
 }
 
 /* Slot 0x29: gfx_switchColor */
-void FAR CDECL gfx_switchColor(int16 *pageDesc, int16 x1, int16 y1, int16 x2, int16 y2, int16 oldColor, int16 newColor) {
-    ((void(FAR *)(int16 *, int16, int16, int16, int16, int16, int16))gfxFarTableExported[41])(pageDesc, x1, y1, x2, y2, oldColor, newColor);
+void FAR CDECL gfx_switchColor(struct PageDesc *pageDesc, int16 x1, int16 y1, int16 x2, int16 y2, int16 oldColor, int16 newColor) {
+    ((void(FAR *)(struct PageDesc *, int16, int16, int16, int16, int16, int16))gfxFarTableExported[41])(pageDesc, x1, y1, x2, y2, oldColor, newColor);
 }
 
 /* Slot 0x2a: gfx_copyRect */
@@ -358,8 +358,8 @@ void FAR CDECL gfx_flipPage(void) {
 }
 
 /* Slot 0x47: gfx_blitSpriteClipped */
-void FAR CDECL gfx_blitSpriteClipped(int16 *ptr) {
-    ((void(FAR *)(int16 *))gfxFarTableExported[71])(ptr);
+void FAR CDECL gfx_blitSpriteClipped(struct SpriteParams *spritePtr) {
+    ((void(FAR *)(struct SpriteParams *))gfxFarTableExported[71])(spritePtr);
 }
 
 /* Slot 0x48: gfx_blitSpriteClipped2 */
@@ -368,8 +368,8 @@ void FAR CDECL gfx_blitSpriteClipped2(void) {
 }
 
 /* Slot 0x49: gfx_blitSpriteOpaque */
-void FAR CDECL gfx_blitSpriteOpaque(int16 *ptr) {
-    ((void(FAR *)(int16 *))gfxFarTableExported[73])(ptr);
+void FAR CDECL gfx_blitSpriteOpaque(struct SpriteParams *spritePtr) {
+    ((void(FAR *)(struct SpriteParams *))gfxFarTableExported[73])(spritePtr);
 }
 
 /* Slot 0x4a: gfx_blitSpriteOpaque2 */

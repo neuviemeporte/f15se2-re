@@ -71,8 +71,8 @@ _DATA ends
 _TEXT segment byte public 'CODE'
     assume cs:_TEXT, ds:DGROUP
 
-; void fillRect(int *page, int x1, int y1, int x2, int y2)
-; Like clearRect, but takes the color from byte 4 of the page
+; void fillRect(struct PageDesc *page, int x1, int y1, int x2, int y2)
+; Like clearRect, but uses color instead of bgColor
 _fillRect proc near
     push bp
     mov bp,sp
@@ -135,7 +135,7 @@ _fillRect proc near
     ret
 _fillRect endp
 
-; void clearRect(int *page, int x1, int y1, int x2, int y2)
+; void clearRect(struct PageDesc *page, int x1, int y1, int x2, int y2)
 _clearRect proc near
     push bp
     mov bp,sp

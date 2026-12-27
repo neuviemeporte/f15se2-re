@@ -121,7 +121,7 @@ void drawRadarScope(char page) {
                 if (targetObjectTable[n].flags & TARGETF_BOAT) {
                     symbolNum = 7;
                 }
-                if (n == targetData[0].targetIndex || n == targetData[1].targetIndex) {
+                if (n == targetData[0].targetIdx || n == targetData[1].targetIdx) {
                     symbolNum = 6;
                 }
                 blitScopeSymbol(symbolNum, 3, vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo);
@@ -189,7 +189,7 @@ void blitScopeSymbol(int16 srcCol, int16 srcRow, int16 destX, int16 destY) {
     gaugeSpriteParams.dstY = destY - 3;
     gaugeSpriteParams.width = 7;
     gaugeSpriteParams.height = 7;
-    gfx_blitSpriteClipped((int16 *)&gaugeSpriteParams);
+    gfx_blitSpriteClipped(&gaugeSpriteParams);
 }
 
 // ==== seg000:0xa8c8 ====
@@ -205,25 +205,25 @@ void blitSprite(int16 destX, int16 destY, int16 srcX, int16 srcY, int16 spriteWi
     blitSpriteParams.pad19[0] = (char)transparent;
     if (transparent != 0) {
         blitSpriteParams.flags = 1;
-        gfx_blitSpriteClipped((int16 *)&blitSpriteParams);
+        gfx_blitSpriteClipped(&blitSpriteParams);
         return;
     }
     blitSpriteParams.flags = 0x10;
-    gfx_blitSpriteOpaque((int16 *)&blitSpriteParams);
+    gfx_blitSpriteOpaque(&blitSpriteParams);
 }
 
 // ==== seg000:0xa934 ====
 void saveMapPanel(void) {
-    gfx_copyRect(*pageFront, 24, 112, *pageOffscreen, 24, 112, 73, 57);
+    gfx_copyRect(pageFront->page, 24, 112, pageOffscreen->page, 24, 112, 73, 57);
 }
 
 // ==== seg000:0xa962 ====
 void restoreMapPanelBothPages(void) {
-    gfx_copyRect(*pageOffscreen, 24, 112, *pageFront, 24, 112, 73, 57);
-    gfx_copyRect(*pageFront, 24, 112, *pageBack, 24, 112, 73, 57);
+    gfx_copyRect(pageOffscreen->page, 24, 112, pageFront->page, 24, 112, 73, 57);
+    gfx_copyRect(pageFront->page, 24, 112, pageBack->page, 24, 112, 73, 57);
 }
 
 // ==== seg000:0xa9bc ====
 void restoreMapPanelActivePage(void) {
-    gfx_copyRect(*pageOffscreen, 24, 112, currentBufPage ? *pageBack : *pageFront, 24, 112, 73, 57);
+    gfx_copyRect(pageOffscreen->page, 24, 112, currentBufPage ? pageBack->page : pageFront->page, 24, 112, 73, 57);
 }

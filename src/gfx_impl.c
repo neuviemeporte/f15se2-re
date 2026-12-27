@@ -299,9 +299,9 @@ int16 FAR CDECL gfx_blitSprite(struct SpriteParams *sprite) {
 }
 
 /* Slot 0x29: replace a colour within a rectangle. */
-void FAR CDECL gfx_switchColor(int16 *pageDesc, int16 x1, int16 y1,
+void FAR CDECL gfx_switchColor(struct PageDesc *pageDesc, int16 x1, int16 y1,
                                int16 x2, int16 y2, int16 oldColor, int16 newColor) {
-    uint8 FAR *pixel = pixelAt(gfx_getState()->pageSegs[*pageDesc], x1, y1);
+    uint8 FAR *pixel = pixelAt(gfx_getState()->pageSegs[pageDesc->page], x1, y1);
     int16 width = x2 - x1 + 1;
     int16 col;
 
@@ -568,19 +568,11 @@ int16 FAR CDECL gfx_charWidth(uint16 ch, uint16 fontIdx) {
     return F15_DATA(uint8, s, font->widths)[ch - 0x20];
 }
 
-/* Text descriptor: indexes of the words the slots below take. The bounds of the */
-/* window can be in either order. All but the right one are inclusive.           */
-#define TEXT_PAGE 0
-#define TEXT_COLOR 2
-#define TEXT_X 4
-#define TEXT_Y 5
-#define TEXT_FONT 6
-#define TEXT_CLIP_Y 7
-#define TEXT_CLIP_X 9
-
 /* Slots 0x01 to 0x04 and 0x06: BP = text descriptor, BX = string. */
+/* The bounds to clip to can be in either order. textMode isn't supported, the game only */
+/* uses the values that are transparent on VGA.                                          */
 /* clipFlags: 1 = clip to the window in X, 2 = in Y                */
-void gfx_drawStringClipped_impl(int16 *text, const char *string, int16 clipFlags) {
+void gfx_drawStringClipped_impl(struct PageDesc *text, const char *string, int16 clipFlags) {
     GfxState FAR *s = gfx_getState();
     const struct Font FAR *font;
     const uint8 FAR *widths;
@@ -593,39 +585,39 @@ void gfx_drawStringClipped_impl(int16 *text, const char *string, int16 clipFlags
 
     if (!text || !string) return;
     if (clipFlags & 1) {
-        left = text[TEXT_CLIP_X];
-        right = text[TEXT_CLIP_X + 1];
+        left = text->clipLeft;
+        right = text->clipRight;
         if (left > right) {
             left = right;
-            right = text[TEXT_CLIP_X];
+            right = text->clipLeft;
         }
         if (left < 0) left = 0;
         right--;
         if (right >= PAGE_WIDTH) right = PAGE_WIDTH - 1;
     }
     if (clipFlags & 2) {
-        top = text[TEXT_CLIP_Y];
-        bottom = text[TEXT_CLIP_Y + 1];
+        top = text->clipTop;
+        bottom = text->clipBottom;
         if (top > bottom) {
             top = bottom;
-            bottom = text[TEXT_CLIP_Y];
+            bottom = text->clipTop;
         }
         if (top < 0) top = 0;
         if (bottom >= PAGE_HEIGHT) bottom = PAGE_HEIGHT - 1;
     }
 
-    font = F15_DATA(struct Font, s, fonts) + (text[TEXT_FONT] & 7);
+    font = F15_DATA(struct Font, s, fonts) + (text->font & 7);
     widths = F15_DATA(uint8, s, font->widths);
-    color = (uint8)text[TEXT_COLOR];
-    x = text[TEXT_X];
+    color = (uint8)text->color;
+    x = text->x;
 
     /* the rows of the glyphs that are visible */
-    firstRow = top - text[TEXT_Y];
+    firstRow = top - text->y;
     if (firstRow < 0) firstRow = 0;
-    rowCount = bottom - text[TEXT_Y] + 1;
+    rowCount = bottom - text->y + 1;
     if (rowCount > font->height) rowCount = font->height;
     rowCount -= firstRow;
-    rowPixels = pixelAt(s->pageSegs[text[TEXT_PAGE]], 0, text[TEXT_Y] + firstRow);
+    rowPixels = pixelAt(s->pageSegs[text->page], 0, text->y + firstRow);
 
     for (length = 0; length < 256 && (ch = (uint8)*string) != 0; length++, string++) {
         if (ch & 0x80) {
@@ -657,12 +649,12 @@ void gfx_drawStringClipped_impl(int16 *text, const char *string, int16 clipFlags
     }
 
     /* the next string continues from here */
-    text[TEXT_X] = x;
-    text[TEXT_COLOR] = color;
+    text->x = x;
+    text->color = color;
 }
 
 /* Slot 0x05 */
-void FAR CDECL gfx_drawString(int16 *text, const char *string) {
+void FAR CDECL gfx_drawString(struct PageDesc *text, const char *string) {
     gfx_drawStringClipped_impl(text, string, 0);
 }
 

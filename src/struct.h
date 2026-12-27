@@ -9,8 +9,7 @@ struct JoyAxes {
 };
 STATIC_ASSERT(sizeof(struct JoyAxes) == 2);
 
-/* Bits in SimObject.flags, which start fills in as FlightUnit.flags. For flags.b[1],
- * shift the constant right by 8. The .wld files set IN_USE, AWACS, PATROL and ESCORT.
+/* Bits in Aircraft.flags. The .wld files set IN_USE, AWACS, PATROL and ESCORT.
  * 0x800 has no name: it makes a kill count down enemyAirTotal, but nothing sets it. */
 #define AIRCRAFTF_IN_USE 0x01            /* slot takes part in the mission */
 #define AIRCRAFTF_PRESENT 0x02           /* in the world, flying or parked */
@@ -29,29 +28,32 @@ STATIC_ASSERT(sizeof(struct JoyAxes) == 2);
 /* what is left when an aircraft lands or crashes and its slot is freed for the next one */
 #define AIRCRAFTF_PERSISTENT (AIRCRAFTF_IN_USE | AIRCRAFTF_AWACS | AIRCRAFTF_PATROL | AIRCRAFTF_ESCORT)
 
+/* Aircraft: an aircraft of the mission. start reads them from the .wld file and places the ones that are out from the
+ * start, and egame and end get them with the rest of the world. */
 #pragma pack(1)
-struct FlightUnit {
-    int16 waypointIdx;
-    uint16 x;
-    uint16 y;
-    uint16 altitude;
-    int32 xPrecise;
-    int32 yPrecise;
-    int16 heading;
-    int16 pitch;
-    int16 roll;
-    int16 planeType;
-    int16 flags; /* AIRCRAFTF_* */
-    int16 maxSpeed;
-    uint16 fuel;
-    uint8 reserved[6]; /* +0x1E loaded/saved with the record but unused by start/egame */
+struct Aircraft {
+    int16 destIdx;      /* +0x00 where it is flying to, or its base: index into targetObjectTable */
+    uint16 mapX;        /* +0x02 map X coord (worldX = mapX << 5) */
+    uint16 mapY;        /* +0x04 map Y coord (worldY = mapY << 5) */
+    int16 alt;          /* +0x06 altitude */
+    int32 worldX;       /* +0x08 world X position, moved every frame */
+    int32 worldY;       /* +0x0C world Y position */
+    int16 heading;      /* +0x10 yaw */
+    int16 pitch;        /* +0x12 */
+    int16 bank;         /* +0x14 roll */
+    int16 spec;         /* +0x16 index into aircraftTypes */
+    uint16 flags;       /* +0x18 AIRCRAFTF_* */
+    int16 speed;        /* +0x1A */
+    int16 fuel;         /* +0x1C frames until it has to return to a base */
+    int16 weaponType;   /* +0x1E index into weaponSpecs[] of its missile, from the .wld file */
+    int16 terrainColor; /* +0x20 color of the map below it */
+    int16 lockLevel;    /* +0x22 how far its radar has locked on to the player (0..0xff), fires above 0xc0 */
 };
 #pragma pack()
-STATIC_ASSERT(sizeof(struct FlightUnit) == 36);
-#define FLIGHTUNIT_SIZE 36
+STATIC_ASSERT(sizeof(struct Aircraft) == 36);
+#define AIRCRAFT_SIZE 36
 
-/* Bits in WorldObject.targetFlags, which egame reads as MapTarget.flags. The .wld files
- * hold all but TRACKING and DESTROYED, which egame sets in flight.
+/* Bits in MapTarget.flags. The .wld files hold all but TRACKING and DESTROYED, which egame sets in flight.
  * 2, 4 and 0x1000 have no name: egame sets 2 when a site sweeps its radar and 4 on the
  * first sweep that reaches the player, but nothing reads either. 0x1000 makes a
  * destroyed target count down enemyGroundTargetTotals, but nothing sets it. */
@@ -64,38 +66,54 @@ STATIC_ASSERT(sizeof(struct FlightUnit) == 36);
 #define TARGETF_TRACKING 0x10  /* the site's radar has the player in range */
 #define TARGETF_DESTROYED 0x80
 
-/* WorldObject: 16-byte world target/object entry from .wld files.
- * Each entry describes a placeable object in the game world.
- * Used by targetObjectTable[], which is loaded from theater .wld data.
- * Fields derived from F-117A reverse engineering (same engine). */
+/* MapTarget: a ground site, base or ship. start reads them from the .wld file, and egame and end get them with the
+ * rest of the world. */
 #pragma pack(1)
-struct WorldObject {
-    uint16 unitRef;     /* object/unit type reference (index into placeNames) */
-    uint16 mapX;        /* map X coordinate */
-    uint16 mapY;        /* map Y coordinate */
-    int16 unitType;     /* unit type: 0=empty, 21=special */
-    int16 targetFlags;  /* TARGETF_* */
-    int16 occupantType; /* plane type index of unit stationed here */
-    int16 patrolCount;  /* patrol/spawn count */
-    int16 objectIdx;    /* index into wld_obj_table, masked with 0x7f */
+struct MapTarget {
+    int16 placeIdx;   /* +0x00 placeNames index of the place it is at ("SA-5 at <place>") */
+    uint16 mapX;      /* +0x02 map X coord (worldX = mapX << 5) */
+    uint16 mapY;      /* +0x04 map Y coord (worldY = mapY << 5) */
+    int16 threatType; /* +0x06 index into threatTypes and weaponSpecs[] of its radar and missile; 0 = none */
+    int16 flags;      /* +0x08 TARGETF_* */
+    /* 0 in the .wld files. No hostile airfield in them has a radar, so the two uses don't get in each other's way */
+    union {
+        struct {
+            int16 aircraftType;  /* aircraftTypes index of what takes off from here */
+            int16 aircraftCount; /* set by start, which only uses it to see if the airfield is taken */
+        } airfield;
+        struct {
+            int16 alertLevel; /* how alert the radar site is (0..0xff), fires above 0xc0 */
+            int16 timer;      /* countdown to its next radar sweep */
+        } radar;
+    } use;           /* +0x0A */
+    int16 objectIdx; /* +0x0E & 0x7f: index into placeNames, objTargetKind and unitSideTable; the whole is its 3D shape */
 };
 #pragma pack()
-STATIC_ASSERT(sizeof(struct WorldObject) == 16);
-#define WORLDOBJECT_SIZE 16
+STATIC_ASSERT(sizeof(struct MapTarget) == 16);
+#define MAPTARGET_SIZE 16
 
 #define OBJECT_KIND_COUNT 100
-#define MAP_CELL_COUNT 0x100
+#define MAP_GRID_SIZE 16
+#define MAP_CELL_COUNT (MAP_GRID_SIZE * MAP_GRID_SIZE)
 
-/* Target: 0x12-byte mission target/parameters structure.
- * Two targets per mission: targetData[0] = primary, targetData[1] = secondary.
- * Populated by generateMission() during mission generation. */
+/* Values of Target.missionType, all from missionTable:
+ *   1 = photograph, 2 = destroy, 3 = supply drop, 4 = landing
+ *   start and end take 1 as a day mission and 4 as a night mission, egame picks day or night at random.
+ *   5 to 8 = missions at an airbase. 6 and 8 also set the type of the first aircraft: a Tu-95 for 6, and a
+ *   Tu-95, IL-76 or MiG-29 for 8. When the primary target has one of these four types, egame removes the first
+ *   aircraft for good once it has landed.
+ * Nothing in the three programs tells 5 to 8 apart, and no text describes them, so what each one stood for is
+ * not known. */
+
+/* Target: a target of the mission, targetData[0] is the primary and targetData[1] the secondary.
+ * generateMission() in start fills them in, and egame and end get them with the rest of the world. */
 #pragma pack(1)
 struct Target {
-    int16 missionType; /* 1=photograph, 2=destroy, 3=supply_drop, 4=landing */
+    int16 missionType; /* 1 to 8, see above */
     int16 targetIdx;   /* target index into targetObjectTable[] */
     int16 baseIdx;     /* takeoff base (primary) or landing base (secondary) index */
-    int16 missionCode; /* bit flags for mission completion detection */
-    int16 missionNum;  /* index into mission lookup table (missionTable) */
+    int16 missionCode; /* 0x10: the primary waypoint is only roughly at the target; high byte: model in photo.3d3, 0 = none */
+    int16 missionNum;  /* index into missionTable; egame and end only use the sum of both, for the time of day */
     char coord[6];     /* grid reference string (e.g. "A3B2") */
     int16 distance;    /* distance metric */
 };
@@ -109,9 +127,9 @@ STATIC_ASSERT(sizeof(struct Target) == 18);
 struct MissionTableEntry {
     int16 theaterMask; /* nothing reads it, probably the theaters it is for */
     int16 tensionMask; /* nothing reads it, probably the levels of tension it is for */
-    int16 missionType; /* 1=photograph, 2=destroy, 3=supply_drop, 4=landing */
+    int16 missionType; /* see Target.missionType */
     int16 objectKind;  /* must match objTargetKind[target.objectIdx] */
-    int16 missionCode; /* bit flags for mission completion detection */
+    int16 missionCode; /* the low byte of Target.missionCode */
     int16 special;     /* > 0: high byte of the target's missionCode, < 0: type of the first aircraft of mapPlaneList */
 };
 #pragma pack()
@@ -133,18 +151,19 @@ STATIC_ASSERT(sizeof(struct UnitTypeRemap) == 4);
 #pragma pack(1)
 struct Pilot {
     char name[PILOT_NAME_SIZE]; // 0
-    int32 totalScore;       // 0x16
-    uint16 bestScore;       // 0x1a
-    uint8 rank;              // 0x1c
-    uint8 medals;            /* bitmask of earned medals (bits 0-6), bits 5-6 also = dead/retired status */
-    uint8 theater;           // 0x1e
-    uint8 difficulty;        // 0x1f
+    int32 totalScore;           // 0x16
+    uint16 bestScore;           // 0x1a
+    uint8 rank;                 // 0x1c
+    uint8 medals;               /* bitmask of earned medals (bits 0-6), bits 5-6 also = dead/retired status */
+    uint8 theater;              // 0x1e
+    uint8 difficulty;           // 0x1f
 };
 #pragma pack()
 STATIC_ASSERT(sizeof(struct Pilot) == 32);
+#define PILOT_SIZE 32 /* also the size of a record in the hall of fame file */
 
 struct TerrainPtrTable {
-    struct TerrainTile *entries[32];
+    struct TileSceneObject *entries[32];
 };
 STATIC_ASSERT(sizeof(struct TerrainPtrTable) == sizeof(void *) * 32);
 // 64 with 16bit ptr
@@ -192,7 +211,7 @@ struct Projectile {
     int16 specIdx;    // +0x10  weapon/threat spec index into weaponSpecs[]
     int16 weaponIdx;  // +0x12  index into playerWeapons[] (player-fired)
     int16 targetLock; // +0x14  tracked target id (-1 = none)
-    int16 targetRef;  // +0x16  ground threat: >0 targetObjectTable index / <0 -simObject index; player missile: loft angle
+    int16 targetRef;  // +0x16  ground threat: >0 targetObjectTable index / <0 -mapPlaneList index; player missile: loft angle
 };
 STATIC_ASSERT(sizeof(struct Projectile) == 24);
 
@@ -220,64 +239,18 @@ struct BulletTrack {
 #pragma pack()
 STATIC_ASSERT(sizeof(struct BulletTrack) == 12);
 
-#pragma pack(1)
-struct SimObject {
-    int16 objType; // +0x00  base or current destination: index into targetObjectTable
-    uint16 mapX;   // +0x02  map X coord (worldX = mapX << 5)
-    uint16 mapY;   // +0x04  map Y coord (worldY = mapY << 5)
-    int16 alt;     // +0x06  altitude
-    int32 worldX;  // +0x08  world X position (integrated each frame)
-    int32 worldY;  // +0x0C  world Y position
-    // +0x10..0x24  per-object motion/AI state
-    int16 heading;      // +0x10  yaw
-    int16 pitch;        // +0x12
-    int16 bank;         // +0x14  roll/bank (3rd Euler arg)
-    int16 spec;         // +0x16  index into aircraftTypes
-    uint16 flags;       // +0x18  AIRCRAFTF_*
-    int16 speed;        // +0x1A  velocity magnitude / fuel
-    int16 timer;        // +0x1C  countdown
-    int16 weaponType;   // +0x1E  AI weapon index (weaponSpecs[] lookup)
-    int16 terrainColor; // +0x20  readMapPixelColor under object
-    int16 lockLevel;    // +0x22  how far its radar has locked on to the player (0..0xff), fires above 0xc0
-};
-#pragma pack()
-STATIC_ASSERT(sizeof(struct SimObject) == 36);
-
-/* MapTarget: a ground site, base or ship. start and end know the same record as
- * WorldObject; the game copies them from the .wld file. */
-struct MapTarget {
-    int16 placeIndex;  // +0x00  placeNames index of the place it is at ("SA-5 at <place>")
-    uint16 mapX;       // +0x02  map X coord (worldX = mapX << 5)
-    uint16 mapY;       // +0x04  map Y coord (worldY = mapY << 5)
-    int16 threatType;  // +0x06  index into threatTypes and weaponSpecs[] of its radar and missile; 0 = none
-    int16 flags;       // +0x08  TARGETF_*
-    int16 alertLevel;  // +0x0A  SAM radar-alert accumulator (clamp 255)
-    int16 threatTimer; // +0x0C  threat-site countdown timer
-    int16 nameIndex;   // +0x0E  placeNames index (&0x7f); bit8 = identified
-};
-STATIC_ASSERT(sizeof(struct MapTarget) == 16);
-
-/* ReplayEvent: one entry in the tactical-replay event log (logMissionEvent). */
+/* ReplayEvent: one entry in the flight log. egame.exe writes it (logMissionEvent)
+ * and end.exe shows it. The bytes are signed, although the map cells go up to 255. */
 #pragma pack(1)
 struct ReplayEvent {
-    int16 tick;     // +0x00  when it happened (missionFrameTick)
-    uint8 mapCellX; // +0x02  the player's map X >> 7
-    uint8 mapCellY; // +0x03  the player's map Y >> 7
-    uint8 type;    // +0x04  event type (0 = end-of-log terminator)
-    uint8 arg;     // +0x05  type-specific argument
+    int16 tick;    // +0x00  when it happened (missionFrameTick)
+    int8 mapCellX; // +0x02  the player's map X >> 7
+    int8 mapCellY; // +0x03  the player's map Y >> 7
+    int8 type;     // +0x04  event type (0 = end of the log), 0x80 = primary target, 0x40 = secondary target
+    int8 arg;      // +0x05  type-specific argument
 };
 #pragma pack()
 STATIC_ASSERT(sizeof(struct ReplayEvent) == 6);
-
-struct TargetSlot {
-    int16 state;       // +0x00  lock state (3/4/>=5)
-    int16 targetIndex; // +0x02  index into targetObjectTable
-    int16 viewIndex;   // +0x04  index into targetObjectTable (g_playerTargetIndex for slot 0)
-    int16 flags;       // +0x06  (high byte = active)
-    int16 missionNum;  // +0x08  set by start.exe (Target.missionNum); here only its low bits are used, as a random seed
-    int16 unused[4];   // +0x0A..0x11
-};
-STATIC_ASSERT(sizeof(struct TargetSlot) == 18);
 
 /* Particle: one short-lived world effect marker (smoke-trail puff, weapon-hit
  * spark, or flight marker) in the particles[8] ring. mapX/mapY are map
@@ -316,17 +289,18 @@ struct TileObject {
 /* 20 fixed bytes + a near pointer (2 in DOS, wider in the 64-bit lint). */
 STATIC_ASSERT(sizeof(struct TileObject) == 20 + sizeof(void *));
 
+/* NearestTerrain: the TileObject of start.exe, which ends before shapeOff. */
 #pragma pack(1)
 struct NearestTerrain {
-    int16 objectType;            /* +0x00 best tile object/shape id */
-    int16 dist;                  /* +0x02 best distance metric */
-    int32 worldX;                /* +0x04 world X of the match */
-    int32 worldY;                /* +0x08 world Y of the match */
-    struct TerrainTile *tilePtr; /* +0x0C tile entry of the match */
-    uint8 level;                 /* +0x0E grid level */
-    uint8 cellIdx;               /* +0x0F tile-entry index within the cell */
-    uint8 gridX;                 /* +0x10 grid column */
-    uint8 gridY;                 /* +0x11 grid row */
+    int16 id;                      /* +0x00 object/shape id */
+    int16 dist;                    /* +0x02 distance metric */
+    int32 x;                       /* +0x04 world X */
+    int32 y;                       /* +0x08 world Y */
+    struct TileSceneObject *entry; /* +0x0C nearest matrix entry */
+    uint8 lod;                     /* +0x0E LOD level */
+    uint8 subIndex;                /* +0x0F sub-object index */
+    uint8 tileX;                   /* +0x10 tile column */
+    uint8 tileY;                   /* +0x11 tile row */
 };
 #pragma pack()
 STATIC_ASSERT(sizeof(struct NearestTerrain) == 16 + sizeof(void *));
@@ -347,16 +321,6 @@ struct NeighborSampling {
 #pragma pack()
 STATIC_ASSERT(sizeof(struct NeighborSampling) == 46);
 
-#pragma pack(1)
-struct TerrainTile {
-    uint16 x;
-    int16 y;
-    int16 z;
-    uint8 shape; /* index into objTargetKind */
-};
-#pragma pack()
-STATIC_ASSERT(sizeof(struct TerrainTile) == 7);
-
 /* Entries of waypoints[] */
 #define WAYPT_START 0     /* halfway from the base to the primary target */
 #define WAYPT_PRIMARY 1   /* the primary target */
@@ -369,6 +333,7 @@ struct Waypoint {
 };
 STATIC_ASSERT(sizeof(struct Waypoint) == 4);
 
+/* PlayerWeapon: a weapon or other store that the player can carry. */
 struct PlayerWeapon {
     char shortName[10]; /* +0x00 designation, e.g. "AIM-9M" (egame never reads this field;
                          * the short name in "X hit by Y" reports comes from weaponSpecs[].name) */
@@ -378,7 +343,7 @@ struct PlayerWeapon {
 };
 STATIC_ASSERT(sizeof(struct PlayerWeapon) == 26);
 
-/* Values of Sam.weaponClass: how a missile or bomb finds its target. The code also uses the
+/* Values of WeaponSpec.weaponClass: how a missile or bomb finds its target. The code also uses the
  * order: <= 0 is heat-seeking (fooled by flares), 1 to 3 is radar-guided (fooled by chaff). */
 #define WCLASS_HEAT (-1)
 #define WCLASS_HEAT_REAR 0 /* only locks on from behind */
@@ -398,6 +363,7 @@ STATIC_ASSERT(sizeof(struct PlayerWeapon) == 26);
 #define WEAPONSPEC_RTBOMB 29
 #define WEAPONSPEC_FFBOMB 30
 
+/* WeaponSpec: how a missile or bomb behaves, for the weapons of both sides. */
 struct WeaponSpec {
     char name[8];      /* +0x00 weapon/SAM name string */
     int16 lockRange;   /* +0x08 engagement range */
@@ -419,6 +385,7 @@ struct ThreatType {
 #pragma pack()
 STATIC_ASSERT(sizeof(struct ThreatType) == 14);
 
+/* WeaponSlot: what one of the weaponSlots[] holds. */
 struct WeaponSlot {
     int16 weaponIdx; /* index into playerWeapons[] */
     int16 ammo;      /* remaining count */
@@ -449,18 +416,21 @@ struct SpriteParams {
 #pragma pack()
 STATIC_ASSERT(sizeof(struct SpriteParams) == 30);
 
-/* PageDesc: 22-byte page descriptor used by graphics overlay.
- * The overlay receives a pointer to this struct and reads fields by offset.
- * C code accesses color/font directly; overlay accesses by word index from pointer. */
+/* PageDesc: what to draw on and how, also for the graphics overlay. The text slots
+ * draw at x, y, and leave x and color as they are after the string. The clip
+ * bounds are inclusive, but the slots that clip text leave out clipRight. */
 #pragma pack(1)
 struct PageDesc {
-    int16 pageNum; /* +0x00: page number (1, 2, 3, or 0 for screen) */
-    uint8 pad1[2]; /* +0x02 */
-    int16 color;   /* +0x04: draw color / text color */
-    uint8 byte6;   /* +0x06: constant (0x0B, 0x0C, or 0x00) */
-    uint8 pad2[5]; /* +0x07 */
-    int16 font;    /* +0x0C: font index */
-    uint8 pad3[8]; /* +0x0E */
+    int16 page;       /* +0x00: page number */
+    int16 textMode;   /* +0x02: TEXTMODE_* */
+    int16 color;      /* +0x04: of text, lines and filled shapes */
+    int16 bgColor;    /* +0x06: what clearRect() fills with, and for TEXTMODE_OPAQUE */
+    int16 x, y;       /* +0x08: position of the text */
+    int16 font;       /* +0x0C: FONT_* */
+    int16 clipTop;    /* +0x0E */
+    int16 clipBottom; /* +0x10 */
+    int16 clipLeft;   /* +0x12 */
+    int16 clipRight;  /* +0x14 */
 };
 #pragma pack()
 STATIC_ASSERT(sizeof(struct PageDesc) == 22);
@@ -470,9 +440,11 @@ struct TileSceneObject {
     int16 x;     /* +0x00 object position X */
     int16 y;     /* +0x02 object position Y */
     int16 z;     /* +0x04 object position Z */
-    uint8 shape; /* +0x06 shape id (bit7 = needs tile lookup, low 7 bits = regionShapeOffsets index) */
+    uint8 shape; /* +0x06 shape id (bit7 = needs tile lookup, low 7 bits = index into
+                    regionShapeOffsets, or objTargetKind in start) */
 };
 #pragma pack()
+STATIC_ASSERT(sizeof(struct TileSceneObject) == 7);
 
 #pragma pack(1)
 struct DynTileOverride {
@@ -502,7 +474,7 @@ struct AircraftType {
 #pragma pack()
 STATIC_ASSERT(sizeof(struct AircraftType) == 32);
 
-/* Countermeasure/map-event markers. 12-byte records. */
+/* Decoy: a flare or chaff that the player released, see releaseDecoy(). 12-byte records. */
 #pragma pack(1)
 struct Decoy {
     int16 mapX;    /* +0x00 */

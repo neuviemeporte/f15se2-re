@@ -455,13 +455,13 @@ int16 FAR clipAndRasterizeEdge(void) {
     return 0;
 }
 
-/* Fill a rectangle of a page: pageDesc has the page number and, third, the colour. */
-int16 FAR fillSpanRect(const int16 *pageDesc, int16 left, int16 top, int16 right, int16 bottom) {
+/* Fill a rectangle with the colour of the page descriptor. */
+int16 FAR fillSpanRect(const struct PageDesc *pageDesc, int16 left, int16 top, int16 right, int16 bottom) {
     int16 row;
     int16 savedPage = gfx_getCurPageSeg();
 
-    gfx_setPageN(pageDesc[0]);
-    gfx_setColor((uint8)pageDesc[2]);
+    gfx_setPageN(pageDesc->page);
+    gfx_setColor((uint8)pageDesc->color);
     resetScanlineSpans();
     touchRows(top, bottom);
     for (row = top; row <= bottom; row++) {

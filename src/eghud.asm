@@ -174,8 +174,8 @@ rungLabelOffsets dw 2, 2, 2, 2, 2, 1, 1, 1, 0, 0, 0, 0, -1, -1, -2, -2
     dw -7, -7, -7, -7, -7, -6, -6, -6, -5, -5, -4, -4, -3, -3, -2, -2
     dw -1, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4
     dw 4, 4, 4, 4, 4, 3, 3, 3, 2, 2, 1, 1, 0, 0, 0, 0
-; Parameters for the text on the instruments: page, 2, color, 0, x, y, font, and the
-; area to draw in. setupHudLayout changes the positions.
+; struct PageDesc for the text on the instruments. setupHudLayout changes the
+; positions.
 tapeText0 dw 0, 2, 0Fh, 0, 0, 0, 0, 40h, 5Eh, 0, 140h
 tapeText1 dw 0, 2, 0Fh, 0, 0, 0Ah, 0, 0, 0C8h, 5Ah, 0E6h
 tapeText2 dw 0, 2, 7, 0, 0, 0, 0, 14h, 5Fh, 4Eh, 0F1h

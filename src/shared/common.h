@@ -7,16 +7,17 @@
 #include "../inttype.h"
 #include "../const.h"
 #include "../pointers.h"
+#include "../struct.h"
 #include <dos.h>
 
 /* program teardown - stmain.c, enmain.c */
 void cleanup(void);
 
 /* text, numbers, waiting - text.c */
-void drawStringAt(int16 *page, const char *str, int16 x, int16 y);
-void drawWrappedText(int16 *page, char *str, uint16 maxWidth, int16 x, int16 y, int16 lineHeight);
-void drawStringCentered(int16 *page, const char *str, int16 startx, int16 y, int16 endx);
-int16 stringWidth(int16 *page, const char *str);
+void drawStringAt(struct PageDesc *page, const char *str, int16 x, int16 y);
+void drawWrappedText(struct PageDesc *page, char *str, uint16 maxWidth, int16 x, int16 y, int16 lineHeight);
+void drawStringCentered(struct PageDesc *page, const char *str, int16 startx, int16 y, int16 endx);
+int16 stringWidth(struct PageDesc *page, const char *str);
 void formatLong(int32 value, char *buf);
 void formatInt(int16 value, char *buf);
 void timerWait(uint16 ticks);
@@ -34,7 +35,7 @@ uint16 loadOverlay(const char *filename);
 void setupOverlaySlots(uint16 segment);
 
 /* rectangles and lines - draw2d.asm */
-void clearRect(int16 *page, int16 x1, int16 y1, int16 x2, int16 y2);
+void clearRect(struct PageDesc *page, int16 x1, int16 y1, int16 x2, int16 y2);
 void drawClipLine(void);
 
 /* joystick - joystick.asm */

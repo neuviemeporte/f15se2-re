@@ -25,7 +25,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* The range and heading of the target the seeker checks */
+/* The range of the target the seeker checks, and its bearing from the missile */
 static int16 acqRange;
 static int16 seekerTargetBearing;
 static int16 unusedCombatA;
@@ -82,8 +82,7 @@ void updateProjectiles(void) {
                 locked = projectileCanTrack(rocketNo, quarryPosX, quarryPosY, scaledAltitude, mode);
                 bestDist = acqRange;
                 newBearing = seekerTargetBearing;
-                scan = 1;
-                do {
+                for (scan = 1; scan < 4; scan++) {
                     if ((decoys[scan].type == DECOY_FLARE && mode <= WCLASS_HEAT_REAR) ||
                         (decoys[scan].type == DECOY_CHAFF &&
                          (mode == WCLASS_RADAR_1 || mode == WCLASS_RADAR_2 ||
@@ -97,8 +96,7 @@ void updateProjectiles(void) {
                             locked = 0;
                         }
                     }
-                    scan++;
-                } while (scan < 4);
+                }
 
                 if (bestDist > 0x200) {
                     if (projectiles[rocketNo].targetRef > 2 &&
@@ -458,7 +456,7 @@ void destroyGroundTarget(int16 targetIdx) {
             targetObjectTable[targetIdx].flags |= TARGETF_DESTROYED;
             targetObjectTable[targetIdx].threatType = 0;
             for (missionSlot = 0; missionSlot < 2; missionSlot++) {
-                if (targetData[missionSlot].targetIndex == targetIdx) {
+                if (targetData[missionSlot].targetIdx == targetIdx) {
                     markObjectiveDone(missionSlot);
                     eventType |= (missionSlot != 0 ? 0x40 : 0x80);
                     destroyedCueDeadline = frameTick + framesPerSecond;
@@ -478,7 +476,7 @@ void destroyGroundTarget(int16 targetIdx) {
                 logMissionEvent(2, placedTileResult->id);
             }
             symbol |= 0x100;
-            targetObjectTable[targetIdx].nameIndex = symbol;
+            targetObjectTable[targetIdx].objectIdx = symbol;
         }
 
         if (placedTileResult != 0) {
@@ -504,7 +502,7 @@ int16 markObjectiveDone(int16 objective) {
     if (ownAircraftFlags & (PLAYERF_PRIMARY_DONE >> objective)) {
         return 0;
     }
-    if (targetData[objective].state == 4 || targetData[objective].state == 3) {
+    if (targetData[objective].missionType == 4 || targetData[objective].missionType == 3) {
         logMissionEvent((objective != 0 ? 0x40 : 0x80) + 0x0b, 0);
     }
     if (objective != 0) {
@@ -572,13 +570,11 @@ void fireWeapon() {
     }
 
     newIdx = -1;
-    n = 8;
-    do {
+    for (n = 8; n < 12; n++) {
         if (projectiles[n].ttl == 0) {
             newIdx = n;
         }
-        n++;
-    } while (n < 12);
+    }
 
     if (newIdx != -1) {
         projectiles[newIdx].mapX = jetCoarsePosX;

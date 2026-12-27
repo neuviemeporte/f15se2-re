@@ -61,18 +61,18 @@ void load3DT(char *filename) {
             dataPos = 0;
             for (level = 0; level < 5; level = level + 1) {
                 for (tile = 0; tileCounts[level] > tile; tile++) {
-                    terrainTileStarts[level].entries[tile] = (struct TerrainTile *)((uint8 *)terrainObjBuf + dataPos);
+                    terrainTileStarts[level].entries[tile] = (struct TileSceneObject *)((uint8 *)terrainObjBuf + dataPos);
                     for (tileNum = 0; tileNum < tileObjectCounts[level].entries[tile]; tileNum++) {
                         if (dataPos > 3500) {
                             showMsgWaitKey("Too much tile data");
                             return;
                         }
-                        fread(&((struct TerrainTile *)((uint8 *)terrainObjBuf + dataPos))->x, 2, 1, diskFilePtr);
-                        fread(&((struct TerrainTile *)((uint8 *)terrainObjBuf + dataPos))->y, 2, 1, diskFilePtr);
-                        fread(&((struct TerrainTile *)((uint8 *)terrainObjBuf + dataPos))->z, 2, 1, diskFilePtr);
+                        fread(&((struct TileSceneObject *)((uint8 *)terrainObjBuf + dataPos))->x, 2, 1, diskFilePtr);
+                        fread(&((struct TileSceneObject *)((uint8 *)terrainObjBuf + dataPos))->y, 2, 1, diskFilePtr);
+                        fread(&((struct TileSceneObject *)((uint8 *)terrainObjBuf + dataPos))->z, 2, 1, diskFilePtr);
                         fread(&tileIdx, 2, 1, diskFilePtr);
-                        ((struct TerrainTile *)((uint8 *)terrainObjBuf + dataPos))->shape = tileIdx;
-                        dataPos += sizeof(struct TerrainTile);
+                        ((struct TileSceneObject *)((uint8 *)terrainObjBuf + dataPos))->shape = tileIdx;
+                        dataPos += sizeof(struct TileSceneObject);
                     }
                 }
             }
@@ -90,11 +90,9 @@ void load3DG() {
     replaceExtension(regionFileName, ".3dG");
     if ((diskFilePtr = fopen(regionFileName, "rb")) == 0) {
         showMsgWaitKey("Open Error on *.3DG, assuming new file !");
-        idx = 0;
-        do {
+        for (idx = 0; idx < 16; idx++) {
             gridResWorld[idx] = idx;
-            idx++;
-        } while (idx < 16);
+        }
         memset(gridRes3, 0, 0x100);
         memset(gridRes2, 0, 0x200);
         memset(gridRes1, 0, 0x200);

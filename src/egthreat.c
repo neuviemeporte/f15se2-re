@@ -53,16 +53,16 @@ void updateThreatSites() {
         if (targetObjectTable[siteIdx].threatType != 0 &&
             !(targetObjectTable[siteIdx].flags & TARGETF_DESTROYED) &&
             ((siteIdx * (frameTick >> 10) * 7 & 7) <= 7 ||
-             targetObjectTable[siteIdx].alertLevel != 0 ||
+             targetObjectTable[siteIdx].use.radar.alertLevel != 0 ||
              (targetObjectTable[siteIdx].flags & TARGETF_NEUTRAL) != 0)) {
-            targetObjectTable[siteIdx].threatTimer -= 1;
-            if (targetObjectTable[siteIdx].threatTimer <= 0) {
-                targetObjectTable[siteIdx].threatTimer =
+            targetObjectTable[siteIdx].use.radar.timer -= 1;
+            if (targetObjectTable[siteIdx].use.radar.timer <= 0) {
+                targetObjectTable[siteIdx].use.radar.timer =
                     (framesPerSecond << 8) /
-                        ((targetObjectTable[siteIdx].alertLevel >> 3) + 0x20) +
+                        ((targetObjectTable[siteIdx].use.radar.alertLevel >> 3) + 0x20) +
                     siteIdx / 2;
             }
-            if (targetObjectTable[siteIdx].threatTimer == 4 && scopeSweepTimer < 0) {
+            if (targetObjectTable[siteIdx].use.radar.timer == 4 && scopeSweepTimer < 0) {
                 updateSiteTracking(siteIdx);
                 targetObjectTable[siteIdx].flags |= 0x02;
             }
@@ -122,7 +122,7 @@ void updateSiteTracking(int16 targetIdx) {
         scopeSweepTimer = framesPerSecond;
         arcLabelTarget = targetIdx;
         siteIsRadar = threatTypes[threatType].flags & 1;
-        if (targetObjectTable[targetIdx].alertLevel != 0) {
+        if (targetObjectTable[targetIdx].use.radar.alertLevel != 0) {
             scopeArcStartEdge = (sectorHeading[0] >> 8) - 0x20;
             scopeArcEndsAt = (sectorHeading[0] >> 8) + 0x20;
         }
@@ -132,21 +132,21 @@ void updateSiteTracking(int16 targetIdx) {
         }
     }
     if (score > siteRange[0]) {
-        targetObjectTable[targetIdx].alertLevel += (difficultyTier + difficulty) * 32 + 32;
-        if (targetObjectTable[targetIdx].alertLevel > 255) {
-            targetObjectTable[targetIdx].alertLevel = 255;
+        targetObjectTable[targetIdx].use.radar.alertLevel += (difficultyTier + difficulty) * 32 + 32;
+        if (targetObjectTable[targetIdx].use.radar.alertLevel > 255) {
+            targetObjectTable[targetIdx].use.radar.alertLevel = 255;
         }
         if (!(targetObjectTable[targetIdx].flags & TARGETF_NEUTRAL) && decoys[0].ttl == 0 &&
-            targetObjectTable[targetIdx].alertLevel > 0x7f) {
+            targetObjectTable[targetIdx].use.radar.alertLevel > 0x7f) {
             raiseAlert();
         }
         if (pursuersNear <= difficulty) {
-            if (targetObjectTable[targetIdx].alertLevel > 0xc0) {
+            if (targetObjectTable[targetIdx].use.radar.alertLevel > 0xc0) {
                 if (threatType != 21) {
                     if (nearestBaseRangeFound > 0x500) {
                         if ((uint16)(20 - difficulty * 3) < siteRange[0]) {
                             enemyWarningState++;
-                            if (targetObjectTable[targetIdx].alertLevel >= 250) {
+                            if (targetObjectTable[targetIdx].use.radar.alertLevel >= 250) {
                                 missileIdx = (difficulty != 0) ? targetIdx % difficulty : 0;
                                 if (projectiles[missileIdx].ttl == 0) {
                                     if (weaponSpecs[threatType].lockRange > siteRange[0]) {
@@ -179,9 +179,9 @@ void updateSiteTracking(int16 targetIdx) {
         targetObjectTable[targetIdx].flags |= TARGETF_TRACKING;
     } else {
         targetObjectTable[targetIdx].flags &= ~TARGETF_TRACKING;
-        targetObjectTable[targetIdx].alertLevel -= 0x10;
-        if (targetObjectTable[targetIdx].alertLevel < 0) {
-            targetObjectTable[targetIdx].alertLevel = 0;
+        targetObjectTable[targetIdx].use.radar.alertLevel -= 0x10;
+        if (targetObjectTable[targetIdx].use.radar.alertLevel < 0) {
+            targetObjectTable[targetIdx].use.radar.alertLevel = 0;
         }
     }
 }
@@ -225,7 +225,7 @@ void raiseAlert(void) {
     unusedEventFrameA = 0xFF;
     for (siteIdx = 0; siteIdx < firstBaseIndex; siteIdx++) {
         if (targetObjectTable[siteIdx].threatType != 0) {
-            targetObjectTable[siteIdx].alertLevel = clampRange(targetObjectTable[siteIdx].alertLevel, ((difficulty + difficultyTier) << 4) - 16, 0xFF);
+            targetObjectTable[siteIdx].use.radar.alertLevel = clampRange(targetObjectTable[siteIdx].use.radar.alertLevel, ((difficulty + difficultyTier) << 4) - 16, 0xFF);
         }
     }
 }
@@ -308,7 +308,7 @@ void updateAircraft(void) {
                                                                      mapPlaneList[planeIdx].mapY - targetObjectTable[tgtIdx].mapY);
                                         if (abs(viewBearing - baseBearing) < leastScore) {
                                             leastScore = abs(viewBearing - baseBearing);
-                                            mapPlaneList[planeIdx].objType = tgtIdx;
+                                            mapPlaneList[planeIdx].destIdx = tgtIdx;
                                             if (0x4000 - difficulty * 0x1000 > leastScore) break;
                                         }
                                     }
@@ -318,11 +318,11 @@ void updateAircraft(void) {
                                         6 > 350 &&
                                     planeIdx != 0) {
                                     mapPlaneList[planeIdx].flags &= AIRCRAFTF_PERSISTENT;
-                                    mapPlaneList[planeIdx].timer = 0;
+                                    mapPlaneList[planeIdx].fuel = 0;
                                 }
                             }
 
-                            tgtIdx = mapPlaneList[planeIdx].objType;
+                            tgtIdx = mapPlaneList[planeIdx].destIdx;
                             tgtX = targetObjectTable[tgtIdx].mapX;
                             tgtY = targetObjectTable[tgtIdx].mapY;
                             tgtZ = clampRange(scaledAltitude + 1000, 5000, 20000);
@@ -330,16 +330,16 @@ void updateAircraft(void) {
                     }
                 } else {
                     /* Returning: fly to a point off the end of the runway, then along it. */
-                    tgtX = targetObjectTable[mapPlaneList[planeIdx].objType].mapX;
+                    tgtX = targetObjectTable[mapPlaneList[planeIdx].destIdx].mapX;
                     if (mapPlaneList[planeIdx].flags & AIRCRAFTF_APPROACH) {
                         tgtZ = mapPlaneList[planeIdx].mapX - tgtX;
-                        tgtY = targetObjectTable[mapPlaneList[planeIdx].objType].mapY;
+                        tgtY = targetObjectTable[mapPlaneList[planeIdx].destIdx].mapY;
                         tgtX = tgtX - tgtZ * 2;
-                        tgtZ = ((targetObjectTable[mapPlaneList[planeIdx].objType].flags + abs(tgtZ)) & TARGETF_CARRIER)
+                        tgtZ = ((targetObjectTable[mapPlaneList[planeIdx].destIdx].flags + abs(tgtZ)) & TARGETF_CARRIER)
                                    ? 140
                                    : 12;
                     } else {
-                        tgtY = targetObjectTable[mapPlaneList[planeIdx].objType].mapY + startYDirection * 0x500;
+                        tgtY = targetObjectTable[mapPlaneList[planeIdx].destIdx].mapY + startYDirection * 0x500;
                         tgtZ = rangeApprox(mapPlaneList[planeIdx].mapX - tgtX,
                                            mapPlaneList[planeIdx].mapY - tgtY) +
                                2000;
@@ -540,7 +540,7 @@ void updateAircraft(void) {
                         mapPlaneList[planeIdx].speed -= 120 / framesPerSecond;
                     } else {
                         mapPlaneList[planeIdx].flags &= AIRCRAFTF_PERSISTENT;
-                        if (planeIdx == 0 && targetData[0].state >= 5) {
+                        if (planeIdx == 0 && targetData[0].missionType >= 5) {
                             mapPlaneList[planeIdx].flags = 0;
                         }
                     }
@@ -551,7 +551,7 @@ void updateAircraft(void) {
                 }
 
                 /* Low on fuel: return to the nearest enemy airfield. */
-                if (--mapPlaneList[planeIdx].timer == 0) {
+                if (--mapPlaneList[planeIdx].fuel == 0) {
                     mapPlaneList[planeIdx].flags |= AIRCRAFTF_RETURNING;
                     leastScore = 0x7fff;
                     for (siteNum = 3; siteNum < firstBaseIndex; siteNum++) {
@@ -559,7 +559,7 @@ void updateAircraft(void) {
                             smokeNum = rangeApprox(mapPlaneList[planeIdx].mapX - targetObjectTable[siteNum].mapX,
                                                    mapPlaneList[planeIdx].mapY - targetObjectTable[siteNum].mapY);
                             if (smokeNum < leastScore) {
-                                mapPlaneList[planeIdx].objType = siteNum;
+                                mapPlaneList[planeIdx].destIdx = siteNum;
                                 leastScore = smokeNum;
                             }
                         }
@@ -586,7 +586,7 @@ void updateAircraft(void) {
                                 tgtIdx = randomRange(firstBaseIndex);
                                 if (alertTimer != 0 || (mapPlaneList[planeIdx].flags & AIRCRAFTF_PATROL)) {
                                     if ((targetObjectTable[tgtIdx].flags & (TARGETF_AIRFIELD | TARGETF_DESTROYED | TARGETF_NEUTRAL)) == TARGETF_AIRFIELD) {
-                                        if (mapPlaneList[planeIdx].spec == targetObjectTable[tgtIdx].alertLevel) {
+                                        if (mapPlaneList[planeIdx].spec == targetObjectTable[tgtIdx].use.airfield.aircraftType) {
                                             if (difficulty * 2 >= pursuersNear) {
                                                 routeX = aimPointX - targetObjectTable[tgtIdx].mapX;
                                                 routeY = aimPointY - targetObjectTable[tgtIdx].mapY;
@@ -727,8 +727,8 @@ void launchAircraft(int16 slot, int16 baseIdx) {
     mapPlaneList[slot].pitch = 0;
     mapPlaneList[slot].bank = 0;
     mapPlaneList[slot].flags |= AIRCRAFTF_IN_USE | AIRCRAFTF_PRESENT | AIRCRAFTF_TAKEOFF;
-    mapPlaneList[slot].objType = baseIdx;
-    mapPlaneList[slot].timer = (int16)(((int32)aircraftTypes[spec].range << 11) * (int32)framesPerSecond / (int32)aircraftTypes[spec].maxSpeed);
+    mapPlaneList[slot].destIdx = baseIdx;
+    mapPlaneList[slot].fuel = (int16)(((int32)aircraftTypes[spec].range << 11) * (int32)framesPerSecond / (int32)aircraftTypes[spec].maxSpeed);
     mapPlaneList[slot].terrainColor = readMapPixelColor(targetObjectTable[baseIdx].mapX, targetObjectTable[baseIdx].mapY);
     if (escortAircraftSlot == -1) {
         mapPlaneList[slot].flags &= ~AIRCRAFTF_ESCORT;

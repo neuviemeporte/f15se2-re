@@ -613,7 +613,6 @@ dat_3af2: Data1 VAR 3af2
 wldReadBuf5Size: Data1 VAR 40fe
 dat_4166: Data1 VAR 4166
 dat_4167: Data1 VAR 4167
-difficultySaved: Data1 VAR 41d8
 selectedPilotNo: Data1 VAR 41dc
 dat_41ea: Data1 VAR 41ea
 dat_41ee: Data1 VAR 41ee

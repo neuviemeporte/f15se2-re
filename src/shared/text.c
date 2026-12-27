@@ -15,31 +15,31 @@ extern uint8 timerCounter;
 
 #ifndef NO_ASM
 /* not used, only drawStringAtFar calls it */
-void drawStringFar(int16 *page, const char FAR *str);
+void drawStringFar(struct PageDesc *page, const char FAR *str);
 
 /* not used */
-void drawStringAtFar(int16 *page, const char FAR *str, int16 x, int16 y) {
-    page[4] = x;
-    page[5] = y;
+void drawStringAtFar(struct PageDesc *page, const char FAR *str, int16 x, int16 y) {
+    page->x = x;
+    page->y = y;
     drawStringFar(page, str);
 }
 #endif
 
-void drawStringAt(int16 *page, const char *str, int16 x, int16 y) {
-    page[4] = x;
-    page[5] = y;
+void drawStringAt(struct PageDesc *page, const char *str, int16 x, int16 y) {
+    page->x = x;
+    page->y = y;
     gfx_drawString(page, str);
 }
 
 #ifndef NO_ASM
-void drawStringFar(int16 *page, const char FAR *str) {
+void drawStringFar(struct PageDesc *page, const char FAR *str) {
     char buf[200];
     strcpyFromFar(buf, str);
     gfx_drawString(page, buf);
 }
 
 /* not used */
-void drawWrappedTextFar(int16 *page, char FAR *str, uint16 maxWidth, int16 x, int16 y, int16 lineHeight) {
+void drawWrappedTextFar(struct PageDesc *page, char FAR *str, uint16 maxWidth, int16 x, int16 y, int16 lineHeight) {
     int16 fontId;
     char FAR *lineStart;
     char FAR *strStart;
@@ -55,8 +55,8 @@ void drawWrappedTextFar(int16 *page, char FAR *str, uint16 maxWidth, int16 x, in
     strStart = str;
     lineStart = str;
     scanPos = str;
-    fontId = page[6];
-    page[5] = y;
+    fontId = page->font;
+    page->y = y;
     moreText = 1;
     do {
         if (moreText == 0) {
@@ -91,11 +91,11 @@ void drawWrappedTextFar(int16 *page, char FAR *str, uint16 maxWidth, int16 x, in
         if (charCount != 0) {
             memcpyFromFar(buf, lineStart, charCount);
             buf[charCount] = 0;
-            page[4] = x;
+            page->x = x;
             gfx_drawString(page, buf);
-            page[5] += lineHeight;
+            page->y += lineHeight;
             if (*scanPos == '\r') {
-                page[5] += 2;
+                page->y += 2;
             }
         }
         scanPos++;
@@ -104,7 +104,7 @@ void drawWrappedTextFar(int16 *page, char FAR *str, uint16 maxWidth, int16 x, in
 }
 #endif
 
-void drawWrappedText(int16 *page, char *str, uint16 maxWidth, int16 x, int16 y, int16 lineHeight) {
+void drawWrappedText(struct PageDesc *page, char *str, uint16 maxWidth, int16 x, int16 y, int16 lineHeight) {
     int16 fontId;
     char *lineStart;
     char *strStart;
@@ -123,8 +123,8 @@ void drawWrappedText(int16 *page, char *str, uint16 maxWidth, int16 x, int16 y, 
     strStart = str;
     lineStart = str;
     scanPos = str;
-    fontId = page[6];
-    page[5] = y;
+    fontId = page->font;
+    page->y = y;
     moreText = 1;
     do {
         if (moreText == 0) {
@@ -154,11 +154,11 @@ void drawWrappedText(int16 *page, char *str, uint16 maxWidth, int16 x, int16 y, 
         if (charCount != 0) {
             memcpy(buf, lineStart, charCount);
             buf[charCount] = 0;
-            page[4] = x;
+            page->x = x;
             gfx_drawString(page, buf);
-            page[5] += lineHeight;
+            page->y += lineHeight;
             if (*scanPos == '\r') {
-                page[5] += 2;
+                page->y += 2;
             }
         }
         scanPos++;
@@ -166,13 +166,13 @@ void drawWrappedText(int16 *page, char *str, uint16 maxWidth, int16 x, int16 y, 
     } while (1);
 }
 
-void drawStringCentered(int16 *page, const char *str, int16 startx, int16 y, int16 endx) {
+void drawStringCentered(struct PageDesc *page, const char *str, int16 startx, int16 y, int16 endx) {
     int16 width;
     width = stringWidth(page, str);
     drawStringAt(page, str, (endx - width) / 2 + startx, y);
 }
 
-int16 stringWidth(int16 *page, const char *str) {
+int16 stringWidth(struct PageDesc *page, const char *str) {
     int16 strWidth;
 #ifdef BUGFIX
     const char *ptr; // clang errors due to wrong type but char does change the binary
@@ -181,7 +181,7 @@ int16 stringWidth(int16 *page, const char *str) {
 #endif
     int16 fontId;
     ptr = str;
-    fontId = page[6];
+    fontId = page->font;
     strWidth = 0;
     while (*ptr != '\0') {
         strWidth += gfx_charWidth(*(ptr++), fontId);

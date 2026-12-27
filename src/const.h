@@ -4,7 +4,6 @@
 #define INT_VIDEO 0x10
 
 #define DOS_ERROR_RMDIR 0x10
-#define PILOT_SIZE 32
 
 /* Values of Game.theater, in the order of worldFiles[] and theaterFiles[]. */
 #define THEATER_LIBYA 0
@@ -26,7 +25,6 @@
 #define DIFFICULTY_VETERAN 2
 #define DIFFICULTY_ACE 3
 #define DIFFICULTY_DEMO 4 /* egame plays it as DIFFICULTY_VETERAN on autopilot */
-#define PILOT_SIZE 32
 #define HALLFAME_SLOTS 8
 
 #define MPS_TIMEOUT 120
@@ -72,6 +70,13 @@
 /* font indices */
 #define FONT_NORMAL 1
 #define FONT_SMALL 4
+
+/* How text is drawn, textMode of struct PageDesc. The last two are the same as
+ * TEXTMODE_TRANSPARENT, except on CGA. */
+#define TEXTMODE_TRANSPARENT 0
+#define TEXTMODE_OPAQUE 1     /* on a background of bgColor */
+#define TEXTMODE_VIEW 2       /* CGA: opaque down to row 120 */
+#define TEXTMODE_OPAQUE_CGA 4 /* CGA: opaque */
 
 /* theaters in the base game, without the scenario disks */
 #define NUM_THEATERS 4

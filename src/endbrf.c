@@ -11,26 +11,26 @@
 #include "endbrf.h"
 
 struct PageDesc pageStruct = {
-    0,                       /* pageNum */
-    {0, 0},                  /* pad1 */
-    2,                       /* color */
-    0x0F,                    /* byte6 */
-    {0, 0, 0, 0, 0},         /* pad2 */
-    1,                       /* font */
-    {0, 0, 0, 0, 0, 0, 0, 0} /* pad3 */
+    0,                    /* page */
+    TEXTMODE_TRANSPARENT, /* textMode */
+    2,                    /* color */
+    0x0F,                 /* bgColor */
+    0, 0,                 /* x, y */
+    1,                    /* font */
+    0, 0, 0, 0            /* clipTop, clipBottom, clipLeft, clipRight */
 };
-int16 *debriefPage = (int16 *)&pageStruct;
+struct PageDesc *debriefPage = &pageStruct;
 
 struct PageDesc pageStruct2 = {
-    0,                       /* pageNum */
-    {0, 0},                  /* pad1 */
-    0,                       /* color */
-    0x0F,                    /* byte6 */
-    {0, 0, 0, 0, 0},         /* pad2 */
-    3,                       /* font */
-    {0, 0, 0, 0, 0, 0, 0, 0} /* pad3 */
+    0,                    /* page */
+    TEXTMODE_TRANSPARENT, /* textMode */
+    0,                    /* color */
+    0x0F,                 /* bgColor */
+    0, 0,                 /* x, y */
+    3,                    /* font */
+    0, 0, 0, 0            /* clipTop, clipBottom, clipLeft, clipRight */
 };
-int16 *debriefPage2 = (int16 *)&pageStruct2;
+struct PageDesc *debriefPage2 = &pageStruct2;
 
 /* Map area, status bar and the map symbols. The blinking ones are drawn in turn with the others. */
 struct SpriteParams spriteMapAreaDef = {
@@ -91,7 +91,7 @@ MenuItem debriefMenuItems[2] = {
         0,
         0x69,                         /* colorTableIdx, colorPair */
         {0x98, 0x08, 0x111, 0x39, 7}, /* labelData1 */
-        (int16 *)&pageStruct2,        /* pagePtr */
+        &pageStruct2,                 /* pagePtr */
         {0x1A, 7, 0xFA, 0x3C},        /* labelData2 */
         &spriteTargetDef,             /* spriteNormal */
         &spriteTargetBlinkDef,        /* spriteBlink */
@@ -108,7 +108,7 @@ MenuItem debriefMenuItems[2] = {
         0,
         0x69,                         /* colorTableIdx, colorPair */
         {0x98, 0x08, 0x111, 0x39, 7}, /* labelData1 */
-        (int16 *)&pageStruct2,        /* pagePtr */
+        &pageStruct2,                 /* pagePtr */
         {0x1A, 7, 0xFA, 0x3C},        /* labelData2 */
         &spriteTargetDef,             /* spriteNormal */
         &spriteTargetBlinkDef,        /* spriteBlink */
@@ -117,9 +117,12 @@ MenuItem debriefMenuItems[2] = {
         0x080F                        /* flags */
     }};
 
-/* Cursor step in x and y, and the bounds it moves in */
-int16 pageStruct3[] = {0, 0x0A, 0xFA, 0xFA, 0x97, 0xA1};
-int16 *cursorBoundsPtr = pageStruct3;
+struct CursorBounds cursorBoundsDef = {
+    0, 10,    /* stepX, stepY */
+    250, 250, /* minX, maxX */
+    151, 161  /* minY, maxY */
+};
+struct CursorBounds *cursorBoundsPtr = &cursorBoundsDef;
 
 /* Theater sprite filename pointer table (8 entries) */
 const char *theaterSprFiles[] = {
@@ -157,9 +160,9 @@ void runDebriefing(void) {
     while (!(diskFilePtr = fopen(theaterSprFiles[gameVars->theater], "rb"))) {
         clearRect(debriefPage, 0, 0, 319, 199);
         drawStringCentered(debriefPage, "Please insert scenario disk", 0, 90, 319);
-        debriefPage[6] = 4;
+        debriefPage->font = FONT_SMALL;
         drawStringCentered(debriefPage, "<Press a key when ready>", 0, 100, 319);
-        debriefPage[6] = 1;
+        debriefPage->font = FONT_NORMAL;
         gfx_flipPage();
         misc_getKey();
     }
@@ -174,9 +177,9 @@ void runDebriefing(void) {
     while (!(diskFilePtr = fopen("dbicons.spr", "rb"))) {
         clearRect(debriefPage, 0, 0, 319, 199);
         drawStringCentered(debriefPage, "Please insert F15 Disk A", 0, 90, 319);
-        debriefPage[6] = 4;
+        debriefPage->font = FONT_SMALL;
         drawStringCentered(debriefPage, "<Press a key when ready>", 0, 100, 319);
-        debriefPage[6] = 1;
+        debriefPage->font = FONT_NORMAL;
         gfx_flipPage();
         misc_getKey();
     }
@@ -204,17 +207,15 @@ void runDebriefing(void) {
     gfx_blitSprite(spriteMapArea);
     gfx_blitSprite(spriteStatusBar);
 
-    debriefPage[2] = 0;
+    debriefPage->color = 0;
     drawStringAt(debriefPage, "  MISSION DEBRIEFING\0", 106, 1);
-    debriefPage[2] = 6;
+    debriefPage->color = 6;
 
     entryY = 150;
-    entryIdx = 0;
-    do {
+    for (entryIdx = 0; entryIdx < 2; entryIdx++) {
         drawStringAt(debriefPage, debriefMenuStrings[entryIdx], 236, entryY);
         entryY += 10;
-        entryIdx++;
-    } while (entryIdx < 2);
+    }
 
     itemNo = 0;
     doReplayRestart = 1;

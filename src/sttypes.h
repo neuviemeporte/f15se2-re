@@ -3,43 +3,13 @@
 /* start.exe hardware / comm-block / overlay constants. */
 
 #define F15_SE2_START
-#define COMM_SNDOVL_NAME 0xd
 #define OVL_HDR_CODESEG 0x18
-#define COMM_GVXOVL_SEG 0x1a
-#define COMM_SNDOVL_SEG 0x1c
 #define OVL_HDR_FIRSTIDX 0x1c
-#define COMM_MISCOVL_SEG 0x1e
 #define OVL_HDR_SIZE1 0x1e
-#define COMM_GFXBUF_PTR 0x20
 #define OVL_HDR_SIZE2 0x20
-#define GAMEDATA_UNK2 0x20
 #define OVL_HDR_SLOTCOUNT 0x22
-#define COMM_SETUP1 0x22
-#define GAMEDATA_UNK3 0x22
 #define OVL_HDR_FIRSTPTR 0x24
-#define COMM_HERC_FLAG 0x24
-#define COMM_SETUPDONE 0x26
-#define COMM_UNK2 0x28
-#define COMM_UNK3 0x2c
-#define GAMEDATA_LASTSCORE 0x2e
-#define COMM_SETUP_GFXMODE 0x30
-#define COMM_BUFFER_FLAG2 0x30
-#define GAMEDATA_SCORE_LO 0x32
-#define GAMEDATA_SCORE_HI 0x34
-#define GAMEDATA_THEATER 0x38
-#define GAMEDATA_FLAG4 0x3a
-#define COMM_UNK5 0x3a
-#define GAMEDATA_FLAG3 0x3c
-#define COMM_UNK6 0x3c
-#define COMM_BUFFER_DIFFICULTY 0x3e
 #define SEGMENT_BDA 0x40
-#define COMM_UNK8 0x40 /* weaponCount */
-#define COMM_BUFFER_RAND 0x42
-#define GAMEDATA_UNK1 0x44
-#define COMM_JOYDATA_OFF 0x48
-#define COMM_BUFFER_FLAG1 0x4e
-#define COMM_USEJOY_OFF 0x72
-#define COMM_GFXMODE_OFFSET 0x78
 #define TIMEOUT_MPS 120
 #define BDA_EGASW 0x88
 #define TIMEOUT_ADV 180
@@ -53,7 +23,6 @@
 #define IRQ_KBD 0x16
 #define IRQ_TIME 0x1a
 #define INT_CTRL_BREAK 0x1b
-#define PILOT_SIZE 32
 #define IRQ_DOS 0x21
 #define PORT_PIT_TIME0 0x40
 #define PORT_PIT_CNTRL 0x43

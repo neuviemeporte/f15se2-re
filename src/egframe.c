@@ -3,12 +3,12 @@
 #include "eg3dview.h"
 #include "egcode.h"
 #include "egcombat.h"
-#include "egdata.h"
 #include "egflight.h"
+#include "egdraw.h"
+#include "egdata.h" /* what comes before it affects the order of variables with the same hash, see tools/link_hash.py */
 #include "egframe.h"
 #include "egkeys.h"
 #include "egmath.h"
-#include "egdraw.h"
 #include "egtacmap.h"
 #include "egthreat.h"
 #include "egtypes.h"
@@ -109,7 +109,7 @@ void updateMission(void) {
         }
         i = (uint8)commonInfo->sndOvlName[0];
         if (i == 0x69 || i == 0x49) {
-            buttonKeys[2] = 1;
+            soundReduction = 1;
         }
         installTargetPhotoModels();
         alertTimer = 0;
@@ -132,7 +132,7 @@ void updateMission(void) {
         tmp = startYDirection = (gameVars->theater == THEATER_DESERT_STORM) ? 1 : (gameVars->theater & 1) ? 1
                                                                                                             : -1;
 
-        if (((targetObjectTable[targetData[0].viewIndex].flags) & TARGETF_CARRIER) != 0) {
+        if (((targetObjectTable[targetData[0].baseIdx].flags) & TARGETF_CARRIER) != 0) {
             playerJetFinePosX -= (int32)(tmp * 0x80);
             ownAircraftFlags |= PLAYERF_BRAKES;
         } else {
@@ -258,7 +258,7 @@ void updateMission(void) {
             }
         }
         if (prevLandingBaseIndex != landingBaseIndex) {
-            targetData[1].viewIndex = landingBaseIndex;
+            targetData[1].baseIdx = landingBaseIndex;
             waypoints[3].mapX = targetObjectTable[landingBaseIndex].mapX;
             waypoints[3].mapY = targetObjectTable[landingBaseIndex].mapY;
         }
@@ -279,7 +279,7 @@ void updateMission(void) {
                 if (targetObjectTable[landingBaseIndex].flags & TARGETF_NEUTRAL) {
                     mapPlaneList[mapPlanesNumber - i].spec = 18;
                 }
-                mapPlaneList[mapPlanesNumber - i].objType = landingBaseIndex;
+                mapPlaneList[mapPlanesNumber - i].destIdx = landingBaseIndex;
             }
             for (i = 3; i <= 4; i++) {
                 unitNo = mapPlanesNumber - i;
@@ -475,7 +475,7 @@ void updateMission(void) {
         /* Set while a site or an aircraft is about to fire. */
         enemyWarningState = 0;
         for (i = 3; i < threatObjCount; i++) {
-            if (targetObjectTable[i].alertLevel > 0xc0 &&
+            if (targetObjectTable[i].use.radar.alertLevel > 0xc0 &&
                 (targetObjectTable[i].flags & TARGETF_DESTROYED) == 0) {
                 enemyWarningState++;
                 break;
@@ -695,13 +695,13 @@ int16 weaponMarkerSel = 0;
 // ==== seg000:0x1a88 ====
 void drawWeaponSelectMarker(int16 weaponIdx) {
     if (cockpitVisible == 0) return;
-    pageFront[2] = 0;
+    pageFront->color = 0;
     drawScreenLineBothPages(weaponMarkerBoxX[weaponMarkerSel], 196, weaponMarkerBoxX[weaponMarkerSel] + 6, 196);
-    pageFront[2] = 7;
+    pageFront->color = 7;
     drawScreenLineBothPages(weaponMarkerBoxX[weaponMarkerSel], 197, weaponMarkerBoxX[weaponMarkerSel] + 6, 197);
-    pageFront[2] = 0x0c;
+    pageFront->color = 0x0c;
     drawScreenLineBothPages(weaponMarkerBoxX[weaponIdx], 196, weaponMarkerBoxX[weaponIdx] + 6, 196);
-    pageFront[2] = 4;
+    pageFront->color = 4;
     drawScreenLineBothPages(weaponMarkerBoxX[weaponIdx], 197, weaponMarkerBoxX[weaponIdx] + 6, 197);
     weaponMarkerSel = weaponIdx;
 }
@@ -793,12 +793,12 @@ void logMissionEvent(int16 eventType, int16 eventArg) {
 
 // ==== seg000:0x1d6e buildTargetLabel ====
 void buildTargetLabel(int16 targetIdx) {
-    strcpy(stringBuffer, placeNames[(targetObjectTable[targetIdx].nameIndex) & 0x7f]);
-    if (strlen(placeNames[targetObjectTable[targetIdx].placeIndex])) {
-        if (strlen(placeNames[(targetObjectTable[targetIdx].nameIndex) & 0x7f])) {
+    strcpy(stringBuffer, placeNames[(targetObjectTable[targetIdx].objectIdx) & 0x7f]);
+    if (strlen(placeNames[targetObjectTable[targetIdx].placeIdx])) {
+        if (strlen(placeNames[(targetObjectTable[targetIdx].objectIdx) & 0x7f])) {
             strcat(stringBuffer, " at ");
         }
-        strcat(stringBuffer, placeNames[targetObjectTable[targetIdx].placeIndex]);
+        strcat(stringBuffer, placeNames[targetObjectTable[targetIdx].placeIdx]);
     }
     if ((int16)strlen(stringBuffer) > 25) {
         stringBuffer[24] = '.';
@@ -820,8 +820,8 @@ void loadMissionWorld() {
         }
     }
     if (gameVars->difficulty != DIFFICULTY_ROOKIE) { // 1e6c
-        playerJetFinePosX = ((int32)(targetObjectTable[targetData[0].viewIndex].mapX) << 5) + 2;
-        playerJetFinePosY = (0x8000 - (int32)(targetObjectTable[targetData[0].viewIndex].mapY)) << 5;
+        playerJetFinePosX = ((int32)(targetObjectTable[targetData[0].baseIdx].mapX) << 5) + 2;
+        playerJetFinePosY = (0x8000 - (int32)(targetObjectTable[targetData[0].baseIdx].mapY)) << 5;
     } else {
         playerJetFinePosX = ((int32)waypoints[0].mapX << 5) + 2;
         playerJetFinePosY = (0x8000 - (int32)waypoints[0].mapY) << 5;
@@ -836,17 +836,17 @@ void installTargetPhotoModels() {
 
     nameIdx = regionShapeCount;
     for (slot = 0; slot < 2; slot++) {
-        if (targetData[slot].flags >> 8 != 0) {
+        if (targetData[slot].missionCode >> 8 != 0) {
             placedTileResult = findNearestTileObject(
-                (uint32)targetObjectTable[targetData[slot].targetIndex].mapX << 5,
-                (0x8000L - (uint32)targetObjectTable[targetData[slot].targetIndex].mapY) << 5);
+                (uint32)targetObjectTable[targetData[slot].targetIdx].mapX << 5,
+                (0x8000L - (uint32)targetObjectTable[targetData[slot].targetIdx].mapY) << 5);
             if (placedTileResult != 0) {
                 unitSideTable[nameIdx] = unitSideTable[placedTileResult->id];
                 strcpy(placeNames[nameIdx], placeNames[placedTileResult->id]);
                 placeNames[nameIdx + 1] = placeNames[nameIdx] + strlen(placeNames[nameIdx]) + 1;
                 replaceTileObject(placedTileResult, shapeDataOffset(nameIdx + 0x100), nameIdx + 0x100);
             }
-            targetObjectTable[targetData[slot].targetIndex].nameIndex = nameIdx + 0x100;
+            targetObjectTable[targetData[slot].targetIdx].objectIdx = nameIdx + 0x100;
             nameIdx++;
         }
     }
@@ -871,7 +871,7 @@ void transferWorldState() {
     transferWorldData(&firstBaseIndex, 2);
     transferWorldData(targetObjectTable, mapObjTotal * (int16)sizeof(struct MapTarget));
     transferWorldData(&mapPlanesNumber, 2);
-    transferWorldData(mapPlaneList, mapPlanesNumber * (int16)sizeof(struct SimObject));
+    transferWorldData(mapPlaneList, mapPlanesNumber * (int16)sizeof(struct Aircraft));
     transferWorldData(unitSideTable, sizeof(unitSideTable));
     transferWorldData(worldUnitFlags, sizeof(worldUnitFlags));
     transferWorldData(worldStrBuf, sizeof(worldStrBuf));

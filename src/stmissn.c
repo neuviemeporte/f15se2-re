@@ -28,35 +28,35 @@ void clearBriefing(void);
 
 /* What the menus are drawn on: page 1, and page 2 with a copy without the arm */
 struct PageDesc page1Desc = {
-    1,                       /* pageNum */
-    {0, 0},                  /* pad1 */
-    0,                       /* color */
-    0x0B,                    /* byte6 */
-    {0, 0, 0, 0, 0},         /* pad2 */
-    1,                       /* font */
-    {0, 0, 0, 0, 0, 0, 0, 0} /* pad3 */
+    1,                    /* page */
+    TEXTMODE_TRANSPARENT, /* textMode */
+    0,                    /* color */
+    0x0B,                 /* bgColor */
+    0, 0,                 /* x, y */
+    1,                    /* font */
+    0, 0, 0, 0            /* clipTop, clipBottom, clipLeft, clipRight */
 };
-int16 *page1NumPtr = (int16 *)&page1Desc;
+struct PageDesc *page1NumPtr = &page1Desc;
 struct PageDesc page2Desc = {
-    2,                       /* pageNum */
-    {0, 0},                  /* pad1 */
-    0,                       /* color */
-    0x0B,                    /* byte6 */
-    {0, 0, 0, 0, 0},         /* pad2 */
-    1,                       /* font */
-    {0, 0, 0, 0, 0, 0, 0, 0} /* pad3 */
+    2,                    /* page */
+    TEXTMODE_TRANSPARENT, /* textMode */
+    0,                    /* color */
+    0x0B,                 /* bgColor */
+    0, 0,                 /* x, y */
+    1,                    /* font */
+    0, 0, 0, 0            /* clipTop, clipBottom, clipLeft, clipRight */
 };
-int16 *page2NumPtr = (int16 *)&page2Desc;
+struct PageDesc *page2NumPtr = &page2Desc;
 struct PageDesc page3Desc = {
-    3,                       /* pageNum */
-    {0, 0},                  /* pad1 */
-    0,                       /* color */
-    0x0B,                    /* byte6 */
-    {0, 0, 0, 0, 0},         /* pad2 */
-    1,                       /* font */
-    {0, 0, 0, 0, 0, 0, 0, 0} /* pad3 */
+    3,                    /* page */
+    TEXTMODE_TRANSPARENT, /* textMode */
+    0,                    /* color */
+    0x0B,                 /* bgColor */
+    0, 0,                 /* x, y */
+    1,                    /* font */
+    0, 0, 0, 0            /* clipTop, clipBottom, clipLeft, clipRight */
 };
-int16 *page3NumPtr = (int16 *)&page3Desc;
+struct PageDesc *page3NumPtr = &page3Desc;
 
 /* The rows of the mission menus and what is below them */
 const char *missTheaNames[] = {"Libya", "Persian Gulf", "Vietnam", "Middle East", "Other Areas"};
@@ -101,7 +101,7 @@ void selectMission() {
     int16 index, count;
     gfx_setDac(1);
     gfx_setFadeSteps(0);
-    openShowPic("Wall.Pic", *page1NumPtr);
+    openShowPic("Wall.Pic", page1NumPtr->page);
     clearBriefing();
     memset(menuRowMissing, 0, 5);
     gameVars->difficulty = selectMissionMenuItem(missDiffLevels, missDiffDesc, "DIFFICULTY", gameVars->difficulty);
@@ -210,22 +210,22 @@ void animateArm(int16 from, int16 to) {
     armPosition = to;
     spriteIdx = armSpriteIndex[to];
     if (from == -1) {
-        gfx_copyRect(*page1NumPtr, 0, 0, *page2NumPtr, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+        gfx_copyRect(page1NumPtr->page, 0, 0, page2NumPtr->page, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
     }
     if (to != -1) {
         if (to < 5 && enableHighlight != 0) {
             gfx_switchColor(page1NumPtr, 113, to * 21 + 34, 297, to * 21 + 42, COLOR_BRIEF_DESC_NORMAL, COLOR_BRIEF_DESC_HL);
         }
-        showSprite(*page1NumPtr, armBlitX[spriteIdx], armBlitY[spriteIdx], armSrcX[spriteIdx], armSrcY[spriteIdx], armBlitW[spriteIdx], armBlitH[spriteIdx]);
+        showSprite(page1NumPtr->page, armBlitX[spriteIdx], armBlitY[spriteIdx], armSrcX[spriteIdx], armSrcY[spriteIdx], armBlitW[spriteIdx], armBlitH[spriteIdx]);
     }
     if (commonInfo->gfxModeNum == GFX_MODE_MDA || commonInfo->gfxModeNum == GFX_MODE_EGA) { // mda or cga?
-        gfx_nop53(*page1NumPtr);
+        gfx_nop53(page1NumPtr->page);
         waitRetraces(1);
-        *page1NumPtr ^= 1;
+        page1NumPtr->page ^= 1;
         if (from == -1) {
-            gfx_copyRect(*page2NumPtr, 0, 0, *page1NumPtr, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+            gfx_copyRect(page2NumPtr->page, 0, 0, page1NumPtr->page, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
         } else {
-            gfx_copyRect(*page2NumPtr, prevArmX, prevArmY, *page1NumPtr, prevArmX, prevArmY, prevArmWidth, prevArmHeight);
+            gfx_copyRect(page2NumPtr->page, prevArmX, prevArmY, page1NumPtr->page, prevArmX, prevArmY, prevArmWidth, prevArmHeight);
             if (from < 5 && enableHighlight != 0) {
                 gfx_switchColor(page1NumPtr, 113, (21 * from) + 34, 297, (21 * from) + 42, COLOR_BRIEF_DESC_HL, COLOR_BRIEF_DESC_NORMAL);
             }
@@ -241,7 +241,7 @@ void animateArm(int16 from, int16 to) {
         prevArmY = armBlitY[spriteIdx];
         prevArmWidth = armBlitW[spriteIdx];
         prevArmHeight = armBlitH[spriteIdx];
-        gfx_copyRect(*page2NumPtr, prevArmX, prevArmY, *page1NumPtr, prevArmX, prevArmY, prevArmWidth, prevArmHeight);
+        gfx_copyRect(page2NumPtr->page, prevArmX, prevArmY, page1NumPtr->page, prevArmX, prevArmY, prevArmWidth, prevArmHeight);
         if (to < 5 && enableHighlight != 0) {
             gfx_switchColor(page1NumPtr, 113, to * 21 + 34, 297, to * 21 + 42, COLOR_BRIEF_DESC_HL, COLOR_BRIEF_DESC_NORMAL);
         }
@@ -267,9 +267,9 @@ void checkDiskA() {
     while ((diskFilePtr = fopen("F15.spr", "rb")) == NULL) {
         clearBriefing();
         drawStringCentered(page1NumPtr, "Please reinsert F15 Disk A", 113, 61, 185);
-        page1NumPtr[6] = FONT_SMALL; // page1Desc.font?
+        page1NumPtr->font = FONT_SMALL;
         drawStringCentered(page1NumPtr, "<Press selector when ready>", 113, 73, 185);
-        page1NumPtr[6] = FONT_NORMAL;
+        page1NumPtr->font = FONT_NORMAL;
         enableHighlight = 0;
         timerCounter3 = 6;
         animateArm(armPosition, armPosition);

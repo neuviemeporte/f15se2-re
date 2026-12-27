@@ -58,22 +58,20 @@ int16 unusedIndicatorWords[39] = {
     7, 55, 35, 59, 7, 89, 35, 80, 37, 101, 57, 47, 38,
     74, 54, 17, 46, 54, 66, 5, 54, 31, 71, 22, 29, 74,
     33, 3, 25, 6, 26, 52, 26, 65, 27, 4, 16, 8, 20};
-int16 pageDescFront[11] = {0, 2, 2, 0, 0, 0, 1, 0, 0x60, 0, 0x13F};
-/* The three gfx page/viewport descriptors (11-word records): [0]=page id,
-   [1]=color/mode, [2]=fill color, [7..10]=clip rect, [8]=page base/height
-   select. pageFront, pageBack and pageOffscreen are the pointers the rendering code
-   reads them through. */
-int16 *pageFront = pageDescFront;
-int16 pageDescBack[11] = {1, 2, 2, 0, 0, 0, 1, 0, 0x60, 0, 0x13F};
-int16 *pageBack = pageDescBack;
-int16 pageDescOffscreen[11] = {2, 2, 2, 0, 0, 0, 0, 0, 0xC7, 0, 0x13F};
-int16 *pageOffscreen = pageDescOffscreen;
-int16 viewParamsMap[11] = {0, 2, 2, 0, 0, 0, 1, 0x70, 0xA8, 0x18, 0x60};
-int16 *mapViewParams = viewParamsMap;
-int16 unusedPageDesc2[11] = {0, 2, 2, 0, 0, 0, 1, 124, 196, 176, 280};
-int16 *unusedPage = unusedPageDesc2;
-int16 viewParamsTarget[11] = {0, 2, 2, 0, 0, 0, 1, 0x80, 0xB8, 0xE8, 0x130};
-int16 *targetViewParams = viewParamsTarget;
+/* The two pages that are shown in turn, a third one to keep copies on, and the views
+   in the panels. The code only uses the pointers. */
+struct PageDesc pageDescFront = {0, TEXTMODE_VIEW, 2, 0, 0, 0, 1, 0, 0x60, 0, 0x13F};
+struct PageDesc *pageFront = &pageDescFront;
+struct PageDesc pageDescBack = {1, TEXTMODE_VIEW, 2, 0, 0, 0, 1, 0, 0x60, 0, 0x13F};
+struct PageDesc *pageBack = &pageDescBack;
+struct PageDesc pageDescOffscreen = {2, TEXTMODE_VIEW, 2, 0, 0, 0, 0, 0, 0xC7, 0, 0x13F};
+struct PageDesc *pageOffscreen = &pageDescOffscreen;
+struct PageDesc viewParamsMap = {0, TEXTMODE_VIEW, 2, 0, 0, 0, 1, 0x70, 0xA8, 0x18, 0x60};
+struct PageDesc *mapViewParams = &viewParamsMap;
+struct PageDesc unusedPageDesc2 = {0, TEXTMODE_VIEW, 2, 0, 0, 0, 1, 124, 196, 176, 280};
+struct PageDesc *unusedPage = &unusedPageDesc2;
+struct PageDesc viewParamsTarget = {0, TEXTMODE_VIEW, 2, 0, 0, 0, 1, 0x80, 0xB8, 0xE8, 0x130};
+struct PageDesc *targetViewParams = &viewParamsTarget;
 
 /* blitScopeSymbol() sprite descriptor. */
 struct SpriteParams gaugeSpriteParams = {
@@ -214,6 +212,7 @@ void renderHudFrame(int16 unused) {
             drawViewportLine(wayIconX, 17, wayIconX + 2, 15);
             drawViewportLine(wayIconX - 2, 15, wayIconX + 2, 15);
         } else {
+            DEBUG_CHECK();
         }
         drawRadarScope(currentBufPage);
     }
@@ -350,7 +349,7 @@ void redrawTacMap(int16 centerX, int16 centerY) {
     if ((char)gfx_getDisplayPage() == 0) {
         saveMapPanel();
     } else {
-        gfx_copyRect(*pageBack, 24, 112, *pageOffscreen, 24, 112, 72, 56);
+        gfx_copyRect(pageBack->page, 24, 112, pageOffscreen->page, 24, 112, 72, 56);
     }
     restoreMapPanelBothPages();
     resetAircraftTerrainColors();
@@ -490,12 +489,12 @@ void drawScreenLineBothPages(int16 x1, int16 y1, int16 x2, int16 y2) {
 // ==== seg000:0x9c0c ====
 void drawViewportLine(int16 x1, int16 y1, int16 x2, int16 y2) {
     int16 viewHeight, viewWidth;
-    viewWidth = pageFront[10] - pageFront[9] + 1;
-    viewHeight = pageFront[8] - pageFront[7] + 1;
-    gfx_setBlitOffset(gfx_calcRowAddr(pageFront[9], pageFront[7]));
+    viewWidth = pageFront->clipRight - pageFront->clipLeft + 1;
+    viewHeight = pageFront->clipBottom - pageFront->clipTop + 1;
+    gfx_setBlitOffset(gfx_calcRowAddr(pageFront->clipLeft, pageFront->clipTop));
     clipMaxX = viewWidth - 1;
     clipMaxY = viewHeight - 1;
-    gfx_setColor(pageFront[2]);
+    gfx_setColor(pageFront->color);
     lineX1 = x1;
     lineY1 = y1;
     lineX2 = x2;

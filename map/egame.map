@@ -634,6 +634,7 @@ weaponMarkerSel: Data1 VAR 0e9a
 viewParams: Data1 VAR 1100
 unusedRenderToggle: Data1 VAR 1102
 dirGridOffsets: Data1 VAR 1144
+dirGridOffsetsHigh: Data1 VAR 11d4
 neighborSampling: Data1 VAR 12c4
 word_33B86: Data1 VAR 12d6
 word_33B9C: Data1 VAR 12ec
@@ -1095,6 +1096,7 @@ fireCooldown: Data1 VAR 5d54
 buttonKeys: Data1 VAR 5d56
 var_599: Data1 VAR 5d58
 soundReduction: Data1 VAR 5d5a
+unusedSoundWord: Data1 VAR 5d5c
 var_601: Data1 VAR 5d74
 var_602: Data1 VAR 5d7a
 var_603: Data1 VAR 5d7b

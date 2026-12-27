@@ -30,7 +30,7 @@ int16 backSeg;
 uint8 gridRes2[0x200];
 struct NearestTerrain *placedTileResult;
 uint8 gridRes3[0x100];
-struct TerrainTile terrainObjBuf[500];
+struct TileSceneObject terrainObjBuf[500];
 /* The first word of the .wld file, nothing reads it */
 int16 mapFormatNumber;
 uint8 gridResWorld[16];
@@ -38,17 +38,17 @@ char unusedIntJX;
 /* Set for the rows of the mission menu that are not shown */
 char menuRowMissing[5];
 int16 unusedIntKZ;
-struct WorldObject targetObjectTable[75];
+struct MapTarget targetObjectTable[75];
 int16 unusedIntMW;
-/* 16 x 16 map cells, bits 0 and 1 are set where vehicles are friendly */
-char mapCellSides[256];
+/* The map cells as [y][x], bits 0 and 1 are set where vehicles are friendly */
+char mapCellSides[MAP_GRID_SIZE][MAP_GRID_SIZE];
 /* OFF_IACA_NEEDSPLASH: 1 when the game starts, 0 after a mission */
 int16 FAR *freshStart;
 struct Target targetData[2];
 char unusedIntMZ[520];
 /* Nothing sets it */
 int16 escortHomeLocation;
-struct FlightUnit mapPlaneList[20];
+struct Aircraft mapPlaneList[20];
 uint8 hercMode;
 char unusedIntOX[242];
 uint32 playerJetFinePosX;
@@ -78,7 +78,7 @@ char worldStrBuf[750];
 int16 unusedF;
 /* Where the objects of each tile start in terrainObjBuf */
 struct TerrainPtrTable terrainTileStarts[5];
-struct TerrainTile *nextTileObj;
+struct TileSceneObject *nextTileObj;
 char unusedV[240];
 /* The bases follow the other entries of targetObjectTable */
 uint16 firstBaseIndex;

@@ -30,23 +30,23 @@ int16 mapFormatNumber;
 int16 enemyPlanesDowned;
 int16 ownPlanesDowned;
 int16 unusedIntMT;
-struct WorldObject targetObjectTable[75];
+struct MapTarget targetObjectTable[75];
 int16 unusedIntMW;
-/* 16 x 16 map cells, bits 0 and 1 are set where vehicles are friendly */
-char mapCellSides[256];
-TargetBlock targetData;
+/* The map cells as [y][x], bits 0 and 1 are set where vehicles are friendly */
+char mapCellSides[MAP_GRID_SIZE][MAP_GRID_SIZE];
+struct Target targetData[2];
 char reportString[512];
 int16 mcgaVgaDisplayOn;
 int16 unusedIntNW;
-/* Which of the flightRecords is shown */
+/* Which entry of missionTrackRecords is shown */
 int16 trackReplayPosition;
-uint8 mapPlaneList[720];
+struct Aircraft mapPlaneList[20];
 char hercMode;
 int16 unusedIntOX;
 int16 unusedIntPU;
 int16 totalEvents;
-/* See flightTimeTable and flightRecords in endata.h */
-uint8 replayDataBuf[0x600];
+/* What happened during the flight, egame writes it as g_missionTracks */
+struct ReplayEvent missionTrackRecords[256];
 int16 curDebriefItem;
 int32 unusedIntRS;
 int16 enemyStructuresLost;

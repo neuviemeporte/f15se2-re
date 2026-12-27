@@ -32,9 +32,11 @@ int16 frameSyncWait = 1;
 int16 kbdSensitivity = 2;
 int16 fireCooldown = 0;
 
-/* [0] and [1]: a key pressed in place of joystick button 0 or 1, see readButton().
- * [2]: how far the sound is turned down, 0 to 3. */
-int16 buttonKeys[4] = {0, 0, 0, 0};
+/* A key pressed in place of joystick button 0 or 1, see readButton() */
+int16 buttonKeys[2] = {0, 0};
+/* How far the sound is turned down, 0 to 3 */
+int16 soundReduction = 0;
+int16 unusedSoundWord = 0;
 
 // ==== seg000:0xd260 ====
 void handleControls(uint16 scanCode) {
@@ -127,9 +129,9 @@ void handleControls(uint16 scanCode) {
         case SCAN_ALT_V:
             /* Most likely `x = ++x & 3` in the original, which gives the same code but is undefined in
                standard C. */
-            buttonKeys[2] = (++buttonKeys[2], buttonKeys[2] & 3);
+            soundReduction = (++soundReduction, soundReduction & 3);
             strcpy(stringBuffer, "Sounds ");
-            strcat(stringBuffer, itoa(3 - buttonKeys[2], intStringTmp, 10));
+            strcat(stringBuffer, itoa(3 - soundReduction, intStringTmp, 10));
             showTopMessage(stringBuffer);
             updateEngineSound();
             break;
@@ -192,7 +194,7 @@ void handleControls(uint16 scanCode) {
                 break;
             case 3:
                 showTopMessage("Waypoint: Friendly Airbase");
-                targetData[1].viewIndex = landingBaseIndex;
+                targetData[1].baseIdx = landingBaseIndex;
                 break;
             }
             break;
@@ -321,7 +323,7 @@ void showSelectedWeapon() {
 
 // ==== seg000:0xda35 ====
 void makeSound(int16 soundId, int16 priority) {
-    if (priority >= buttonKeys[2]) {
+    if (priority >= soundReduction) {
         if (ejected == 0 || priority > 1) {
             audio_playSound(soundId);
         }
@@ -331,7 +333,7 @@ void makeSound(int16 soundId, int16 priority) {
 
 // ==== seg000:0xda5f ====
 void playVoiceCue(int16 cue) {
-    if (buttonKeys[2] < 2 && ejected == 0 &&
+    if (soundReduction < 2 && ejected == 0 &&
         voiceCueThresholds[cue] < voiceDataSize) {
         audio_playSample(cue);
     }
@@ -339,7 +341,7 @@ void playVoiceCue(int16 cue) {
 
 // ==== seg000:0xda8d ====
 void updateEngineSound(void) {
-    if (buttonKeys[2] != 0 || ejected != 0) {
+    if (soundReduction != 0 || ejected != 0) {
         audio_engineDroneOff();
     } else {
         audio_engineDroneOn();

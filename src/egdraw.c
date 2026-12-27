@@ -15,7 +15,7 @@
 #include <string.h>
 
 /* Private helpers for this translation unit. */
-void drawStringOnPage(int16 *, const char *, int16, int16, int16);
+void drawStringOnPage(struct PageDesc *, const char *, int16, int16, int16);
 void drawCenteredLabelBox(int16 panel, const char *text);
 
 // ==== seg000:0x9c84 ====
@@ -26,7 +26,7 @@ void drawClippedLineRegion(int16 x1, int16 y1, int16 x2, int16 y2, int16 clipLef
     gfx_setBlitOffset(gfx_calcRowAddr(clipLeft, clipTop));
     clipMaxX = clipWidth - 1;
     clipMaxY = clipHeight - 1;
-    gfx_setColor(pageFront[2]);
+    gfx_setColor(pageFront->color);
     lineX1 = x1 - clipLeft;
     lineY1 = y1 - clipTop;
     lineX2 = x2 - clipLeft;
@@ -36,7 +36,7 @@ void drawClippedLineRegion(int16 x1, int16 y1, int16 x2, int16 y2, int16 clipLef
     if (drawBothPages != 0) {
         currentBufPage = gfx_getDisplayPage();
         gfx_setPageN(currentBufPage == 0);
-        gfx_setColor(pageFront[2]);
+        gfx_setColor(pageFront->color);
         lineX1 = x1 - clipLeft;
         lineY1 = y1 - clipTop;
         lineX2 = x2 - clipLeft;
@@ -72,8 +72,8 @@ void drawHudViewLine(int16 x1, int16 y1, int16 x2, int16 y2) {
 
 // ==== seg000:0x9e44 ====
 void setDrawColor(int16 color) {
-    pageFront[2] = color;
-    pageBack[2] = color;
+    pageFront->color = color;
+    pageBack->color = color;
 }
 
 // ==== seg000:0x9e5d ====
@@ -172,15 +172,15 @@ void drawStringActivePage(const char *text, int16 screenX, int16 screenY, int16 
 }
 
 // ==== seg000:0xa13a ====
-void drawStringOnPage(int16 *strStruct, const char *text, int16 screenX, int16 screenY, int16 color) {
-    strStruct[6] = 0;
-    strStruct[4] = screenX;
-    strStruct[5] = screenY;
-    strStruct[2] = color;
+void drawStringOnPage(struct PageDesc *page, const char *text, int16 screenX, int16 screenY, int16 color) {
+    page->font = 0;
+    page->x = screenX;
+    page->y = screenY;
+    page->color = color;
 #ifdef BUGFIX
-    gfx_drawString(strStruct, strupr((char *)text));
+    gfx_drawString(page, strupr((char *)text));
 #else
-    gfx_drawString(strStruct, strupr((char *)text), strlen(text));
+    gfx_drawString(page, strupr((char *)text), strlen(text));
 #endif
 }
 
@@ -215,5 +215,5 @@ void showBottomMessage(char *message) {
 
 // ==== seg000:0xa224 ====
 int16 weaponEffectOnTarget(int16 weaponIdx, int16 targetIdx) {
-    return targetCompatTable[weaponIdx][unitSideTable[targetObjectTable[targetIdx].nameIndex & 0x7f] & 0xf];
+    return targetCompatTable[weaponIdx][unitSideTable[targetObjectTable[targetIdx].objectIdx & 0x7f] & 0xf];
 }

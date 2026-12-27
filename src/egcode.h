@@ -23,7 +23,7 @@ int16 FAR projectModelEdgesFar();
 int16 FAR buildRotationMatrixFar(int16 *matrix, int16 angleX, int16 angleY, int16 angleZ);
 int16 FAR multiplyMatrix3x3Far(const int16 *matA, const int16 *matB, int16 *result);
 int16 FAR drawModelDisplayList();
-int16 FAR fillSpanRect(const int16 *dst, int16 left, int16 top, int16 right, int16 bottom);
+int16 FAR fillSpanRect(const struct PageDesc *pageDesc, int16 left, int16 top, int16 right, int16 bottom);
 int16 FAR drawClipLineGlobal();
 int16 FAR fillScanlineSpans();
 int16 FAR resetScanlineSpans();

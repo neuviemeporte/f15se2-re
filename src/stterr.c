@@ -55,15 +55,15 @@ struct NearestTerrain *findNearestTileObject(int32 worldX, int32 worldY) {
                             distY <<= 2;
                         }
                         if (dist < hitTileObject.dist) {
-                            hitTileObject.level = (int8)level;
-                            hitTileObject.cellIdx = (int8)objNum;
-                            hitTileObject.gridX = (int8)terrainX;
-                            hitTileObject.gridY = (int8)terrainY;
-                            hitTileObject.tilePtr = nextTileObj;
-                            hitTileObject.objectType = hitTileObject.tilePtr->shape;
+                            hitTileObject.lod = (int8)level;
+                            hitTileObject.subIndex = (int8)objNum;
+                            hitTileObject.tileX = (int8)terrainX;
+                            hitTileObject.tileY = (int8)terrainY;
+                            hitTileObject.entry = nextTileObj;
+                            hitTileObject.id = hitTileObject.entry->shape;
                             hitTileObject.dist = dist;
-                            hitTileObject.worldX = distX + worldX;
-                            hitTileObject.worldY = distY + worldY;
+                            hitTileObject.x = distX + worldX;
+                            hitTileObject.y = distY + worldY;
                         }
                     }
                     nextTileObj++;

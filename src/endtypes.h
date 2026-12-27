@@ -38,8 +38,8 @@
 /* Normal debrief exit code */
 #define EXIT_DEBRIEF 0x23
 
-/* Font/color index for title text */
-#define FONT_TITLE 13
+/* Color of the titles in the panel */
+#define COLOR_PANEL_TITLE 13
 
 /* Landing type values (commonInfo->landingType) */
 #define LANDING_CRASHED 1
@@ -75,7 +75,7 @@ typedef struct MenuItem {
     int16 colorPair;     /* 0x12 */
 
     int16 labelData1[5];               /* 0x14-0x1D */
-    int16 *pagePtr;                    /* 0x1E */
+    struct PageDesc *pagePtr;          /* 0x1E */
     int16 labelData2[4];               /* 0x20-0x27 */
     struct SpriteParams *spriteNormal; /* 0x28 */
     struct SpriteParams *spriteBlink;  /* 0x2A */
@@ -87,31 +87,14 @@ typedef struct MenuItem {
 #pragma pack()
 STATIC_ASSERT(sizeof(struct MenuItem) == 44 + 3 * sizeof(void *));
 
-/* FlightRecord: 6 bytes per record */
-typedef struct {
-    char mapX;
-    char mapY;
-    char status;
-    char unitId;
-    char unk4;
-    char unk5;
-} FlightRecord;
-
-/* TargetBlock: the 36-byte (0x24) world target record that transferWorldState loads
- * in a single movedata (transferWorldData(&targetData, 36), see enworld.c). The
- * original keeps these five fields in one contiguous block at DS:0x4800; the
- * struct guarantees that layout instead of relying on the linker placing five
- * separate communal globals adjacently (which it does not). */
+/* How far a key press moves the cursor, and the area it stays in */
 #pragma pack(1)
-typedef struct {
-    int16 target1Type[2];     /* 0x00 */
-    int16 waypointData;       /* 0x04 — index into targetObjectTable[] */
-    int16 pad06;              /* 0x06 — never referenced in the original */
-    int16 target1MiscBits[5]; /* 0x08 */
-    int16 target2Type[4];     /* 0x12 */
-    int16 target2MiscBits[5]; /* 0x1a */
-} TargetBlock;
+struct CursorBounds {
+    int16 stepX, stepY; /* 0x00 */
+    int16 minX, maxX;   /* 0x04 */
+    int16 minY, maxY;   /* 0x08 */
+};
 #pragma pack()
-STATIC_ASSERT(sizeof(TargetBlock) == 36);
+STATIC_ASSERT(sizeof(struct CursorBounds) == 12);
 
 #endif /* F15_SE2_ENDTYPES */

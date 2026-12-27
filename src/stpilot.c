@@ -26,7 +26,7 @@ void drawPilotEntry(int16);
 void processPilotInput();
 void gameDataToPilot(struct Pilot *pilot);
 void pilotToGameData(const struct Pilot *pilot);
-void inputPilotName(int16 *page, int16 maxLength, int16 unused, int16 height, struct Pilot *pilot);
+void inputPilotName(struct PageDesc *page, int16 maxLength, int16 unused, int16 height, struct Pilot *pilot);
 void loadHallfame(void);
 void saveHallfame();
 int16 isKeyOrJoyPending();
@@ -36,25 +36,25 @@ uint8 pilotSelectFlag = 0;
 
 /* The screen, and the same with the font of the line at the bottom */
 struct PageDesc screenDesc = {
-    0,                       /* pageNum */
-    {0, 0},                  /* pad1 */
-    7,                       /* color */
-    0,                       /* byte6 */
-    {0, 0, 0, 0, 0},         /* pad2 */
-    1,                       /* font */
-    {0, 0, 0, 0, 0, 0, 0, 0} /* pad3 */
+    0,                    /* page */
+    TEXTMODE_TRANSPARENT, /* textMode */
+    7,                    /* color */
+    0,                    /* bgColor */
+    0, 0,                 /* x, y */
+    1,                    /* font */
+    0, 0, 0, 0            /* clipTop, clipBottom, clipLeft, clipRight */
 };
-int16 *screenBuf = (int16 *)&screenDesc;
+struct PageDesc *screenBuf = &screenDesc;
 struct PageDesc pageNumPageDesc = {
-    0,                       /* pageNum */
-    {0, 0},                  /* pad1 */
-    0x0C,                    /* color */
-    0,                       /* byte6 */
-    {0, 0, 0, 0, 0},         /* pad2 */
-    3,                       /* font */
-    {0, 0, 0, 0, 0, 0, 0, 0} /* pad3 */
+    0,                    /* page */
+    TEXTMODE_TRANSPARENT, /* textMode */
+    0x0C,                 /* color */
+    0,                    /* bgColor */
+    0, 0,                 /* x, y */
+    3,                    /* font */
+    0, 0, 0, 0            /* clipTop, clipBottom, clipLeft, clipRight */
 };
-int16 *pageNumPtr = (int16 *)&pageNumPageDesc;
+struct PageDesc *pageNumPtr = &pageNumPageDesc;
 #ifndef NO_ASM
 int16 unusedPageFlag = 0;
 #endif
@@ -76,14 +76,14 @@ void selectPilot(int16 needSplash) {
     gfx_setFadeSteps(4);
     loadPic("ArmPiece.Pic", menuSpritesSeg);
     gfx_setFadeSteps(7);
-    openShowPic("HiScore.Pic", *screenBuf);
+    openShowPic("HiScore.Pic", screenBuf->page);
     drawPilotRoster();
     gfx_setDac(1);
     gfx_flipPage();
     processPilotInput();
     Log(("selectPilot(): processed pilot input, selected %d", selectedPilotNo));
     pilotToGameData(&hallOfFame[selectedPilotNo]);
-    screenBuf[3] = 0;
+    screenBuf->bgColor = 0;
     clearRect(screenBuf, 0, 0, SCREEN_MAXX, SCREEN_MAXY);
 }
 
@@ -105,13 +105,13 @@ void updateHallfame() {
         saveHallfame();
         return;
     }
-    screenBuf[3] = 0;
+    screenBuf->bgColor = 0;
     clearRect(screenBuf, 0, 0, SCREEN_MAXX, SCREEN_MAXY);
     gfx_commitPage();
-    screenBuf[2] = COLOR_WHITE;
+    screenBuf->color = COLOR_WHITE;
     drawStringCentered(screenBuf, "Original Disk in drive.  Roster will not be saved.", 0, 100, 320);
     drawStringCentered(screenBuf, "Press a key to continue.", 0, 150, 320);
-    screenBuf[2] = COLOR_LIGHTGRAY;
+    screenBuf->color = COLOR_LIGHTGRAY;
     gfx_flipPage();
     misc_getKey();
     gfx_waitRetrace();
@@ -119,12 +119,11 @@ void updateHallfame() {
 
 void drawPilotRoster(void) {
     int16 pilotIdx;
-    screenBuf[3] = 0;
-    pilotIdx = 0;
-    do {
+    screenBuf->bgColor = 0;
+    for (pilotIdx = 0; pilotIdx < HALLFAME_SLOTS; pilotIdx++) {
         Log(("drawPilotRoster(): iteration %d", pilotIdx));
         drawPilotEntry(pilotIdx);
-    } while (++pilotIdx < HALLFAME_SLOTS);
+    }
     screenDesc.color = COLOR_WHITE;
     drawStringCentered(pageNumPtr, "Use SELECTOR to choose pilot,  ESC to enter new pilot.", 0, 192, 320);
     gfx_commitPage();
@@ -162,13 +161,12 @@ void drawPilotEntry(int16 pilotIdx) {
     Log(("drawPilotEntry(): past loop 1, totalMedalWidth = %d", medalsExtent));
     xPos += (144 - medalsExtent) / 2;
     yPos += 17;
-    medalIndex = 0;
     // display medals
-    do {
+    for (medalIndex = 0; medalIndex < 7; medalIndex++) {
         if ((pilot->medals & (1 << medalIndex)) == 0) continue;
-        showSprite(screenBuf[0], xPos, yPos, medalSpriteX[medalIndex], medalSpriteY[medalIndex], medalWidth[medalIndex], 16);
+        showSprite(screenBuf->page, xPos, yPos, medalSpriteX[medalIndex], medalSpriteY[medalIndex], medalWidth[medalIndex], 16);
         xPos += medalWidth[medalIndex] + 4;
-    } while (++medalIndex < 7);
+    }
 }
 
 void processPilotInput() {
@@ -194,10 +192,8 @@ void processPilotInput() {
             hallOfFame[selectedPilotNo].theater = hallOfFame[selectedPilotNo].difficulty = hallOfFame[selectedPilotNo].totalScore = hallOfFame[selectedPilotNo].bestScore = hallOfFame[selectedPilotNo].medals = hallOfFame[selectedPilotNo].rank = 0;
             inputPilotName(screenBuf, MAX_PILOT_NAME_LEN, PILOT_NAME_HEIGHT, PILOT_NAME_HEIGHT, &hallOfFame[selectedPilotNo]);
             pilotToGameData(&hallOfFame[selectedPilotNo]);
-            pilotSlot = selectedPilotNo;
-            while (pilotSlot < HALLFAME_SLOTS - 1) {
+            for (pilotSlot = selectedPilotNo; pilotSlot < HALLFAME_SLOTS - 1; pilotSlot++) {
                 hallOfFame[pilotSlot] = hallOfFame[pilotSlot + 1];
-                pilotSlot++;
             }
             gameDataToPilot(&hallOfFame[HALLFAME_SLOTS - 1]);
             selectedPilotNo = HALLFAME_SLOTS - 1;
@@ -275,7 +271,7 @@ void pilotToGameData(const struct Pilot *pilot) {
 /* The cursor changes between these */
 extern const int16 pilotNameInputColors[] = {0, 8};
 
-void inputPilotName(int16 *page, int16 maxLength, int16 unused, int16 height, struct Pilot *pilot) {
+void inputPilotName(struct PageDesc *page, int16 maxLength, int16 unused, int16 height, struct Pilot *pilot) {
     int16 yPos, xPos, cursorOn, nameSize, unusedB;
     uint16 keyCode;
     int16 nameWidth, cursorX;
@@ -284,14 +280,14 @@ void inputPilotName(int16 *page, int16 maxLength, int16 unused, int16 height, st
     (void)unusedB;
 
     cursorOn = 0;
-    Log(("inputPilotName(): entering with page = %d, maxLength = %d, height = %d, pilot: %s", *page, maxLength, height, pilot->name));
+    Log(("inputPilotName(): entering with page = %d, maxLength = %d, height = %d, pilot: %s", page->page, maxLength, height, pilot->name));
     xPos = (selectedPilotNo < PILOTS_PER_COLUMN) ? PILOT_COL_LEFT : PILOT_COL_RIGHT;
     yPos = ((selectedPilotNo & (PILOTS_PER_COLUMN - 1)) * PILOT_ROW_HEIGHT) + PILOT_TOP_MARGIN;
     clearRect(page, xPos, yPos, xPos + PILOT_ENTRY_WIDTH, yPos + 35);
     drawStringAt(page, ranks[0], xPos, yPos);
     xPos += (nameWidth = stringWidth(page, ranks[0]));
     nameWidth = PILOT_ENTRY_WIDTH - nameWidth;
-    screenBuf[3] = 0;
+    screenBuf->bgColor = 0;
     clearRect(page, 15, 192, 303, 197);
     drawStringCentered(pageNumPtr, "\214ENTER YOUR NAME !", 15, 192, 289);
     misc_clearKeyFlags();
@@ -304,7 +300,7 @@ void inputPilotName(int16 *page, int16 maxLength, int16 unused, int16 height, st
             pilot->name[0] = '\0';
             clearRect(page, xPos, yPos, xPos + nameWidth, yPos + height);
             drawStringAt(page, pilot->name, xPos, yPos);
-            cursorX = page[4];
+            cursorX = page->x;
             break;
         case 8: // backspace
             if (nameSize > 0) {
@@ -313,7 +309,7 @@ void inputPilotName(int16 *page, int16 maxLength, int16 unused, int16 height, st
                 // 2403 - duplicate code block coalesced with above
                 clearRect(page, xPos, yPos, xPos + nameWidth, yPos + height);
                 drawStringAt(page, pilot->name, xPos, yPos);
-                cursorX = page[4];
+                cursorX = page->x;
             }
             break;
         default:
@@ -323,7 +319,7 @@ void inputPilotName(int16 *page, int16 maxLength, int16 unused, int16 height, st
                 pilot->name[nameSize] = '\0';
                 clearRect(page, xPos, yPos, xPos + nameWidth, yPos + height);
                 drawStringAt(page, pilot->name, xPos, yPos);
-                cursorX = page[4];
+                cursorX = page->x;
             }
             break;
         }
@@ -332,7 +328,7 @@ void inputPilotName(int16 *page, int16 maxLength, int16 unused, int16 height, st
             gfx_switchColor(page, xPos, yPos - 1, xPos + nameWidth, yPos + height,
                             pilotNameInputColors[cursorOn], pilotNameInputColors[cursorOn ^ 1]);
             cursorOn ^= 1;
-            page[3] = pilotNameInputColors[cursorOn];
+            page->bgColor = pilotNameInputColors[cursorOn];
         }
         keyCode = readKeyOrJoy();
         if ((keyCode & 0xff) != 0) {
@@ -340,7 +336,7 @@ void inputPilotName(int16 *page, int16 maxLength, int16 unused, int16 height, st
         }
         Log(("inputPilotName(): after readKeyOrJoy, keyCode = 0x%x", keyCode));
         if (keyCode == KEYCODE_ENTER) {
-            screenBuf[3] = 0;
+            screenBuf->bgColor = 0;
             clearRect(page, 15, 192, 303, 197);
             return;
         }
@@ -354,11 +350,9 @@ void loadHallfame(void) {
     handle = fopen("HallFame", "rb");
     fread(&selectedPilotNo, 2, 1, handle);
     Log(("loadHallfame(): count = %d", selectedPilotNo));
-    pilotIdx = 0;
-    do {
-        fread(hallOfFame + pilotIdx, PILOT_SIZE, 1, handle);
-        pilotIdx++;
-    } while (pilotIdx < HALLFAME_SLOTS);
+    for (pilotIdx = 0; pilotIdx < HALLFAME_SLOTS; pilotIdx++) {
+        fread(&hallOfFame[pilotIdx], PILOT_SIZE, 1, handle);
+    }
     fclose(handle);
 }
 
@@ -367,10 +361,9 @@ void saveHallfame() {
     int16 slotIdx;
     fp = fopen("HallFame", "wb");
     fwrite(&selectedPilotNo, 2, 1, fp);
-    slotIdx = 0;
-    do {
+    for (slotIdx = 0; slotIdx < HALLFAME_SLOTS; slotIdx++) {
         fwrite(&hallOfFame[slotIdx], PILOT_SIZE, 1, fp);
-    } while (++slotIdx < HALLFAME_SLOTS);
+    }
     fclose(fp);
 }
 

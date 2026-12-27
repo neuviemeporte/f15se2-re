@@ -19,28 +19,28 @@
 
 /* The screen, as passed to the graphics overlay */
 struct PageDesc bufPageDesc = {
-    0,                       /* pageNum */
-    {0, 0},                  /* pad1 */
-    0x0F,                    /* color */
-    0,                       /* byte6 */
-    {0, 0, 0, 0, 0},         /* pad2 */
-    1,                       /* font */
-    {0, 0, 0, 0, 0, 0, 0, 0} /* pad3 */
+    0,                    /* page */
+    TEXTMODE_TRANSPARENT, /* textMode */
+    0x0F,                 /* color */
+    0,                    /* bgColor */
+    0, 0,                 /* x, y */
+    1,                    /* font */
+    0, 0, 0, 0            /* clipTop, clipBottom, clipLeft, clipRight */
 };
-int16 *bufPtr = (int16 *)&bufPageDesc;
+struct PageDesc *bufPtr = &bufPageDesc;
 
 #ifndef NO_ASM
 /* not used */
 struct PageDesc unusedPageDesc = {
-    0,                       /* pageNum */
-    {0, 0},                  /* pad1 */
-    9,                       /* color */
-    0,                       /* byte6 */
-    {0, 0, 0, 0, 0},         /* pad2 */
-    1,                       /* font */
-    {0, 0, 0, 0, 0, 0, 0, 0} /* pad3 */
+    0,                    /* page */
+    TEXTMODE_TRANSPARENT, /* textMode */
+    9,                    /* color */
+    0,                    /* bgColor */
+    0, 0,                 /* x, y */
+    1,                    /* font */
+    0, 0, 0, 0            /* clipTop, clipBottom, clipLeft, clipRight */
 };
-int16 *unusedPagePtr = (int16 *)&unusedPageDesc;
+struct PageDesc *unusedPagePtr = &unusedPageDesc;
 #endif
 
 int main(void) {
@@ -357,8 +357,8 @@ void waitRetraces(int16 iter) {
     }
 }
 
-void drawLine(const int16 *pageNum, int16 x1, int16 y1, int16 x2, int16 y2, int16 color) {
-    gfx_setPageN(*pageNum);
+void drawLine(const struct PageDesc *page, int16 x1, int16 y1, int16 x2, int16 y2, int16 color) {
+    gfx_setPageN(page->page);
     gfx_setColor(color);
     lineX1 = x1;
     lineY1 = y1;

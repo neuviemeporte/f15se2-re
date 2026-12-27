@@ -21,18 +21,18 @@ void drawClipLine(void) {
 }
 
 /* clearRect - clear a rectangular region */
-/* Parameters: pageNum, x1, y1, x2, y2 (absolute coordinates) */
+/* Parameters: pageDesc, x1, y1, x2, y2 (absolute coordinates) */
 /* NOTE: The original clearRect uses the dirty rect system and operates on
  * curPageSeg. We use the page index from the page descriptor to look up
  * the correct segment directly, matching gfx_switchColor's approach. */
-void clearRect(int16 *pageNum, int16 x1, int16 y1, int16 x2, int16 y2) {
+void clearRect(struct PageDesc *pageDesc, int16 x1, int16 y1, int16 x2, int16 y2) {
     uint8 color;
     uint16 pageSeg;
     uint8 FAR *page;
     int16 row, col;
 
-    color = (uint8)pageNum[3];
-    gfx_setPageN(*pageNum);
+    color = (uint8)pageDesc->bgColor;
+    gfx_setPageN(pageDesc->page);
     /* slot 0x10 (getCurPageSeg2) is the no-arg getter; slot 0x0f is a setter. */
     pageSeg = (uint16)gfx_getCurPageSeg();
     page = (uint8 FAR *)MK_FP(pageSeg, 0);

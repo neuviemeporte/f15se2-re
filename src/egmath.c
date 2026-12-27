@@ -65,7 +65,8 @@ void loadAircraftModels() {
 }
 
 void drawWorldObject(int16 shapeId, int32 worldX, int32 worldY, int16 altitude, int16 objYaw, int16 objPitch, int16 objRoll, int16 scaleShift) {
-    int16 dataOff, *drawPg;
+    int16 dataOff;
+    struct PageDesc *drawPg;
     int32 relX;
     char rightShift;
     int16 relHeight;
@@ -118,9 +119,9 @@ void drawTargetView(int16 shapeId, int16 mapX, int16 mapY, int16 altitude, int16
 
     modelOffset = shapeDataOffset(shapeId);
     if (currentBufPage == 0) {
-        *targetViewParams = 0;
+        targetViewParams->page = 0;
     } else {
-        *targetViewParams = 1;
+        targetViewParams->page = 1;
     }
 
     if (mode < 2) {
@@ -187,7 +188,7 @@ void drawTargetView(int16 shapeId, int16 mapX, int16 mapY, int16 altitude, int16
         if (horizonY > 184 || trackCamPitch > 0x1800) {
             horizonY = 184;
         }
-        targetViewParams[2] = colorLut[3];
+        targetViewParams->color = colorLut[3];
         if (horizonY != 128) {
             fillSpanRect(targetViewParams, 232, 128, 304, horizonY);
         }
@@ -200,7 +201,7 @@ void drawTargetView(int16 shapeId, int16 mapX, int16 mapY, int16 altitude, int16
         if (modelGroup == 12 || modelGroup == 9 || modelGroup == 11) {
             horizonColor = 1;
         }
-        targetViewParams[2] = colorLut[horizonColor];
+        targetViewParams->color = colorLut[horizonColor];
         if (horizonY != 184) {
             fillSpanRect(targetViewParams, 232, horizonY, 304, 184);
         }

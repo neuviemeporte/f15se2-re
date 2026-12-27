@@ -33,6 +33,7 @@ static int16 hasLock;
 static int16 targetRange;
 static int16 projX;
 static int16 targetDir;
+/* targetPanelShown of the previous frame */
 static int16 targetPanelWasShown;
 static int16 leadOffset;
 static int16 buttonPressed;
@@ -112,7 +113,7 @@ void updateTargetsAndDrawObjects(void) {
                 if (targetObjectTable[objIndex].threatType != 0) {
                     targetRange -= 0x280;
                 }
-                if (objIndex == targetData[0].targetIndex || objIndex == targetData[1].targetIndex) {
+                if (objIndex == targetData[0].targetIdx || objIndex == targetData[1].targetIdx) {
                     targetRange -= 0x0a00;
                 }
                 if (maxRange > targetRange && targetScore < targetRange) {
@@ -392,7 +393,7 @@ void drawHudAndResolveGunfire(void) {
                             pointY = 0x8000 - (int16)(placedTileResult->y >> 5);
 
                             if (rangeApprox(recentBlastSiteXPos - pointX, recentBlastSiteYPos - pointY) < 24 / (difficulty + 2) &&
-                                (targetObjectTable[featureIdx].nameIndex & 0x7f) != (uint8)groundWreckageObjectShape[0]) {
+                                (targetObjectTable[featureIdx].objectIdx & 0x7f) != (uint8)groundWreckageObjectShape[0]) {
                                 destroyGroundTarget(featureIdx);
                                 strcat(stringBuffer, " destroyed by gunfire");
                                 showTopMessage(stringBuffer);
@@ -499,12 +500,12 @@ void drawHudAndResolveGunfire(void) {
 
     if (scopeSweepTimer > 0 && arcLabelTarget >= 0) {
         projectWorldToHud(targetObjectTable[arcLabelTarget].mapX, targetObjectTable[arcLabelTarget].mapY, 0);
-        drawTargetLabel(placeNames[targetObjectTable[arcLabelTarget].placeIndex], arcLineColor, framesPerSecond - scopeSweepTimer);
+        drawTargetLabel(placeNames[targetObjectTable[arcLabelTarget].placeIdx], arcLineColor, framesPerSecond - scopeSweepTimer);
     }
 
     ownAircraftFlags &= ~0x200;
-    pageFront[1] = 4;
-    pageBack[1] = 4;
+    pageFront->textMode = TEXTMODE_OPAQUE_CGA;
+    pageBack->textMode = TEXTMODE_OPAQUE_CGA;
 
     if (rightPanelState == PANEL_TRACKCAM) {
         if (curCombatMode == WEAPONTYPE_AIR_TO_GROUND || curCombatMode == WEAPONTYPE_UNUSED) {
@@ -518,13 +519,13 @@ void drawHudAndResolveGunfire(void) {
                 buildRangeString(computeMapTargetRange(targetNo));
                 drawStringActivePage(stringBuffer, 244, 170, COLOR_WHITE);
 
-                strcpy(stringBuffer, placeNames[targetObjectTable[targetNo].nameIndex & 0x7f]);
+                strcpy(stringBuffer, placeNames[targetObjectTable[targetNo].objectIdx & 0x7f]);
                 drawStringActivePage(stringBuffer, 268 - (int16)strlen(stringBuffer) * 2, 130, COLOR_WHITE);
 
-                if ((int16)strlen(placeNames[targetObjectTable[targetNo].placeIndex]) != 0) {
+                if ((int16)strlen(placeNames[targetObjectTable[targetNo].placeIdx]) != 0) {
                     strcpy(stringBuffer,
-                           strlen(placeNames[targetObjectTable[targetNo].nameIndex & 0x7f]) != 0 ? " at " : "");
-                    strcat(stringBuffer, placeNames[targetObjectTable[targetNo].placeIndex]);
+                           strlen(placeNames[targetObjectTable[targetNo].objectIdx & 0x7f]) != 0 ? " at " : "");
+                    strcat(stringBuffer, placeNames[targetObjectTable[targetNo].placeIdx]);
                     drawStringActivePage(stringBuffer, 268 - (int16)strlen(stringBuffer) * 2, 136, COLOR_WHITE);
                 }
 
@@ -532,16 +533,14 @@ void drawHudAndResolveGunfire(void) {
                     projectWorldToHud(targetObjectTable[groundTargetLock].mapX, targetObjectTable[groundTargetLock].mapY, 0);
                     setDrawColor(COLOR_WHITE);
                     drawTargetBox(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, 8, 0);
-                } else if (targetData[0].targetIndex == groundTargetLock) {
+                } else if (targetData[0].targetIdx == groundTargetLock) {
                     drawStringActivePage("Primary Target", 236, 142, COLOR_WHITE);
-                } else if (targetData[1].targetIndex == groundTargetLock) {
+                } else if (targetData[1].targetIdx == groundTargetLock) {
                     drawStringActivePage("Secondary Target", 236, 142, COLOR_WHITE);
                 } else if (!(frameTick & 1) &&
-                           ((difficultyTier < 2 && (unitSideTable[targetObjectTable[targetNo].nameIndex & 0x7f] & 0xc0) != 0) ||
+                           ((difficultyTier < 2 && (unitSideTable[targetObjectTable[targetNo].objectIdx & 0x7f] & 0xc0) != 0) ||
                             (targetObjectTable[targetNo].flags & (TARGETF_NEUTRAL | TARGETF_FRIENDLY)) != 0 ||
-                            (mapCellSides[(targetObjectTable[targetNo].mapX >> 11) +
-                                          (targetObjectTable[targetNo].mapY >> 11) * 16] &
-                             1) != 0)) {
+                            (mapCellSides[targetObjectTable[targetNo].mapY >> 11][targetObjectTable[targetNo].mapX >> 11] & 1) != 0)) {
                     drawStringActivePage("No Target", 252, 142, COLOR_WHITE);
                 }
 
@@ -621,8 +620,8 @@ void drawHudAndResolveGunfire(void) {
         }
     }
 
-    pageFront[1] = 2;
-    pageBack[1] = 2;
+    pageFront->textMode = TEXTMODE_VIEW;
+    pageBack->textMode = TEXTMODE_VIEW;
 
     if (scopeSweepTimer > 0 && arcLabelTarget < 0) {
         trackNo = -1 - arcLabelTarget;
@@ -805,7 +804,7 @@ void projectWorldToHud(int16 mapX, int16 mapY, int16 alt) {
     vtxScratch.vproj.x.lo = (int16)((eyeX << 8) / eyeZ) + 160;
     vtxScratch.vproj.y.lo = (int16)((eyeY << 8) / eyeZ);
     vtxScratch.vproj.y.lo -= vtxScratch.vproj.y.lo >> 1 >> 1;
-    vtxScratch.vproj.y.lo += (pageFront[8] == 199) ? 100 : 56;
+    vtxScratch.vproj.y.lo += (pageFront->clipBottom == 199) ? 100 : 56;
 
     screenProjectedDist = (int16)(eyeZ >> 3);
 
@@ -813,7 +812,7 @@ void projectWorldToHud(int16 mapX, int16 mapY, int16 alt) {
         projX = vtxScratch.vproj.x.lo;
         vtxScratch.vproj.x.lo = -1;
     }
-    if (vtxScratch.vproj.y.lo < 0 || pageFront[8] < vtxScratch.vproj.y.lo) {
+    if (vtxScratch.vproj.y.lo < 0 || pageFront->clipBottom < vtxScratch.vproj.y.lo) {
         projX = vtxScratch.vproj.x.lo;
         vtxScratch.vproj.x.lo = -1;
     }
@@ -842,7 +841,7 @@ int16 findOrPlaceTarget(int16 mapX, int16 mapY) {
         }
         targetObjectTable[0].mapX = mapX;
         targetObjectTable[0].mapY = mapY;
-        targetObjectTable[0].nameIndex = placedTileResult->id + 0x100;
+        targetObjectTable[0].objectIdx = placedTileResult->id + 0x100;
         if (smokeSourceIdx == 0) {
             smokeSourceIdx = -1;
         }
@@ -884,7 +883,7 @@ int16 getTargetShape(int16 targetIdx) {
     if (targetObjectTable[targetIdx].flags & TARGETF_DESTROYED) {
         return (isTargetOverWater(targetIdx) ? waterWreckShape[0] : groundWreckageObjectShape[0]) + 0x100;
     } else {
-        return targetObjectTable[targetIdx].nameIndex;
+        return targetObjectTable[targetIdx].objectIdx;
     }
 }
 
@@ -892,6 +891,6 @@ int16 getTargetShape(int16 targetIdx) {
 int16 isTargetOverWater(int16 targetIdx) {
     int16 category;
 
-    category = unitSideTable[targetObjectTable[targetIdx].nameIndex & 0x7f] & 0x0f;
+    category = unitSideTable[targetObjectTable[targetIdx].objectIdx & 0x7f] & 0x0f;
     return (category == 12 || category == 9 || category == 11) ? 1 : 0;
 }

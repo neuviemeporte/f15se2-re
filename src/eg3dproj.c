@@ -25,26 +25,32 @@ static int16 objLocalX;
 static int16 objLocalY;
 static int16 objLocalZ;
 
-/* Projection vertex-offset table for lookupGridCell LOD expansion (eg3dproj),
-   nine entries for each direction. The high detail loop takes 15, so it reads on into the next one. */
-extern const int16 dirGridOffsets[192] = {
-    -1, 1, 0, -1, 1, 0, -1, 1, 0, 2, 1, 2,
-    0, 2, 1, 0, 1, 0, 2, 2, 2, 1, 1, 1,
-    0, 0, 0, 2, 2, 1, 2, 0, 1, 1, 0, 0,
-    1, -1, 0, 1, -1, 0, 1, -1, 0, -2, -1, -2,
-    0, -2, -1, 0, -1, 0, -2, -2, -2, -1, -1, -1,
-    0, 0, 0, -2, -2, -1, -2, 0, -1, -1, 0, 0,
-    -2, 2, -1, 1, 0, -2, 2, -1, 1, 0, -2, 2,
-    -1, 1, 0, 2, 1, 2, 0, 2, 1, -1, 2, 0,
-    1, -2, 2, -1, 1, 0, 2, 2, 2, 2, 2, 1,
-    1, 1, 1, 1, 0, 0, 0, 0, 0, 2, 2, 1,
-    2, 0, 1, 2, -1, 1, 0, 2, -2, 1, -1, 0,
-    2, -2, 1, -1, 0, 2, -2, 1, -1, 0, 2, -2,
-    1, -1, 0, -2, -1, -2, 0, -2, -1, 1, -2, 0,
-    -1, 2, -2, 1, -1, 0, -2, -2, -2, -2, -2, -1,
-    -1, -1, -1, -1, 0, 0, 0, 0, 0, -2, -2, -1,
-    -2, 0, -1, -2, 1, -1, -2, 2, -1, 1, 0, 0};
-#define DIR_GRID ((const int16(*)[9])dirGridOffsets)
+/* The cells around the viewer in the order they are drawn, far to near, for each of the 8 directions. These are the X
+   offsets, the Y offsets are those of the direction two further on. */
+extern const int16 dirGridOffsets[8][9] = {
+    {-1, 1, 0, -1, 1, 0, -1, 1, 0},
+    {2, 1, 2, 0, 2, 1, 0, 1, 0},
+    {2, 2, 2, 1, 1, 1, 0, 0, 0},
+    {2, 2, 1, 2, 0, 1, 1, 0, 0},
+    {1, -1, 0, 1, -1, 0, 1, -1, 0},
+    {-2, -1, -2, 0, -2, -1, 0, -1, 0},
+    {-2, -2, -2, -1, -1, -1, 0, 0, 0},
+    {-2, -2, -1, -2, 0, -1, -1, 0, 0}};
+/* The same for the 15 cells of the high detail loop. The original never uses it, see drawTerrainObjects(). */
+const int16 dirGridOffsetsHigh[8][15] = {
+    {-2, 2, -1, 1, 0, -2, 2, -1, 1, 0, -2, 2, -1, 1, 0},
+    {2, 1, 2, 0, 2, 1, -1, 2, 0, 1, -2, 2, -1, 1, 0},
+    {2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0},
+    {2, 2, 1, 2, 0, 1, 2, -1, 1, 0, 2, -2, 1, -1, 0},
+    {2, -2, 1, -1, 0, 2, -2, 1, -1, 0, 2, -2, 1, -1, 0},
+    {-2, -1, -2, 0, -2, -1, 1, -2, 0, -1, 2, -2, 1, -1, 0},
+    {-2, -2, -2, -2, -2, -1, -1, -1, -1, -1, 0, 0, 0, 0, 0},
+// BUGFIX: the 10th value, a 0, is missing, so those after it are one place too early and the last one is filled with 0
+#ifdef BUGFIX
+    {-2, -2, -1, -2, 0, -1, -2, 1, -1, 0, -2, 2, -1, 1, 0}};
+#else
+    {-2, -2, -1, -2, 0, -1, -2, 1, -1, -2, 2, -1, 1, 0, 0}};
+#endif
 
 struct NeighborSampling neighborSampling = {
     {-1, 1, 1, -1, 0, 1, 0, -1, 0},
@@ -92,8 +98,16 @@ void drawTerrainObjects(int16 heading, int16 pitch, int32 worldX, int32 worldY, 
                         if (ringIdx == 15) {
                             break;
                         }
-                        ofsX = DIR_GRID[facingOctant][ringIdx];
-                        ofsY = DIR_GRID[(facingOctant + 2) & 7][ringIdx];
+                        // BUGFIX: this should use dirGridOffsetsHigh[]. With 9 entries for each direction the last 6 of
+                        // the 15 come from the next direction, so only 11 or 12 different cells are drawn. The rest are
+                        // repeats, the cells furthest to the sides are missing, and the order is not far to near.
+#ifdef BUGFIX
+                        ofsX = dirGridOffsetsHigh[facingOctant][ringIdx];
+                        ofsY = dirGridOffsetsHigh[(facingOctant + 2) & 7][ringIdx];
+#else
+                        ofsX = dirGridOffsets[facingOctant][ringIdx];
+                        ofsY = dirGridOffsets[(facingOctant + 2) & 7][ringIdx];
+#endif
                         objLocalX = fracX - (ofsX << 12) - 0x800;
                         objLocalY = fracY - (ofsY << 12) - 0x800;
                         objSizeClass = 7;
@@ -111,8 +125,8 @@ void drawTerrainObjects(int16 heading, int16 pitch, int32 worldX, int32 worldY, 
                             ofsX = neighborSampling.gridX[ringIdx];
                             ofsY = neighborSampling.gridY[ringIdx];
                         } else {
-                            ofsX = DIR_GRID[facingOctant][ringIdx];
-                            ofsY = DIR_GRID[(facingOctant + 2) & 7][ringIdx];
+                            ofsX = dirGridOffsets[facingOctant][ringIdx];
+                            ofsY = dirGridOffsets[(facingOctant + 2) & 7][ringIdx];
                         }
                         objLocalX = fracX - (ofsX << 12) - 0x800;
                         objLocalY = fracY - (ofsY << 12) - 0x800;
