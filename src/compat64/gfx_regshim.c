@@ -25,7 +25,7 @@
 #include "pointers.h"
 #include "struct.h"
 #include "slot.h"
-#include "gfx_impl.h"
+#include "noasm/gfx_impl.h"
 
 #if !defined(MSDOS)
 

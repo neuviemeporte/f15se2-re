@@ -9,20 +9,20 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # Virtual-overlay gfx trampolines: start/end/egame far-call into f15.exe's
 # gfx_impl.c at runtime. f15 itself links gfx_impl.c directly instead.
 set(NOASM_GFX_SOURCES
-    ${SRC_DIR}/slottram.c
-    ${SRC_DIR}/ovlpatch.c
+    ${SRC_DIR}/noasm/slottram.c
+    ${SRC_DIR}/noasm/ovlpatch.c
     ${SRC_DIR}/compat64/egregsh.c
 )
 
 # Shared gfx-slot / timer / misc / file / pic / overlay basics — the same C
 # implementations every program's NO_ASM build routes its slots through.
 set(SHARED_SLOT_SOURCES
-    ${SRC_DIR}/shared/gfximpl.c
-    ${SRC_DIR}/shared/miscimpl.c
-    ${SRC_DIR}/shared/ovlimpl.c
-    ${SRC_DIR}/shared/picimpl.c
-    ${SRC_DIR}/shared/timer.c
-    ${SRC_DIR}/shared/file_io.c
+    ${SRC_DIR}/noasm/drawimpl.c
+    ${SRC_DIR}/noasm/miscimpl.c
+    ${SRC_DIR}/noasm/ovlimpl.c
+    ${SRC_DIR}/noasm/picimpl.c
+    ${SRC_DIR}/noasm/timer.c
+    ${SRC_DIR}/noasm/file_io.c
     ${SRC_DIR}/shared/files.c
     ${SRC_DIR}/shared/pictures.c
 )
@@ -32,7 +32,7 @@ set(SHARED_SLOT_SOURCES
 set(SHARED_TEXT_SOURCES
     ${SRC_DIR}/shared/text.c
     ${SRC_DIR}/shared/memory.c
-    ${SRC_DIR}/shared/asmdata.c
+    ${SRC_DIR}/noasm/asmdata.c
 )
 
 set(SHARED_SOURCES
@@ -74,14 +74,14 @@ set(EGAME_SOURCES
     ${SRC_DIR}/egmath.c
     ${SRC_DIR}/egkeys.c
     ${SRC_DIR}/egdata.c
-    ${SRC_DIR}/egfarbuf.c
-    ${SRC_DIR}/eg3dmath.c
-    ${SRC_DIR}/eghudr.c
-    ${SRC_DIR}/eg3drast.c
-    ${SRC_DIR}/egsys.c
-    ${SRC_DIR}/egtick.c
-    ${SRC_DIR}/eginput.c
-    ${SRC_DIR}/egstubs.c
+    ${SRC_DIR}/noasm/egfarbuf.c
+    ${SRC_DIR}/noasm/eg3dmath.c
+    ${SRC_DIR}/noasm/eghudr.c
+    ${SRC_DIR}/noasm/eg3drast.c
+    ${SRC_DIR}/noasm/egsys.c
+    ${SRC_DIR}/noasm/egtick.c
+    ${SRC_DIR}/noasm/eginput.c
+    ${SRC_DIR}/noasm/egstubs.c
     ${SHARED_SLOT_SOURCES}
     ${NOASM_GFX_SOURCES}
 )
@@ -99,14 +99,14 @@ set(END_SOURCES
 )
 
 set(F15_SOURCES
-    ${SRC_DIR}/f15.c
-    ${SRC_DIR}/dosfunc.c
-    ${SRC_DIR}/biosfunc.c
-    ${SRC_DIR}/log.c
-    ${SRC_DIR}/overlay.c
-    ${SRC_DIR}/f15util.c
-    ${SRC_DIR}/gfx_impl.c
-    ${SRC_DIR}/gfx_blit.c
+    ${SRC_DIR}/loader/f15.c
+    ${SRC_DIR}/loader/dosfunc.c
+    ${SRC_DIR}/loader/biosfunc.c
+    ${SRC_DIR}/debug/log.c
+    ${SRC_DIR}/loader/overlay.c
+    ${SRC_DIR}/loader/f15util.c
+    ${SRC_DIR}/noasm/gfx_impl.c
+    ${SRC_DIR}/noasm/gfx_blit.c
     ${SRC_DIR}/compat64/gfx_regshim.c
 )
 

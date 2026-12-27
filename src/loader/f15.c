@@ -25,7 +25,7 @@
 #include "f15util.h"
 #include "offsets.h"
 #ifdef NO_ASM
-#include "gfx_impl.h"
+#include "noasm/gfx_impl.h"
 #include "slot.h"
 #endif
 

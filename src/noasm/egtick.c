@@ -2,7 +2,7 @@
  * egtick.c - per-timer-tick game work for the egame C renderer (NO_ASM build).
  *
  * The timer interrupt in shared/timer.asm (increaseTimerCounters) does work each
- * game tick that the shared C timer ISR (shared/timer.c) does not. The NO_ASM
+ * game tick that the shared C timer ISR (noasm/timer.c) does not. The NO_ASM
  * egame registers advanceTimerTick() as that ISR's tick hook (egmain.c).
  * Two effects matter to the renderer:
  *   1. Bump timerTickByte - the tick counter waitTimerTicks() busy-waits on.

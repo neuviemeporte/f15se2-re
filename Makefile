@@ -37,12 +37,12 @@ VERIFY_FLAGS := --loose --ctx 20
 # optional verbosity parameter (--verbose/--debug etc.)
 V ?=
 
-SRCTOP := src
-SRCDIR := $(SRCTOP)
+SRCDIR := src
 BUILDDIR := build
 MAPDIR := map
 DEBUGDIR := debug_build
-HDRFILES := dosfunc.h log.h pointers.h offsets.h biosfunc.h comm.h overlay.h f15util.h slot.h const.h struct.h
+HDRFILES := log.h pointers.h offsets.h comm.h slot.h const.h struct.h \
+	$(addprefix loader/,dosfunc.h biosfunc.h overlay.h f15util.h)
 HDRS := $(addprefix $(SRCDIR)/,$(HDRFILES))
 
 asmobj = $(addprefix $(1)/,$(2:.asm=.obj))
@@ -164,7 +164,7 @@ NOASMDIR := noasm_build
 NOASM_DEFS := /DNO_ASM /DBUGFIX /DSTRICT_TYPES
 START_NOASM := $(NOASMDIR)/start.exe
 NOASM_SRC := $(START_SRC) slottram.c ovlpatch.c
-NOASM_SHARED_SRC := file_io.c timer.c miscimpl.c gfximpl.c picimpl.c ovlimpl.c asmdata.c
+NOASM_SHARED_SRC := file_io.c timer.c miscimpl.c drawimpl.c picimpl.c ovlimpl.c asmdata.c
 NOASM_SHARED_COBJ := $(call cobj,$(NOASMDIR),$(SHARED_C))
 NOASM_COBJ := $(call cobj,$(NOASMDIR),$(NOASM_SRC)) $(addprefix $(NOASMDIR)/,$(NOASM_SHARED_SRC:.c=.obj))
 NOASM_OBJ := $(NOASM_COBJ) $(NOASM_SHARED_COBJ) $(NOASMDIR)/egregsh.obj
@@ -227,7 +227,7 @@ EGAME_NOASM_SRC := egmain.c egskygnd.c egframe.c eg3dview.c eg3dproj.c eg3dgrid.
 # in egdraw.c, so it omits text.c (which would redefine drawStringCentered).
 # egstubs.c then only covers the egame-specific asm helpers that have no shared C
 # implementation.
-EGAME_NOASM_SHARED := timer.c miscimpl.c gfximpl.c picimpl.c ovlimpl.c file_io.c files.c pictures.c
+EGAME_NOASM_SHARED := timer.c miscimpl.c drawimpl.c picimpl.c ovlimpl.c file_io.c files.c pictures.c
 EGAME_NOASM_COBJ := $(call cobj,$(NOASMDIR),$(EGAME_NOASM_SRC)) $(addprefix $(NOASMDIR)/,$(EGAME_NOASM_SHARED:.c=.obj))
 EGAME_NOASM_OBJ := $(EGAME_NOASM_COBJ) $(NOASMDIR)/egregsh.obj
 # /Os (favour size) keeps the egame C + shared basics inside the 64K _TEXT.
@@ -320,8 +320,8 @@ $(EGAME_DBG_OBJ): ASMFLAGS += -DDEBUG
 # dbgio.asm. Built from the shared log.c into a distinct object so the stdio
 # build the other binaries use can coexist.
 $(DEBUGDIR)/logdos.obj: MSC_CFLAGS := /Gs /Os /Id:\f15-se2 /DDEBUG /DLOG_DOS
-$(DEBUGDIR)/logdos.obj: $(SRCDIR)/log.c $(HDRS) | $(DEBUGDIR)
-	@$(DOSBUILD) cc $(C_TOOLCHAIN) -i $< -o $@ -f "$(MSC_CFLAGS)"
+$(DEBUGDIR)/logdos.obj: $(SRCDIR)/debug/log.c $(HDRS) | $(DEBUGDIR)
+	@$(DOSBUILD) cc $(C_TOOLCHAIN) -i $< -o $@ -f "/I.. $(MSC_CFLAGS)"
 $(EGAME_DEBUG): $(DEBUGDIR) $(EGAME_DBG_OBJ)
 	@$(DOSBUILD) link $(LINK_TOOLCHAIN) -i $(EGAME_DBG_OBJ) -o $@ -f "$(LINKFLAGS)" -l "slibce.lib"
 	@if [ -n "$(F15_TESTDIR)" ]; then \
@@ -502,6 +502,18 @@ $(DEBUGDIR)/%.obj: $(SRCDIR)/shared/%.asm | $(DEBUGDIR) $(ASM)
 	$(ASM) $(ASMFLAGS) -Fo$@ $<
 #	@$(DOSBUILD) as $(ASM_TOOLCHAIN) -i $< -o $@ -f "$(ASFLAGS)"
 
+# What is not part of the original programs: the loader, the C versions of the
+# assembly and the debug log. /I.. finds the headers in $(SRCDIR).
+define extra_rules
+$(1)/%.obj: $(SRCDIR)/$(2)/%.c $(HDRS) | $(1)
+	@$$(DOSBUILD) cc $(C_TOOLCHAIN) -i $$< -o $$@ -f "/I.. $$(MSC_CFLAGS)"
+
+$(1)/%.obj: $(SRCDIR)/$(2)/%.asm | $(1) $(ASM)
+	$$(ASM) $$(ASMFLAGS) -Fo$$@ $$<
+
+endef
+$(foreach dir,$(BUILDDIR) $(DEBUGDIR) $(NOASMDIR),$(foreach sub,loader noasm debug,$(eval $(call extra_rules,$(dir),$(sub)))))
+
 verify: verify-start verify-egame verify-end verify-strict verify-exact verify-md5
 verify-debug: VERIFY_FLAGS += --debug
 verify-debug: verify-start
@@ -562,8 +574,8 @@ verify-noasm: $(MZDIFF) $(START_VRF_REF) $(EGAME_VRF_REF) $(END_VRF_REF) $(START
 TOOLS := $(TOOLDIR)/ovltool $(TOOLDIR)/wldparse
 f15-tools: $(TOOLDIR) $(TOOLS)
 
-$(TOOLDIR)/ovltool: $(SRCTOP)/ovltool.cpp
+$(TOOLDIR)/ovltool: $(TOOLDIR)/ovltool.cpp
 	g++ $(CXXFLAGS) -o $@ $^
 
-$(TOOLDIR)/wldparse: $(SRCTOP)/wldparse.cpp
+$(TOOLDIR)/wldparse: $(TOOLDIR)/wldparse.cpp
 	g++ -o $@ $^ -I$(SRCDIR)

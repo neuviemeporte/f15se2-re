@@ -1,6 +1,6 @@
 /*
- * gfximpl.c - C implementations of shared graphics helper routines
- *             from draw2d.asm (NO_ASM build only)
+ * drawimpl.c - C implementations of shared graphics helper routines
+ *              from draw2d.asm (NO_ASM build only)
  */
 
 #include "const.h"

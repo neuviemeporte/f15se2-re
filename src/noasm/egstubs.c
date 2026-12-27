@@ -27,7 +27,7 @@ int16 FAR CDECL audio_setEnginePitch(int16 knots, int16 thrust) { return 0; }
 /* --- Data globals owned by the shared slot/basics impls. start/end define
    these in stdata.c/endata.c; in egame they belong to the assembly modules,
    so the C stand-in build provides them here. Types must match
-   the extern declarations in shared/timer.c, gfximpl.c, picimpl.c. --- */
+   the extern declarations in noasm/timer.c, drawimpl.c, picimpl.c. --- */
 uint8 timerCounter = 0;
 uint8 timerCounter2 = 0;
 uint8 timerCounter3 = 0;

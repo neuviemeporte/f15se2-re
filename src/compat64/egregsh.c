@@ -17,7 +17,7 @@
 
 #include "inttype.h"
 #include "pointers.h"
-#include "gfx_impl.h"
+#include "noasm/gfx_impl.h"
 #include "slot.h"
 
 extern GfxFarFn gfxFarTableExported[84];

@@ -79,6 +79,17 @@ Bottom line, the reconstruction is pretty much complete and playable. Going forw
 - implement game assets checksum on startup
 - version watermark in release executables
 
+# Source layout
+
+| Folder | What |
+|---|---|
+| `src/` | the reconstruction: `st*` is `start.exe`, `eg*` is `egame.exe` and `en*` is `end.exe` |
+| `src/shared/` | the parts of the reconstruction that the programs have in common |
+| `src/loader/` | `f15.exe`, the replacement for `f15.com` and `su.exe` |
+| `src/noasm/` | the C versions of the assembly and of the graphics driver, for the NOASM build |
+| `src/debug/` | the log of the debug builds and its test |
+| `src/compat64/` | stand-ins for DOS headers and assembly, for the 64bit build |
+
 # Building
 
 The build system is just one simple Makefile that invokes the DOS toolchain in an emulator under the hood, and supports parallel builds. It should work on Linux and WSL.
@@ -96,7 +107,7 @@ This is an additional build variant of the game with all assembly routines porte
 
 To obtain the NOASM build, run `make [-j] noasm`. The resulting executables will be built in `noasm_build/`, and for all intents and purposes should work identically like the standard reconstruction, i.e. just drop them in the game and expect them to work. The exceptions are the joystick and sound, which are not supported.
 
-These files take the place of the assembly of `egame.exe`:
+The C versions are in `src/noasm/`. These files take the place of the assembly of `egame.exe`:
 
 | C | Assembly | What |
 |---|---|---|

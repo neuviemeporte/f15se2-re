@@ -35,7 +35,7 @@ int16 FAR restoreInt9Handler();
 extern int32 _aNlmul(int32, int32);
 
 #ifdef NO_ASM
-/* per-tick game work + its registration hook (shared/timer.c + egsys.c); the
+/* per-tick game work + its registration hook (noasm/timer.c + egsys.c); the
  * verify ASM build runs shared/timer.asm instead, so this is NO_ASM. */
 void setTimerTickHook(void(FAR *fn)(void));
 void FAR advanceTimerTick(void);
