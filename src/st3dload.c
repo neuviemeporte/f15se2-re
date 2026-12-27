@@ -1,7 +1,7 @@
 /* Grid/terrain parsing entry point */
 #include "stcode.h"
 #include "stdata.h"
-#include "stparse.h"
+#include "st3dload.h"
 #include "const.h"
 #include "shared/common.h"
 #include "log.h"

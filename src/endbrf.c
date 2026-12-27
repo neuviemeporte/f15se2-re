@@ -7,7 +7,7 @@
 #include "shared/common.h"
 #include "endata.h"
 #include "enaward.h"
-#include "enbrief.h"
+#include "endbrui.h"
 #include "endbrf.h"
 
 struct PageDesc pageStruct = {
@@ -93,8 +93,8 @@ MenuItem debriefMenuItems[2] = {
         {0x98, 0x08, 0x111, 0x39, 7}, /* labelData1 */
         (int16 *)&pageStruct2,        /* pagePtr */
         {0x1A, 7, 0xFA, 0x3C},        /* labelData2 */
-        &spriteTargetDef,                /* spriteNormal */
-        &spriteTargetBlinkDef,           /* spriteBlink */
+        &spriteTargetDef,             /* spriteNormal */
+        &spriteTargetBlinkDef,        /* spriteBlink */
         0,                            /* groupId */
         0,                            /* state */
         0x1808                        /* flags */
@@ -110,8 +110,8 @@ MenuItem debriefMenuItems[2] = {
         {0x98, 0x08, 0x111, 0x39, 7}, /* labelData1 */
         (int16 *)&pageStruct2,        /* pagePtr */
         {0x1A, 7, 0xFA, 0x3C},        /* labelData2 */
-        &spriteTargetDef,                /* spriteNormal */
-        &spriteTargetBlinkDef,           /* spriteBlink */
+        &spriteTargetDef,             /* spriteNormal */
+        &spriteTargetBlinkDef,        /* spriteBlink */
         0,                            /* groupId */
         0,                            /* state */
         0x080F                        /* flags */

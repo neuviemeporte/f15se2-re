@@ -1,7 +1,7 @@
 // seg000 optimized code (/Ot)
 #include "egcode.h"
 #include "egdata.h"
-#include "egsphere.h"
+#include "egskygnd.h"
 #include "egtypes.h"
 #include "offsets.h"
 #include "pointers.h"

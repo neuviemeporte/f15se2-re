@@ -1,4 +1,4 @@
-/* enbrief.c — debrief UI, compiled with /Gs /Zi */
+/* endbrui.c — debrief UI, compiled with /Gs /Zi */
 #include "slot.h"
 #include <dos.h>
 #include "offsets.h"
@@ -8,7 +8,7 @@
 #include "shared/common.h"
 #include "endtypes.h"
 #include "endata.h"
-#include "enbrief.h"
+#include "endbrui.h"
 #include "eninput.h"
 #include <string.h>
 

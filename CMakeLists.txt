@@ -27,7 +27,7 @@ set(SHARED_SLOT_SOURCES
     ${SRC_DIR}/shared/pictures.c
 )
 
-# String and memory helpers. egame has its own string helpers in egtacmap.c, so it
+# String and memory helpers. egame has its own string helpers in egdraw.c, so it
 # omits these to avoid redefining drawStringCentered.
 set(SHARED_TEXT_SOURCES
     ${SRC_DIR}/shared/text.c
@@ -45,7 +45,7 @@ set(START_SOURCES
     ${SRC_DIR}/stsprit.c
     ${SRC_DIR}/stpilot.c
     ${SRC_DIR}/stterr.c
-    ${SRC_DIR}/stparse.c
+    ${SRC_DIR}/st3dload.c
     ${SRC_DIR}/stgen.c
     ${SRC_DIR}/stdata.c
     ${SHARED_SOURCES}
@@ -54,7 +54,7 @@ set(START_SOURCES
 
 set(EGAME_SOURCES
     ${SRC_DIR}/egmain.c
-    ${SRC_DIR}/egsphere.c
+    ${SRC_DIR}/egskygnd.c
     ${SRC_DIR}/egframe.c
     ${SRC_DIR}/eg3dview.c
     ${SRC_DIR}/eg3dproj.c
@@ -67,7 +67,8 @@ set(EGAME_SOURCES
     ${SRC_DIR}/egthreat.c
     ${SRC_DIR}/egcombat.c
     ${SRC_DIR}/egtacmap.c
-    ${SRC_DIR}/egui.c
+    ${SRC_DIR}/egdraw.c
+    ${SRC_DIR}/egscope.c
     ${SRC_DIR}/egtarget.c
     ${SRC_DIR}/egmath.c
     ${SRC_DIR}/egkeys.c
@@ -89,7 +90,7 @@ set(END_SOURCES
     ${SRC_DIR}/enworld.c
     ${SRC_DIR}/eninput.c
     ${SRC_DIR}/enaward.c
-    ${SRC_DIR}/enbrief.c
+    ${SRC_DIR}/endbrui.c
     ${SRC_DIR}/endbrf.c
     ${SRC_DIR}/endata.c
     ${SHARED_SOURCES}

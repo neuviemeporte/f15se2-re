@@ -110,13 +110,13 @@ START_EXE := $(BUILDDIR)/start.exe
 START_MAP := $(MAPDIR)/start.map
 START_LINKMAP := $(BUILDDIR)/start.map:link
 START_ASM := sttitle.asm
-START_SRC := stmain.c stmissn.c stsprit.c stpilot.c stterr.c stparse.c stgen.c stdata.c
-START_BASEHDR = $(addprefix $(SRCDIR)/,sttypes.h stdata.h stcode.h stmain.h stmissn.h stsprit.h stpilot.h stterr.h stparse.h stgen.h)
+START_SRC := stmain.c stmissn.c stsprit.c stpilot.c stterr.c st3dload.c stgen.c stdata.c
+START_BASEHDR = $(addprefix $(SRCDIR)/,sttypes.h stdata.h stcode.h stmain.h stmissn.h stsprit.h stpilot.h stterr.h st3dload.h stgen.h)
 START_COBJ := $(call cobj,$(BUILDDIR),$(START_SRC))
 # In the order of map/start.map
 START_OBJ := $(call sharedobj,stmain stmissn stsprit text sttimer sttitle stpilot \
 	strmem stovlld slots joystick draw2d cbreak files fileio pictures picshow picdec memory dosmem \
-	stterr stparse unpack stgen stdata)
+	stterr st3dload unpack stgen stdata)
 
 # reference and target entrypoints (offset of main()) for binary comparison
 START_VRF_REF := bin/start.exe
@@ -126,7 +126,7 @@ START_VRF_TGTEP := main
 $(START_COBJ): $(START_BASEHDR)
 $(BUILDDIR)/stpilot.obj: MSC_CFLAGS := /Gs /Id:\f15-se2
 $(BUILDDIR)/stterr.obj: MSC_CFLAGS := /Gs /Zi /Id:\f15-se2
-$(BUILDDIR)/stparse.obj: MSC_CFLAGS := /Gs /Id:\f15-se2
+$(BUILDDIR)/st3dload.obj: MSC_CFLAGS := /Gs /Id:\f15-se2
 $(BUILDDIR)/stsprit.obj: MSC_CFLAGS := /Gs /Id:\f15-se2
 $(BUILDDIR)/stgen.obj: MSC_CFLAGS := /Gs /Zi /Id:\f15-se2
 
@@ -216,10 +216,10 @@ EGAME_NOASM := $(NOASMDIR)/egame.exe
 # Source set mirrors CMakeLists.txt's EGAME_SOURCES: the full eg*.c list plus
 # egstubs.c (C stand-ins for the not-yet-migrated asm helpers) and the gfx
 # trampolines (slottram.c/ovlpatch.c).
-EGAME_NOASM_SRC := egmain.c egsphere.c egframe.c eg3dview.c eg3dproj.c eg3dgrid.c eg3dload.c eg3dmap.c eg3dvp.c eg3dcam.c egflight.c egthreat.c egcombat.c egtacmap.c egui.c egtarget.c egmath.c egkeys.c egdata.c egfarbuf.c eg3dmath.c eghudr.c eg3drast.c egsys.c egtick.c eginput.c egstubs.c slottram.c ovlpatch.c
+EGAME_NOASM_SRC := egmain.c egskygnd.c egframe.c eg3dview.c eg3dproj.c eg3dgrid.c eg3dload.c eg3dmap.c eg3dvp.c eg3dcam.c egflight.c egthreat.c egcombat.c egtacmap.c egdraw.c egscope.c egtarget.c egmath.c egkeys.c egdata.c egfarbuf.c eg3dmath.c eghudr.c eg3drast.c egsys.c egtick.c eginput.c egstubs.c slottram.c ovlpatch.c
 # Shared gfx-slot / timer / misc / file / pic / overlay basics, the same C
 # implementations noasm-start and noasm-end use. egame keeps its own string helpers
-# in egtacmap.c, so it omits text.c (which would redefine drawStringCentered).
+# in egdraw.c, so it omits text.c (which would redefine drawStringCentered).
 # egstubs.c then only covers the egame-specific asm helpers that have no shared C
 # implementation.
 EGAME_NOASM_SHARED := timer.c miscimpl.c gfximpl.c picimpl.c ovlimpl.c file_io.c files.c pictures.c
@@ -254,17 +254,17 @@ EGAME_LINKMAP := $(BUILDDIR)/egame.map:link
 # egsys.c egtrig, egsys.c egloop, eghudr.c eghud and eginput.c egkbd.
 EGAME_ASM := egdgtl.asm egclip.asm eghoriz.asm egscene.asm egmodel.asm egtrig.asm egraster.asm egloop.asm eghud.asm \
 	egkbd.asm egline.asm egfarbu2.asm
-# egmain.c split after gfxInit so drawHorizonGradient (egsphere.c) links between
+# egmain.c split after gfxInit so drawHorizonGradient (egskygnd.c) links between
 # gfxInit and updateMission, matching its early position in map/egame.map.
 # The reference build gets byte_228D0/byte_2D6A4 from egfarbu2.asm (two distinct
 # symbols at fixed offsets); the NO_ASM build uses egfarbuf.c (single buffer) instead.
-EGAME_SRC := egmain.c egsphere.c egframe.c eg3dview.c eg3dproj.c eg3dgrid.c eg3dload.c eg3dmap.c eg3dvp.c eg3dcam.c egflight.c egthreat.c egcombat.c egtacmap.c egui.c egtarget.c egmath.c egkeys.c egdata.c egvga.c
-EGAME_BASEHDR = $(addprefix $(SRCDIR)/,egtypes.h egdata.h egcode.h eg3dcam.h eg3dgrid.h eg3dload.h eg3dmap.h eg3dproj.h eg3dview.h eg3dvp.h egcombat.h egflight.h egframe.h egkeys.h egmath.h egsphere.h egtacmap.h egtarget.h egthreat.h egui.h)
+EGAME_SRC := egmain.c egskygnd.c egframe.c eg3dview.c eg3dproj.c eg3dgrid.c eg3dload.c eg3dmap.c eg3dvp.c eg3dcam.c egflight.c egthreat.c egcombat.c egtacmap.c egdraw.c egscope.c egtarget.c egmath.c egkeys.c egdata.c egvga.c
+EGAME_BASEHDR = $(addprefix $(SRCDIR)/,egtypes.h egdata.h egcode.h eg3dcam.h eg3dgrid.h eg3dload.h eg3dmap.h eg3dproj.h eg3dview.h eg3dvp.h egcombat.h egflight.h egframe.h egkeys.h egmath.h egskygnd.h egtacmap.h egdraw.h egtarget.h egthreat.h egscope.h)
 EGAME_COBJ := $(call cobj,$(BUILDDIR),$(EGAME_SRC))
 # In the order of map/egame.map
-EGAME_OBJ := $(call sharedobj,egmain egdgtl egsphere egovlld egframe slots eg3dview eg3dproj eg3dgrid eg3dload egclip \
+EGAME_OBJ := $(call sharedobj,egmain egdgtl egskygnd egovlld egframe slots eg3dview eg3dproj eg3dgrid eg3dload egclip \
 	eg3dmap eghoriz egscene eg3dvp eg3dcam egmodel egtrig egraster cbreak egloop egtimer egvga eghud joystick egkbd \
-	egflight egthreat egcombat egtacmap egui egtarget egmath egkeys egline files fileio egpictur picshow egpicdec \
+	egflight egthreat egcombat egtacmap egdraw egscope egtarget egmath egkeys egline files fileio egpictur picshow egpicdec \
 	egdata egfarbu2)
 $(EGAME_EXE): | $(BUILDDIR)
 $(EGAME_EXE): $(EGAME_OBJ)
@@ -273,7 +273,7 @@ $(EGAME_EXE): $(EGAME_OBJ)
 $(EGAME_COBJ): $(EGAME_BASEHDR)
 $(BUILDDIR)/egmain.obj: MSC_CFLAGS := /Gs /Zi /Id:\f15-se2
 $(BUILDDIR)/egframe.obj: MSC_CFLAGS := /Gs /Zi /Id:\f15-se2
-$(BUILDDIR)/egsphere.obj: MSC_CFLAGS := /Gs /Id:\f15-se2
+$(BUILDDIR)/egskygnd.obj: MSC_CFLAGS := /Gs /Id:\f15-se2
 $(BUILDDIR)/eg3dproj.obj: MSC_CFLAGS := /Gs /Zi /Id:\f15-se2
 $(BUILDDIR)/eg3dgrid.obj: MSC_CFLAGS := /Gs /Zi /Id:\f15-se2
 $(BUILDDIR)/eg3dload.obj: MSC_CFLAGS := /Gs /Zi /Id:\f15-se2
@@ -282,12 +282,13 @@ $(BUILDDIR)/egvga.obj: MSC_CFLAGS := /Id:\f15-se2
 $(BUILDDIR)/egflight.obj: MSC_CFLAGS := /Gs /Zi /Id:\f15-se2
 $(BUILDDIR)/egthreat.obj: MSC_CFLAGS := /Gs /Id:\f15-se2
 $(BUILDDIR)/egtacmap.obj: MSC_CFLAGS := /Gs /Zi /Id:\f15-se2
+$(BUILDDIR)/egdraw.obj: MSC_CFLAGS := /Gs /Zi /Id:\f15-se2
 $(BUILDDIR)/egkeys.obj: MSC_CFLAGS := /Gs /Zi /Id:\f15-se2
 $(BUILDDIR)/eg3dview.obj: MSC_CFLAGS := /Gs /Id:\f15-se2
 $(BUILDDIR)/eg3dmap.obj: MSC_CFLAGS := /Gs /Id:\f15-se2
 $(BUILDDIR)/eg3dcam.obj: MSC_CFLAGS := /Gs /Id:\f15-se2
 $(BUILDDIR)/egcombat.obj: MSC_CFLAGS := /Gs /Id:\f15-se2
-$(BUILDDIR)/egui.obj: MSC_CFLAGS := /Gs /Id:\f15-se2
+$(BUILDDIR)/egscope.obj: MSC_CFLAGS := /Gs /Id:\f15-se2
 $(BUILDDIR)/egtarget.obj: MSC_CFLAGS := /Gs /Zi /Id:\f15-se2
 $(BUILDDIR)/egmath.obj: MSC_CFLAGS := /Gs /Id:\f15-se2
 
@@ -332,12 +333,12 @@ $(EGAME_DEBUG): $(DEBUGDIR) $(EGAME_DBG_OBJ)
 END_EXE := $(BUILDDIR)/end.exe
 END_MAP := $(MAPDIR)/end.map
 END_LINKMAP := $(BUILDDIR)/end.map:link
-END_SRC := enmain.c enworld.c eninput.c enaward.c enbrief.c endbrf.c endata.c
-END_BASEHDR = $(addprefix $(SRCDIR)/,endtypes.h endata.h enaward.h enbrief.h endbrf.h eninput.h enworld.h)
+END_SRC := enmain.c enworld.c eninput.c enaward.c endbrui.c endbrf.c endata.c
+END_BASEHDR = $(addprefix $(SRCDIR)/,endtypes.h endata.h enaward.h endbrui.h endbrf.h eninput.h enworld.h)
 END_COBJ := $(call cobj,$(BUILDDIR),$(END_SRC))
 # In the order of map/end.map
 END_OBJ := $(call sharedobj,enmain enworld eninput endata text strmem enovlld slots draw2d joystick cbreak \
-	files fileio pictures picshow picdec memory dosmem unpack entimer enaward enbrief endbrf)
+	files fileio pictures picshow picdec memory dosmem unpack entimer enaward endbrui endbrf)
 $(END_COBJ): $(END_BASEHDR)
 $(END_EXE): | $(BUILDDIR)
 $(END_EXE): $(END_OBJ)
@@ -345,7 +346,7 @@ $(END_EXE): $(END_OBJ)
 
 $(END_COBJ): $(END_BASEHDR)
 $(BUILDDIR)/enmain.obj: MSC_CFLAGS := /Gs /Oas /Id:\f15-se2
-$(BUILDDIR)/enbrief.obj: MSC_CFLAGS := /Gs /Zi /Id:\f15-se2
+$(BUILDDIR)/endbrui.obj: MSC_CFLAGS := /Gs /Zi /Id:\f15-se2
 $(BUILDDIR)/endbrf.obj: MSC_CFLAGS := /Gs /Id:\f15-se2
 $(BUILDDIR)/eninput.obj: MSC_CFLAGS := /Gs /Oas /Id:\f15-se2
 $(BUILDDIR)/enaward.obj: MSC_CFLAGS := /Gs /Id:\f15-se2

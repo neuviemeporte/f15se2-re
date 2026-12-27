@@ -9,7 +9,7 @@
 #include "endtypes.h"
 #include "endata.h"
 #include "enaward.h"
-#include "enbrief.h"
+#include "endbrui.h"
 #include "endbrf.h"
 #include "eninput.h"
 #include "enworld.h"

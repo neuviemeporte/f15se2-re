@@ -8,10 +8,11 @@
 #include "egframe.h"
 #include "egkeys.h"
 #include "egmath.h"
+#include "egdraw.h"
 #include "egtacmap.h"
 #include "egthreat.h"
 #include "egtypes.h"
-#include "egui.h"
+#include "egscope.h"
 #include "offsets.h"
 #include "pointers.h"
 #include "log.h"
@@ -197,7 +198,7 @@ struct PlayerWeapon playerWeapons[20] = {
 };
 /* targetCompatTable: weapon/target compatibility matrix, 20 weapons x 13 target
    categories, read as targetCompatTable[weaponIdx*13 + (unitSideTable[..] & 0xf)] by
-   weaponEffectOnTarget (egtacmap.c). Rows w0/w1 (Sidewinder/AMRAAM) and
+   weaponEffectOnTarget (egdraw.c). Rows w0/w1 (Sidewinder/AMRAAM) and
    w16/w17/w19 are all zero; type-1 weapons do not use it. */
 extern const int8 targetCompatTable[260] = {
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,

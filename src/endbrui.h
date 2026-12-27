@@ -2,7 +2,7 @@
 #define F15_SE2_ENDBRUI
 #include "inttype.h"
 #include "endtypes.h"
-/* debrief briefing/scoring/menu (enbrief.c) */
+/* debrief briefing/scoring/menu (endbrui.c) */
 
 void replayToNextEvent(int16 *gfxPage);
 int32 calcMissionScore(uint16 lastRecord);

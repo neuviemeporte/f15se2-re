@@ -7,7 +7,7 @@
 #include "egdata.h"
 #include "egframe.h"
 #include "egmath.h"
-#include "egtacmap.h"
+#include "egdraw.h"
 #include "egthreat.h"
 #include "egtypes.h"
 #include "offsets.h"

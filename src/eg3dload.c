@@ -1,7 +1,7 @@
 // seg000 debug code (/Zi)
 #include "eg3dload.h"
 #include "egdata.h"
-#include "egtacmap.h"
+#include "egdraw.h"
 #include "egtypes.h"
 #include "offsets.h"
 #include "pointers.h"

@@ -5,6 +5,7 @@
 #include "egframe.h"
 #include "egkeys.h"
 #include "egmath.h"
+#include "egdraw.h"
 #include "egtacmap.h"
 #include "egtarget.h"
 #include "egthreat.h"

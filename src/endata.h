@@ -97,7 +97,7 @@ extern char animExitRequested;
  * flightTimeTable is the +0 (timestamp) view, flightRecords the +2
  * (FlightRecord) view — note record i's timestamp word is the two bytes just
  * before record i, i.e. flightTimeTable[i*3] == (int*)&flightRecords[i] - 1
- * (see enbrief.c). The views are constant-address expressions into one fixed
+ * (see endbrui.c). The views are constant-address expressions into one fixed
  * buffer, so they compile to the same direct accesses as before. */
 extern uint8 replayDataBuf[0x600];
 #define flightTimeTable ((int16 *)replayDataBuf)

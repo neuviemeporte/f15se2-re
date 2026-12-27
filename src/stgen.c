@@ -4,7 +4,7 @@
 #include "stcode.h"
 #include "stdata.h"
 #include "stgen.h"
-#include "stparse.h"
+#include "st3dload.h"
 #include "stterr.h"
 #include "pointers.h"
 #include "comm.h"
