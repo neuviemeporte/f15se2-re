@@ -114,34 +114,4 @@ typedef struct {
 #pragma pack()
 STATIC_ASSERT(sizeof(TargetBlock) == 36);
 
-/* WeaponDataBlock: a 4006-byte data block loaded from disk and read by byte
- * offset through the macro views in endata.h (planeArray, samWeaponTable,
- * nightMission, ...). Split into 200-byte chunks only to stay under MSC 5.1's
- * aggregate-initializer limit; treat it as an opaque block. */
-#pragma pack(1)
-struct WeaponDataBlock {
-    uint8 c0[200];
-    uint8 c200[200];
-    uint8 c400[200];
-    uint8 c600[200];
-    uint8 c800[200];
-    uint8 c1000[200];
-    uint8 c1200[200];
-    uint8 c1400[200];
-    uint8 c1600[200];
-    uint8 c1800[200];
-    uint8 c2000[200];
-    uint8 c2200[200];
-    uint8 c2400[200];
-    uint8 c2600[200];
-    uint8 c2800[200];
-    uint8 c3000[200];
-    uint8 c3200[200];
-    uint8 c3400[200];
-    uint8 c3600[200];
-    uint8 c3800[200];
-    uint8 c4000[6];
-};
-#pragma pack()
-
 #endif /* F15_SE2_ENDTYPES */

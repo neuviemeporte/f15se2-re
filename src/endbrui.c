@@ -517,9 +517,9 @@ void drawDebriefPanel(const MenuItem *items, uint16 index, int16 *gfxPage) {
             }
             break;
         case EVENT_AIRCRAFT_SHOT_DOWN:
-            strcpy(reportString, planeArray[unitId].name);
+            strcpy(reportString, aircraftTypes[unitId].name);
             strcat(reportString, " ");
-            strcat(reportString, planeArray[unitId].altName);
+            strcat(reportString, aircraftTypes[unitId].altName);
             strcat(reportString, " shot down");
             break;
         case EVENT_OBJECT_DESTROYED:
@@ -539,7 +539,7 @@ void drawDebriefPanel(const MenuItem *items, uint16 index, int16 *gfxPage) {
             break;
         case EVENT_HIT_BY_MISSILE:
             strcpy(reportString, "Hit by ");
-            strcat(reportString, samWeaponTable[unitId].name);
+            strcat(reportString, weaponSpecs[unitId].name);
             strcat(reportString, " missile");
             break;
         case EVENT_MISSION_START_END:
@@ -740,17 +740,17 @@ char *formatFlightTime(uint16 timeValue, char *buffer) {
     int16 timeBits, hours, minutes, seconds;
 
     timeBits = targetData.target1MiscBits[0] + targetData.target2MiscBits[0];
-    nightMission = (timeBits & 3) == 0;
+    nightMode = (timeBits & 3) == 0;
     if (targetData.target1Type[0] == 1 || targetData.target2Type[0] == 1) {
-        nightMission = 0;
+        nightMode = 0;
     }
     if (targetData.target1Type[0] == 4 || targetData.target2Type[0] == 4) {
-        nightMission = 1;
+        nightMode = 1;
     }
     timeValue += (timeBits & 0xF) << 8;
     strcpy(buffer, "00:00:00");
     hours = timeValue / 1800;
-    buffer[0] += nightMission + 1;
+    buffer[0] += nightMode + 1;
     buffer[1] += hours % 10;
     minutes = (timeValue / 30) % 60;
     buffer[3] += minutes / 10;
@@ -868,7 +868,7 @@ int32 calcMissionScore(uint16 lastRecord) {
             } else if (flightRecords[recordIdx].status & STATUS_SECONDARY_HIT) {
                 secondaryGoalBombed = 1;
                 enemyPlanesDowned++;
-            } else if (planeArray[unitId & UNIT_ID_MASK].radarType == -1) {
+            } else if (aircraftTypes[unitId & UNIT_ID_MASK].radarType == -1) {
                 ownPlanesDowned++;
             } else {
                 enemyPlanesDowned++;

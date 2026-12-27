@@ -349,7 +349,7 @@ extern struct Proj3d projectedViewpoint;
 extern size_t photoEntries;
 extern int16 viewPosX;
 extern int16 viewPosY;
-extern const int8 targetCompatTable[];
+extern const int8 targetCompatTable[20][13];
 extern int16 viewPosZ;
 extern int16 *mapViewParams;
 extern uint16 frameTimingAccum;

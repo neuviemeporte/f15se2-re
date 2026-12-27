@@ -83,7 +83,10 @@ extern uint8 mapPlaneList[];
 extern uint8 worldUnitFlags[];
 extern int16 routeDistOffset;
 extern int16 escortAircraftSlot;
-extern struct WeaponDataBlock weaponDataBlock;
+extern struct Waypoint waypoints[4];
+extern struct AircraftType aircraftTypes[];
+extern struct WeaponSpec weaponSpecs[];
+extern int16 nightMode;
 extern uint16 mapObjTotal;
 extern int16 mapPlanesNumber;
 extern int16 totalEvents;
@@ -130,15 +133,6 @@ extern int16 vgaBufOffset;
 extern int16 spriteSheetBufPtr;
 extern int16 endSide;
 extern int16 curDebriefItem;
-
-/* Named views into weaponDataBlock[] (offsets documented in endata.c):
- *   planeArray     +0x156  AircraftType[] — enemy aircraft specs
- *   samWeaponTable +0x3B6  Sam[]          — SAM/missile entries
- *   nightMission   +0x6DA  int16          — night-mission flag
- */
-#define planeArray ((struct AircraftType *)((uint8 *)&weaponDataBlock + 0x156))
-#define samWeaponTable ((struct WeaponSpec *)((uint8 *)&weaponDataBlock + 0x3B6))
-#define nightMission (*(int16 *)((uint8 *)&weaponDataBlock + 0x6DA))
 
 /* Award screen page descriptor views (awardPageDesc defined in endata.c) */
 #define awardFont (awardPageDesc.font)

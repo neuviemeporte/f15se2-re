@@ -78,6 +78,8 @@ SHARED_DBG_OBJ := $(call cobj,$(DEBUGDIR),$(SHARED_C)) $(call asmobj,$(DEBUGDIR)
 $(BUILDDIR)/start.exe $(BUILDDIR)/end.exe $(BUILDDIR)/egame.exe $(DEBUGDIR)/start.exe $(DEBUGDIR)/end.exe $(DEBUGDIR)/egame.exe: LINKFLAGS := /M /I /NOE
 sharedobj = $(addprefix $(BUILDDIR)/,$(addsuffix .obj,$(1)))
 $(SHARED_COBJ) $(call cobj,$(DEBUGDIR),$(SHARED_C)): $(SRCDIR)/shared/common.h
+TABLES_OBJ := stgen.obj egframe.obj endata.obj
+$(foreach dir,$(BUILDDIR) $(DEBUGDIR) noasm_build,$(addprefix $(dir)/,$(TABLES_OBJ))): $(SRCDIR)/shared/tables.h
 $(call sharedobj,text): MSC_CFLAGS := /Gs /Zi /I.. /Id:\f15-se2
 $(call sharedobj,files pictures memory): MSC_CFLAGS := /Gs /I.. /Id:\f15-se2
 $(call cobj,$(DEBUGDIR),text.c): MSC_CFLAGS := /Gs /Zi /I.. /Id:\f15-se2 /DDEBUG

@@ -215,5 +215,5 @@ void showBottomMessage(char *message) {
 
 // ==== seg000:0xa224 ====
 int16 weaponEffectOnTarget(int16 weaponIdx, int16 targetIdx) {
-    return targetCompatTable[weaponIdx * 13 + (unitSideTable[targetObjectTable[targetIdx].nameIndex & 0x7f] & 0xf)];
+    return targetCompatTable[weaponIdx][unitSideTable[targetObjectTable[targetIdx].nameIndex & 0x7f] & 0xf];
 }

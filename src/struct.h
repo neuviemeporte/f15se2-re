@@ -357,7 +357,12 @@ struct TerrainTile {
 #pragma pack()
 STATIC_ASSERT(sizeof(struct TerrainTile) == 7);
 
-// used in egame.exe, 4 bytes
+/* Entries of waypoints[] */
+#define WAYPT_START 0     /* halfway from the base to the primary target */
+#define WAYPT_PRIMARY 1   /* the primary target */
+#define WAYPT_SECONDARY 2 /* the secondary target */
+#define WAYPT_BASE 3      /* where to land */
+
 struct Waypoint {
     uint16 mapX; // +0x00  map X coord (worldX = mapX << 5)
     uint16 mapY; // +0x02  map Y coord

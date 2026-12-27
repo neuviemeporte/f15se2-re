@@ -53,7 +53,7 @@ void transferWorldState(void) {
     transferWorldData(mapCellSides, 0x100);
     transferWorldData(&routeDistOffset, 2);
     transferWorldData(&escortAircraftSlot, 2);
-    transferWorldData(&weaponDataBlock, 16);
+    transferWorldData(waypoints, 16);
     transferWorldData(&targetData, 36);
     transferWorldData(replayDataBuf, 0x600);
 }

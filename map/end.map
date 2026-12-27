@@ -351,9 +351,9 @@ var_20: Data1 VAR 002c
 var_21: Data1 VAR 002e
 var_22: Data1 VAR 0030
 dat_0042: Data1 VAR 0042
-planeArray: Data1 VAR 0198
-samWeaponTable: Data1 VAR 03f8
-nightMission: Data1 VAR 071c
+aircraftTypes: Data1 VAR 0198
+weaponSpecs: Data1 VAR 03f8
+nightMode: Data1 VAR 071c
 dat_0f89: Data1 VAR 0f89
 ovlInsaneFlag: Data1 VAR 0fe8
 str_overlayRelError: Data1 VAR 0fe9
