@@ -20,3 +20,5 @@ src/log.txt
 /*.grc
 build64/
 noasm_build/
+tools/ovltool
+tools/wldparse

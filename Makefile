@@ -48,7 +48,7 @@ HDRS := $(addprefix $(SRCDIR)/,$(HDRFILES))
 asmobj = $(addprefix $(1)/,$(2:.asm=.obj))
 cobj = $(addprefix $(1)/,$(2:.c=.obj))
 
-.PHONY: f15-se2 clean f15-se2-test verify verify-start verify-egame verify-end verify-strict verify-exact verify-exact-start verify-exact-egame verify-exact-end verify-md5 test start-gen-asm start hello debug debug-start debug-end debug-egame tools noasm noasm-f15 noasm-start noasm-egame noasm-end release
+.PHONY: f15-se2 clean f15-se2-test verify verify-start verify-egame verify-end verify-strict verify-exact verify-exact-start verify-exact-egame verify-exact-end verify-md5 test start debug debug-start debug-end debug-egame f15-tools noasm noasm-f15 noasm-start noasm-egame noasm-end release
 all: f15-se2
 
 #
@@ -404,18 +404,6 @@ $(TEST_EXE): $(DEBUGDIR) $(TEST_OBJS) $(HDRS)
 	@$(DOSBUILD) link $(LINK_TOOLCHAIN) -i $(TEST_OBJS) -o $@ -f "$(LINKFLAGS)" -l "$(TEST_LIBS)"
 
 #
-# example for various temporary experiments
-#
-HELLO_EXE := $(BUILDDIR)/hello.exe
-HELLO_OBJ := $(BUILDDIR)/hello.obj
-HELLO_LIB := slibce.lib
-
-$(HELLO_OBJ): MSC_CFLAGS := /Gs /Zi
-$(HELLO_EXE): LINKFLAGS := /M /I
-$(HELLO_EXE): $(HELLO_OBJ)
-	@$(DOSBUILD) link $(LINK_TOOLCHAIN) -i $^ -o $@ -f "$(LINKFLAGS)" -l "$(HELLO_LIB)"
-
-#
 # release zipfile for upload
 #
 VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo "unknown")
@@ -567,14 +555,11 @@ verify-noasm: $(MZDIFF) $(START_VRF_REF) $(EGAME_VRF_REF) $(END_VRF_REF) $(START
 	$(MZDIFF) $(EGAME_VRF_REF):$(EGAME_VRF_REFEP) $(EGAME_NOASM):$(EGAME_VRF_TGTEP) $(VERIFY_FLAGS) $(V) --map $(EGAME_MAP) --tmap $(EGAME_NOASM:.exe=.map):link
 	$(MZDIFF) $(END_VRF_REF):$(END_VRF_REFEP) $(END_NOASM):$(END_VRF_TGTEP) $(VERIFY_FLAGS) $(V) --map $(END_MAP) --tmap $(END_NOASM:.exe=.map):link
 
-TOOLS := $(TOOLDIR)/ovltool $(TOOLDIR)/vgapal $(TOOLDIR)/wldparse
+TOOLS := $(TOOLDIR)/ovltool $(TOOLDIR)/wldparse
 f15-tools: $(TOOLDIR) $(TOOLS)
 
 $(TOOLDIR)/ovltool: $(SRCTOP)/ovltool.cpp
 	g++ $(CXXFLAGS) -o $@ $^
-
-$(TOOLDIR)/vgapal: $(SRCTOP)/vgapal.c
-	gcc -o $@ $^
 
 $(TOOLDIR)/wldparse: $(SRCTOP)/wldparse.cpp
 	g++ -o $@ $^ -I$(SRCDIR)

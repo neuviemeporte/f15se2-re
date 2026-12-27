@@ -8,7 +8,7 @@ This is a complete reconstruction of the source code for the MS-DOS version of t
 
 The original game was written in a mixture of C and assembly. The C source code was compiled with the Microsoft C compiler v5.1.
 
-The reconstruction aims to be bug-for-bug faithful, and the C routines yield code that's identical to the original at the CPU instruction level (when compiled with the same compiler with appropriate flags), while allowing for layout differences in the executables.
+The reconstruction aims to be bug-for-bug faithful, and `start.exe`, `egame.exe` and `end.exe` build to files that are byte-identical to the unpacked originals, both code and data (when compiled with the same compiler with appropriate flags).
 
 Given the fact that this game shares a lot of DNA with the game that preceeded it (F-19) and the one that came after (F-117), there is probably a lot of overlap, and this effort might lead to supporting those games in the future.
 
@@ -64,7 +64,7 @@ The remaining executables (including sound) are ignored in this project, see the
 # Status
 
 * `f15.com`, `su.exe`: fully reconstructed into a minimal, functionally equivalent loader executable (`f15.exe`) that works as a drop-in replacement with the original game.
-* `start.exe`, `egame.exe`, `end.exe`: all C code has been reconstructed, the executables work with the original game
+* `start.exe`, `egame.exe`, `end.exe`: fully reconstructed, the executables are byte-identical to the unpacked originals
 * `mgraphic.exe`, `misc.exe`: functional reimplementation in C completed
 
 Bottom line, the reconstruction is pretty much complete and playable. Going forward, work on this project is going to be limited to bugfixes (a bug being defined by any divergence from the original game), code cleanup, refactoring and documentation. Otherwise, the reconstrucion is going to be kept preserved as is, and all improvements and extensions will be carried out under the new porting project.
@@ -76,7 +76,6 @@ Bottom line, the reconstruction is pretty much complete and playable. Going forw
 - clean build if possible, get rid of warnings
 - make assembly code buildable with masm under dos, get rid of uasm and jwasm
 - support verification for noasm build (for non-asm routines)
-- look over data, make sure libc is extracted from egame/end, try to get the same data order, maybe binarily identical build is possible?
 - implement game assets checksum on startup
 - version watermark in release executables
 
@@ -95,7 +94,24 @@ Clone the project and run the `build.sh` script. It will download and build addi
 
 This is an additional build variant of the game with all assembly routines ported into C. Obviously, obtaining identical instructions as in the original is not possible here, so we lose the certainty that our reconstruction is 100% faithful with this build. As such, it's not part of the canonical reconstruction, but nevertheless an important stepping stone towards a major point, and useful in experimenting with and/or researching the game.
 
-To obtain the NOASM build, run `make [-j] noasm`. The resulting executables will be built in `noasm_build/`, and for all intents and purposes should work identically like the standard reconstruction, i.e. just drop them in the game and expect them to work.
+To obtain the NOASM build, run `make [-j] noasm`. The resulting executables will be built in `noasm_build/`, and for all intents and purposes should work identically like the standard reconstruction, i.e. just drop them in the game and expect them to work. The exceptions are the joystick and sound, which are not supported.
+
+These files take the place of the assembly of `egame.exe`:
+
+| C | Assembly | What |
+|---|---|---|
+| `eg3drast.c` | `egscene.asm`, `egmodel.asm`, `egclip.asm`, `egraster.asm`, `eghoriz.asm` | 3D renderer |
+| `eg3dmath.c` | `egtrig.asm` | fixed-point math |
+| `eghudr.c` | `eghud.asm` | head-up display |
+| `egsys.c` | `egloop.asm` | main loop and palette |
+| `eginput.c` | `egkbd.asm` | keyboard |
+| `egtick.c` | part of `shared/timer.asm` | work for every timer tick |
+
+Things to know when working on it or porting it:
+
+* The renderer and the HUD draw only through the `gfx_*` functions of the graphics driver and never write to the screen themselves, so a port can replace just those. `gfx_impl.c` is the C version of the driver.
+* Some functions of the driver take their arguments in registers. C code calls those through `egregsh.asm`.
+* The main code segment of `egame.exe` is nearly full, so larger files get a segment of their own. The `Makefile` explains the compiler flags that takes.
 
 ## 64bit build
 

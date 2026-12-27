@@ -10,9 +10,8 @@
 #include "inttype.h"
 #include "pointers.h"
 #include "gfx_impl.h"
-#include "ovl.h"
 
-/* External declaration of the far-call table in slot_trampoline.c */
+/* External declaration of the far-call table in slottram.c */
 extern GfxFarFn gfxFarTableExported[84];
 
 /* Byte offsets for reading overlay header (same as ASM build) */
