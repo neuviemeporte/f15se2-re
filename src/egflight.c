@@ -943,7 +943,7 @@ void renderFrame() {
         camWorldZ = g_crashCameraPosZ;
         break;
     }
-    if (abs(lookPitchAngle) > 0x4000 || lookPitchAngle == 0x8000) {
+    if (abs(lookPitchAngle) > 0x4000 || lookPitchAngle == (int16)0x8000) {
         lookPitchAngle = 0x8000 - lookPitchAngle;
         g_eyeHeadingAngle += 0x8000;
         currentViewBank = 0x8000 - currentViewBank;

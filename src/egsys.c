@@ -171,6 +171,6 @@ void setupDac(void) {
     r.x.ax = 0x1012;
     r.x.bx = 0x60;
     r.x.cx = 0xA0;
-    r.x.dx = PTR_OFF(g_nightMode != 0 ? otherDacValues : dacValues);
+    r.x.dx = PTR_OFF(g_nightMode != 0 ? otherDacValues : (const uint8 *)dacValues);
     int86x(0x10, &r, &r, &s);
 }

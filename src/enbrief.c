@@ -25,7 +25,7 @@ int16 mapToScreenY(uint8 mapCoord);
 int16 mapToScreenX(uint8 mapCoord);
 void drawClippedLineEx(int16 x1, int16 y1, int16 x2, int16 y2, int16 cx1, int16 cy1, int16 cx2, int16 cy2, int16 flag);
 void drawClippedLine(int16 x1, int16 y1, int16 x2, int16 y2);
-int16 drawEventSprite(int16 recordIdx);
+void drawEventSprite(int16 recordIdx);
 void drawMapPixel(int16 x, int16 y, int16 color);
 int16 isPointInRect(const struct MenuItem *p);
 void blinkWidget(MenuItem *item, int16 *gfxPage);
@@ -600,7 +600,7 @@ void drawMenuItem(const MenuItem *items, uint16 index, int16 *gfxPage) {
     } // 35db
 }
 
-int16 drawEventSprite(int16 recordIdx) {
+void drawEventSprite(int16 recordIdx) {
     switch (flightRecords[recordIdx].status & STATUS_TYPE_MASK) {
     case EVENT_AIR_KILL:
     case EVENT_AIR_KILL2:
@@ -611,27 +611,33 @@ int16 drawEventSprite(int16 recordIdx) {
         } else {
             spriteAir->srcX = 301;
         }
-        return gfx_blitSprite(spriteAir);
+        gfx_blitSprite(spriteAir);
+        break;
     case EVENT_SAM_KILL:
         spriteSam->dstX = mapToScreenX(flightRecords[recordIdx].mapX) + mapViewX1 - 2;
         spriteSam->dstY = mapToScreenY(flightRecords[recordIdx].mapY) + mapViewY1 - 2;
-        return gfx_blitSprite(spriteSam);
+        gfx_blitSprite(spriteSam);
+        break;
     case EVENT_GROUND_KILL:
         spriteGround->dstX = mapToScreenX(flightRecords[recordIdx].mapX) + mapViewX1 - 2;
         spriteGround->dstY = mapToScreenY(flightRecords[recordIdx].mapY) + mapViewY1 - 2;
-        return gfx_blitSprite(spriteGround);
+        gfx_blitSprite(spriteGround);
+        break;
     case EVENT_BOMB_HIT:
         spriteWaypoint->dstX = mapToScreenX(flightRecords[recordIdx].mapX) + mapViewX1;
         spriteWaypoint->dstY = mapToScreenY(flightRecords[recordIdx].mapY) + mapViewY1;
-        return gfx_blitSprite(spriteWaypoint);
+        gfx_blitSprite(spriteWaypoint);
+        break;
     case EVENT_EJECTED:
         spriteSam->dstX = mapToScreenX(flightRecords[recordIdx].mapX) + mapViewX1 - 2;
         spriteSam->dstY = mapToScreenY(flightRecords[recordIdx].mapY) + mapViewY1 - 2;
-        return gfx_blitSprite(spriteSam);
+        gfx_blitSprite(spriteSam);
+        break;
     case EVENT_WAYPOINT:
         spriteWaypoint->dstX = mapToScreenX(flightRecords[recordIdx].mapX) + mapViewX1;
         spriteWaypoint->dstY = mapToScreenY(flightRecords[recordIdx].mapY) + mapViewY1;
-        return gfx_blitSprite(spriteWaypoint);
+        gfx_blitSprite(spriteWaypoint);
+        break;
     }
 }
 

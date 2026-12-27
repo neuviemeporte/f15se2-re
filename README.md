@@ -12,7 +12,7 @@ The reconstruction aims to be bug-for-bug faithful, and the C routines yield cod
 
 Given the fact that this game shares a lot of DNA with the game that preceeded it (F-19) and the one that came after (F-117), there is probably a lot of overlap, and this effort might lead to supporting those games in the future.
 
-This is just the reconstruction project; porting to a modern OS, potential improvements and bugfixes are targeted by a separate [porting project](https://github.com/neuviemeporte/f15se2-ex).
+This is just the reconstruction project; porting to a modern OS, potential improvements and bugfixes are targeted by a separate [porting project](https://github.com/neuviemeporte/f15se2-ex). It also has [tools](https://github.com/neuviemeporte/f15se2-ex/tree/main/tools/f15assets) for editing the game's images, 3D models and maps; edited images and aircraft models have been tried with the DOS game.
 
 This repository contains no game assets, executables or other copyrighted material, it's a clean rewrite of the game's source code based on analysis of the game binaries obtained from the original floppy disks, for preservation and historical research purposes, and as such should fall under the interoperability exemption of the DMCA.
 

@@ -60,6 +60,6 @@ int16 blitFileFar(const char *filename, const uint16 segment, const uint16 offse
 const char *sizeString(const size_t paragraphs) {
     static char buffer[128];
     const uint32 bytes = ((uint32)paragraphs) * 16;
-    sprintf(buffer, "%lu (0x%x/%up)", bytes, paragraphs, paragraphs);
+    sprintf(buffer, "%lu (0x%x/%up)", (unsigned long)bytes, (unsigned int)paragraphs, (unsigned int)paragraphs);
     return buffer;
 }

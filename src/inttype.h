@@ -50,7 +50,10 @@ typedef int32_t int32;
 typedef int16_t int16;
 typedef int8_t int8;
 
-#ifndef __cplusplus
+#ifdef __cplusplus
+/* C++17 no longer has it */
+#define register
+#else
 typedef int bool;
 #define true 1
 #define false 0

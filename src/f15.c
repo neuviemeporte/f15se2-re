@@ -225,7 +225,8 @@ uint16 load_segment(const uint16 envParagraphs) {
 
 int main(int argc, char *argv[]) {
     /* process cmdline args */
-    int16 argIdx, charIdx;
+    int16 argIdx;
+    size_t charIdx;
     bool debugMenu = false, debugFlight = false, debugDebrief = false;
 
     log_set_app("f15");

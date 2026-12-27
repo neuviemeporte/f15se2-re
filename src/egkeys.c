@@ -126,10 +126,8 @@ void keyDispatch(uint16 scanCode) {
         }
         break;
     case SCAN_ALT_V:
-        /* The original source pre-increments in place (compiles to `inc [mem]`);
-         * keep this form for byte-exact match even though it is formally
-         * unsequenced. Both writes store the same final value, (old+1)&3. */
-        g_axisInputAccum[2] = ++g_axisInputAccum[2] & 3;
+        /* a plain (x + 1) & 3 doesn't match */
+        g_axisInputAccum[2] = (++g_axisInputAccum[2], g_axisInputAccum[2] & 3);
         strcpy(stringBuffer, "Sounds ");
         strcat(stringBuffer, itoa(3 - g_axisInputAccum[2], g_numericTextScratch, 10));
         hudMessage(stringBuffer);
