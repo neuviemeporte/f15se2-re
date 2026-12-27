@@ -5,12 +5,9 @@
 #include "eg3dmap.h"
 #include "egcode.h"
 #include "egdata.h"
-#include "egframe.h"
 #include "egmath.h"
 #include "egdraw.h"
-#include "egthreat.h"
 #include "egtypes.h"
-#include "offsets.h"
 #include "pointers.h"
 #include "log.h"
 #include "slot.h"
@@ -18,6 +15,9 @@
 
 #include <dos.h>
 #include <memory.h>
+
+/* Never set, so always 0 */
+int16 chaseViewPitch;
 
 /* 15FLT.3D3 starts with a word nobody needs and the offsets of its shapes */
 static int16 fileHeaderWord;

@@ -1,6 +1,7 @@
 #ifndef F15_SE2_STDATA
 #define F15_SE2_STDATA
-/* Public data globals defined in stdata.c. */
+/* The globals that more than one file of start uses. Uninitialised ones are in stdata.c, others in one of those files.
+ * Globals that only one file uses are in that file, and not declared here. */
 #include "inttype.h"
 #include "struct.h"
 #include "comm.h"
@@ -8,126 +9,27 @@
 #include <dos.h>
 #include <stdio.h>
 
+#define GLOBALS_START
+#include "shared/globals.h"
+
 extern struct PageDesc *bufPtr;
-extern struct PageDesc page1Desc;
-extern struct PageDesc *page1NumPtr;
-extern struct PageDesc *page2NumPtr;
-extern const char *missTheaNames[];
-extern const char *missTheaDesc[];
-extern const char *missDiffLevels[];
-extern const char *missDiffDesc[];
-extern const char *scenarioCodePtr[];
-extern const char *missScenarioNames[];
-extern const char *missScenarioDesc[];
-extern const char *missTypeNames[];
-extern const char *missTypeDesc[];
-extern const char *missHistorical1Names[];
-extern const char *missHistorical1Desc[];
-extern const char *missHistorical2Names[];
-extern const char *missHistorical2Desc[];
-extern const char *missionStr;
-extern const int16 armSrcX[];
-extern const int16 armSrcY[];
-extern const int16 armBlitX[];
-extern const int16 armBlitY[];
-extern const int16 armBlitW[];
-extern const int16 armBlitH[];
-extern int16 enableHighlight;
-extern char *plh3d3Ptr;
 extern int16 missionPick;
-extern const int16 armSpriteIndex[];
-extern int16 joyRepeatFlag;
-extern struct SpriteParams spriteParams;
 extern uint8 timerHandlerInstalled;
 extern uint8 timerCounter;
 extern uint8 timerCounter3;
-extern uint8 pilotSelectFlag;
-extern struct PageDesc screenDesc;
-extern struct PageDesc *screenBuf;
-extern struct PageDesc *pageNumPtr;
-extern const char *ranks[];
-extern const uint8 medalSpriteX[];
-extern const uint8 medalSpriteY[];
-extern const uint8 medalWidth[];
-extern const int16 blinkColors[];
-extern int16 blinkColorIdx;
-extern const int16 pilotNameInputColors[];
 extern uint8 joyAxes[];
 extern int16 lineX1;
 extern int16 lineX2;
 extern int16 lineY1;
 extern int16 lineY2;
 extern uint8 cbreakHit;
-extern const int16 dirDeltaX[];
-extern const int16 dirDeltaY[];
-extern const int16 gridLevelSize[];
-extern int16 tileFileSignature;
-extern uint16 tileCounts[];
-extern struct TerrainCountTable tileObjectCounts[];
-extern int16 gridFileSignature;
-extern int16 terrainDirtyFlag;
-extern int16 gridValidFlag;
-extern struct Waypoint waypoints[4];
-extern struct AircraftType aircraftTypes[];
-extern const struct UnitTypeRemap unitTypeRemapTable[];
+extern uint16 tileObjectCounts[5][32];
 extern int16 difficulty;
-extern int16 nightMode;
-extern struct PlayerWeapon playerWeapons[];
-extern const struct MissionTableEntry missionTable[];
 extern char *regionFileName;
-extern const char *theaterFiles[];
-extern const char *worldFiles[];
-extern const int16 bridgesToNowhereX[];
-extern const int16 bridgesToNowhereY[];
-extern const int16 scudBustingSecondaryX[];
-extern const int16 scudBustingSecondaryY[];
-extern const uint8 historicalWeapon[];
-extern const int16 *targetCoordsXPtrs[];
-extern const int16 *targetCoordsYPtrs[];
-extern const int16 targetCoordsCount[];
 extern char stringBuffer[];
-extern int16 escortAircraftSlot;
-extern int16 FAR *graphicsInitFlagPtr;
-extern FILE *diskFilePtr;
-extern struct Game FAR *gameVars;
-extern int16 threatObjCount;
-extern uint8 gridRes0[];
-extern uint8 gridRes1[];
 extern int16 backSeg;
-extern uint8 gridRes2[];
-extern struct NearestTerrain *placedTileResult;
-extern uint8 gridRes3[];
-extern struct TileSceneObject terrainObjBuf[];
-extern int16 mapFormatNumber;
 extern uint8 gridResWorld[];
-extern char menuRowMissing[];
-extern struct MapTarget targetObjectTable[];
-extern char mapCellSides[MAP_GRID_SIZE][MAP_GRID_SIZE];
-extern int16 FAR *freshStart;
-extern struct Target targetData[];
-extern int16 escortHomeLocation;
-extern struct Aircraft mapPlaneList[];
-extern uint8 hercMode;
-extern uint32 playerJetFinePosX;
-extern struct NearestTerrain hitTileObject;
-extern uint8 returnStatus[];
 extern char objTargetKind[];
-extern uint32 playerJetFinePosY;
-extern int16 mapObjTotal;
-extern uint8 worldUnitFlags[];
-extern union REGS callRegsSet;
-extern uint8 unitSideTable[];
-extern int16 routeDistOffset;
-extern int16 selectedPilotNo;
-extern int16 mapPlanesNumber;
-extern uint8 joyReadyDone[];
-extern char *placeNames[];
-extern char worldStrBuf[];
-extern struct TerrainPtrTable terrainTileStarts[];
-extern struct TileSceneObject *nextTileObj;
-extern uint16 firstBaseIndex;
-extern struct GameComm FAR *commonInfo;
-extern struct Pilot hallOfFame[];
 extern uint16 menuSpritesSeg;
 
 #endif /* F15_SE2_STDATA */

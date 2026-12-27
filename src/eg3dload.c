@@ -3,9 +3,7 @@
 #include "egdata.h"
 #include "egdraw.h"
 #include "egtypes.h"
-#include "offsets.h"
 #include "pointers.h"
-#include "log.h"
 #include "slot.h"
 #include "const.h"
 #include "comm.h"
@@ -16,6 +14,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+/* The objects of the map tiles */
+uint8 terrainObjBuf[4000];
+int16 modelsSignatureFound;
+/* How many offsets photoPartOffsets got from the last photo file */
+size_t photoEntries;
 
 size_t regionShapeCount = 1;
 
@@ -38,7 +42,7 @@ size_t sharedVertexCount = 0;
 int16 gridFileSignature = 0x3232;
 
 /* The terrain of each theater, load3DG() copies one of them into gridResWorld */
-extern const uint8 theaterGrids[8][64] = {
+const uint8 theaterGrids[8][64] = {
     {0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10,
      0x10, 0x10, 0x00, 0x01, 0x02, 0x03, 0x10, 0x10, 0x10, 0x10, 0x04, 0x05, 0x06, 0x07, 0x10, 0x10,
      0x10, 0x10, 0x08, 0x09, 0x0A, 0x0B, 0x11, 0x11, 0x11, 0x11, 0x0C, 0x0D, 0x0E, 0x0F, 0x11, 0x11,

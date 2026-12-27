@@ -1,6 +1,8 @@
 #ifndef F15_SE2_EGTYPES
 #define F15_SE2_EGTYPES
 /* egame.exe compat macros + hardware/comm/overlay constants. */
+#include "inttype.h"
+#include "sassert.h"
 
 #define AIRCRAFT_MODELS_OFFSET 0xADD4
 #define DOS_SET_VECTOR 0x25
@@ -13,6 +15,15 @@
 #define OVL_HDR_FIRSTIDX 0x1c
 #define OVL_HDR_SLOTCOUNT 0x22
 #define OVL_HDR_FIRSTPTR 0x24
+
+/* Models in 15FLT.3D3 that the code draws by number. The other ones are in aircraftTypes[] and weaponSpecs[]. */
+#define MODEL_SMOKE_NEW 3 /* white and gray */
+#define MODEL_AIRCRAFT_SHADOW 5
+#define MODEL_F15 6
+#define MODEL_F15_GEAR_DOWN 7 /* must be MODEL_F15 + 1, see updateTargetsAndDrawObjects() */
+#define MODEL_PARACHUTE 14    /* also what "Equip." in weaponSpecs[] looks like */
+#define MODEL_SMOKE_OLD 17    /* only gray */
+#define MODEL_F15_SHADOW 21
 
 /* Bits in ownAircraftFlags. 0x10 and 0x200 have no name because nothing sets them:
  * 0x10 halves how fast enemy aircraft radar locks on, 0x200 draws a small white cross
@@ -92,5 +103,91 @@ typedef enum {
 #define SOUND_CATAPULT 28
 #define SOUND_GEAR 32
 #define SOUND_EJECT 34
+
+// A lamp on the panel: the rectangle it covers and the color it has now
+struct PanelIndicator {
+    int16 x1, y1, x2, y2;
+    int16 color;
+};
+STATIC_ASSERT(sizeof(struct PanelIndicator) == 10);
+
+// used in egame.exe renderView, 16 bytes
+struct ViewSnapshot {
+    int32 worldX;  // +0x00  camera world X
+    int32 worldY;  // +0x04  camera world Y
+    int16 alt;     // +0x08  camera altitude
+    int16 heading; // +0x0A  yaw
+    int16 pitch;   // +0x0C
+    int16 roll;    // +0x0E
+};
+STATIC_ASSERT(sizeof(struct ViewSnapshot) == 16);
+
+/* projectedViewpoint: the world-space origin (x,y,z) drawTerrainObjects() projects the 3D scene
+ * relative to. Three int32 written from the routine's long parameters. */
+struct Proj3d {
+    int32 x; // +0x00
+    int32 y; // +0x04
+    int32 z; // +0x08
+};
+STATIC_ASSERT(sizeof(struct Proj3d) == 12);
+
+/* Vertex-projection cluster (block 0x34684..0x35AF7). One contiguous block
+ * consumed by the egmodel.asm 3D pipeline plus the C HUD/targeting code. The
+ * genuine member overlaps (the HUD X is the low word of x.v[0]; the depth-sort
+ * scratch starts at y.v[120]) are intrinsic to the original data, hence the
+ * unions. */
+#pragma pack(1)
+/* The region's shared vertex pool, transformed once per frame. Every scene object
+ * then only adds its own origin to the pool entries it refers to. */
+struct SharedVertices {
+    int32 x[150], y[150], depth[150]; /* camera space, relative to the object origin */
+    /* view matrix times each value of the three model coordinate tables */
+    struct {
+        int32 x[32], y[32], depth[32];
+    } alongX;
+    struct {
+        int32 x[8], y[8], depth[8];
+    } alongZ;
+    struct {
+        int32 x[32], y[32], depth[32];
+    } alongY;
+};
+
+struct VertexProj {
+    struct {
+        int16 num;
+        int16 div;
+    } in[121]; /* input pairs (stride 4) */
+    union {
+        int32 v[121];
+        int16 lo;
+    } x; /* projected screen X; .lo = HUD X */
+    union {
+        int32 v[121];
+        int16 lo;
+    } y; /* projected screen Y; .lo = HUD Y */
+    union {
+        uint8 raw[3784];
+        struct SharedVertices shared;
+    } scratch; /* transform scratch */
+};
+#pragma pack()
+STATIC_ASSERT(sizeof(struct VertexProj) == 0x1474);
+
+/* The memory for the vertices of the 3D view. The picture decoder uses it for its dictionary, as nothing is drawn in
+ * 3D while a picture loads. egmodel.asm has names for all of it. */
+#pragma pack(1)
+struct VtxScratch {
+    union {
+        uint8 dict[0x438]; /* start of the dictionary */
+        struct {
+            uint8 other[0x70];    /* egmodel.asm's variables about the view and the object */
+            int32 x[121], y[121]; /* camera-space vertex X and Y; the depth is vproj.in */
+        } cam;
+    } head;
+    struct VertexProj vproj;
+};
+#pragma pack()
+STATIC_ASSERT(sizeof(struct VtxScratch) == 0x18ac);
 
 #endif /* F15_SE2_EGTYPES */

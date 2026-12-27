@@ -10,7 +10,6 @@
  * The table (sineTable, sin(i*2*pi/256) scaled to +-0x7FFF) is
  * shared with the rest of the game.
  */
-#include "egtypes.h"
 #include "egcode.h"
 #include "egdata.h"
 #include "inttype.h"

@@ -1,12 +1,9 @@
 // seg000 debug code (/Zi)
 #include "egcode.h"
-#include "egcombat.h"
 #include "egdata.h"
 #include "egdraw.h"
 #include "egtacmap.h"
 #include "egtypes.h"
-#include "offsets.h"
-#include "pointers.h"
 #include "slot.h"
 #include "const.h"
 
@@ -177,7 +174,7 @@ void drawStringOnPage(struct PageDesc *page, const char *text, int16 screenX, in
     page->x = screenX;
     page->y = screenY;
     page->color = color;
-#ifdef BUGFIX
+#ifdef STRICT_TYPES
     gfx_drawString(page, strupr((char *)text));
 #else
     gfx_drawString(page, strupr((char *)text), strlen(text));

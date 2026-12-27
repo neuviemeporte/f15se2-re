@@ -8,7 +8,6 @@
  * The original also has a layout for a smaller HUD, for when halfScaleRender
  * is set. The game never does that, so it isn't implemented here.
  */
-#include "egtypes.h"
 #include "egcode.h"
 #include "egdata.h"
 #include "const.h"

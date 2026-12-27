@@ -27,11 +27,12 @@ set(SHARED_SLOT_SOURCES
     ${SRC_DIR}/shared/pictures.c
 )
 
-# String and memory helpers. egame has its own string helpers in egdraw.c, so it
-# omits these to avoid redefining drawStringCentered.
+# String and memory helpers, and the data of the assembly modules. egame has its own
+# in egdraw.c and egstubs.c, so it omits these.
 set(SHARED_TEXT_SOURCES
     ${SRC_DIR}/shared/text.c
     ${SRC_DIR}/shared/memory.c
+    ${SRC_DIR}/shared/asmdata.c
 )
 
 set(SHARED_SOURCES
@@ -124,7 +125,7 @@ function(configure_f15_target target_name)
         ${SRC_DIR}/shared
     )
 
-    target_compile_definitions(${target_name} PRIVATE BUGFIX NO_ASM)
+    target_compile_definitions(${target_name} PRIVATE BUGFIX STRICT_TYPES NO_ASM)
     target_compile_features(${target_name} PRIVATE cxx_std_17)
 
     if(

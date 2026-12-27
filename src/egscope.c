@@ -3,24 +3,13 @@
 #include "egdata.h"
 #include "egmath.h"
 #include "egdraw.h"
-#include "egthreat.h"
 #include "egtypes.h"
 #include "egscope.h"
-#include "offsets.h"
-#include "pointers.h"
-#include "log.h"
 #include "slot.h"
 #include "const.h"
 
-#include "comm.h"
-
 #include <dos.h>
-#include <conio.h>
 #include <bios.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <memory.h>
 
 /* Private helpers for this translation unit. */
 void drawScopeMarkerBox(int16 centerX, int16 centerY, int16 color);

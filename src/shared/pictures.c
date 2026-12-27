@@ -9,7 +9,7 @@
 long lseek(int handle, long offset, int origin); /* C library */
 #endif
 
-#ifdef BUGFIX
+#ifdef STRICT_TYPES
 void openShowPic(const char *filename, int16 page) /* Original chain: OpenFile + show/decode + CloseFile. Open, draw PIC to page, then close. */
 #else
 void openShowPic(const char *filename, int16 page, int16 garbage) /* Original chain: OpenFile + show/decode + CloseFile. Open, draw PIC to page, then close. */
@@ -19,7 +19,7 @@ void openShowPic(const char *filename, int16 page, int16 garbage) /* Original ch
     Log(("openShowPic: opening file %s, page %d", filename, page));
     fileHandle = openFileWrapper(filename, 0);
     Log(("openShowPic: showing pic, handle %d", fileHandle));
-#ifdef BUGFIX
+#ifdef STRICT_TYPES
     showPicFile(fileHandle, page);
 #else
     showPicFile(fileHandle, page, garbage);

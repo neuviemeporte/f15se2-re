@@ -10,19 +10,24 @@
 #include "egthreat.h"
 #include "egtypes.h"
 #include "egscope.h"
-#include "offsets.h"
-#include "pointers.h"
 #include "log.h"
-#include "slot.h"
 #include "const.h"
 #include "comm.h"
 
 #include <dos.h>
-#include <conio.h>
-#include <bios.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+/* Only written */
+int16 prevHeading;
+int16 pursuersNear;
+/* How far the arc of a radar sweep reaches on the map */
+int16 scopePingDist;
+int16 scopeArcEndsAt;
+int16 scopeArcStartEdge;
+/* Never set, so always 0 */
+int16 previousScopeRangeShown;
+int16 siteIsRadar;
 
 static int16 planeSpec;
 static int16 pursuerCount;
@@ -142,7 +147,7 @@ void updateSiteTracking(int16 targetIdx) {
         }
         if (pursuersNear <= difficulty) {
             if (targetObjectTable[targetIdx].use.radar.alertLevel > 0xc0) {
-                if (threatType != 21) {
+                if (threatType != THREATTYPE_OTH) {
                     if (nearestBaseRangeFound > 0x500) {
                         if ((uint16)(20 - difficulty * 3) < siteRange[0]) {
                             enemyWarningState++;

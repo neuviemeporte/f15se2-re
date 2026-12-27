@@ -1,25 +1,23 @@
 #include "inttype.h"
-#include "offsets.h"
-#include "pointers.h"
 #include "comm.h"
 #include "shared/common.h"
-#include "gfx.h"
 #include "slot.h"
 #include "const.h"
 
 #include "log.h"
-#include "stcode.h"
 #include "stdata.h"
 #include "stgen.h"
 #include "stmain.h"
 #include "stmissn.h"
 #include "stpilot.h"
 #include "stsprit.h"
-#include "sttypes.h"
 
 #include <stdio.h>
 #include <dos.h>
 #include <string.h>
+
+/* Set for the rows of the mission menu that are not shown */
+char menuRowMissing[5];
 
 /* Private helpers for this translation unit. */
 int16 selectMissionMenuItem(const char **names, const char **desc, const char *title, int16 s);
@@ -75,12 +73,12 @@ const char *missHistorical2Desc[] = {"Chemical/Biological Weapons Plant", "Sever
 const char *missionStr = "MISSION";
 
 /* Arm animation sprite tables (8 entries each) */
-extern const int16 armSrcX[] = {1, 83, 217, 164, 1, 1, 191, 266};
-extern const int16 armSrcY[] = {0, 0, 0, 46, 62, 124, 106, 83};
-extern const int16 armBlitX[] = {62, 62, 61, 62, 62, 62, 63, 62};
-extern const int16 armBlitY[] = {28, 47, 53, 54, 55, 56, 57, 56};
-extern const int16 armBlitW[] = {82, 93, 102, 102, 104, 92, 75, 53};
-extern const int16 armBlitH[] = {62, 46, 37, 45, 62, 75, 93, 116};
+const int16 armSrcX[] = {1, 83, 217, 164, 1, 1, 191, 266};
+const int16 armSrcY[] = {0, 0, 0, 46, 62, 124, 106, 83};
+const int16 armBlitX[] = {62, 62, 61, 62, 62, 62, 63, 62};
+const int16 armBlitY[] = {28, 47, 53, 54, 55, 56, 57, 56};
+const int16 armBlitW[] = {82, 93, 102, 102, 104, 92, 75, 53};
+const int16 armBlitH[] = {62, 46, 37, 45, 62, 75, 93, 116};
 int16 enableHighlight = 1;
 /* Scenario to look for on the disk, its first two letters are filled in */
 char *plh3d3Ptr = (char *)"xx.3d3";
@@ -88,7 +86,7 @@ int16 missionPick = -1; /* historical mission, -1 for a generated one */
 #ifndef NO_ASM
 int16 unusedPick = -1;
 #endif
-extern const int16 armSpriteIndex[] = {1, 2, 3, 4, 5, 6, 7};
+const int16 armSpriteIndex[] = {1, 2, 3, 4, 5, 6, 7};
 
 /* Where the arm points, and what it covers */
 static int16 armPosition;

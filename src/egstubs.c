@@ -1,12 +1,6 @@
-#include "egtypes.h"
 #include "egcode.h"
 #include "egdata.h"
 #include "inttype.h"
-#include "struct.h"
-#include "comm.h"
-#include "pointers.h"
-#include <stdio.h>
-#include <dos.h>
 
 int16 allocSize = 0;
 int16 loadF15DgtlBin() { return 0; }

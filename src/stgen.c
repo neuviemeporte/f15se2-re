@@ -1,12 +1,10 @@
 /* Mission generation */
 // offsets based on F-15 SE2 v451.03 start.exe (unpacked) MD5: 4dbb0b34cb26b030a7f62fd5067603e1
 #include "struct.h"
-#include "stcode.h"
 #include "stdata.h"
 #include "stgen.h"
 #include "st3dload.h"
 #include "stterr.h"
-#include "pointers.h"
 #include "comm.h"
 #include "log.h"
 #include "const.h"
@@ -14,10 +12,11 @@
 
 #include <memory.h>
 #include <dos.h>
-#include <stdarg.h>
-#include <time.h>
 #include <string.h>
 #include <stdio.h>
+
+/* Nothing sets it */
+int16 escortHomeLocation;
 
 /* Private helpers for this translation unit. */
 void generateMission();
@@ -50,8 +49,8 @@ const int16 scudBustingX[2] = {15808, 9664};
 const int16 scudBustingY[2] = {17344, 15296};
 const int16 commandControlX[2] = {9920, 10048};
 const int16 commandControlY[2] = {8512, 8640};
-extern const int16 bridgesToNowhereX[8] = {18624, 4288, 16576, 17600, 9408, 3776, 4800, 20672};
-extern const int16 bridgesToNowhereY[8] = {10560, 8512, 9536, 9536, 8512, 2880, 1856, 13632};
+const int16 bridgesToNowhereX[8] = {18624, 4288, 16576, 17600, 9408, 3776, 4800, 20672};
+const int16 bridgesToNowhereY[8] = {10560, 8512, 9536, 9536, 8512, 2880, 1856, 13632};
 const int16 babyMilkFactoryX[4] = {12032, 6912, 15616, 5376};
 const int16 babyMilkFactoryY[4] = {11008, 4864, 11520, 13568};
 const int16 stopTheSpillX = 23232;
@@ -62,9 +61,9 @@ const int16 republicanGuardsX[3] = {19776, 19520, 19776};
 const int16 republicanGuardsY[3] = {14656, 14784, 14784};
 const int16 saddamsEyesX[3] = {17856, 15680, 3520};
 const int16 saddamsEyesY[3] = {15552, 17216, 9408};
-extern const int16 scudBustingSecondaryX[4] = {15552, 15424, 9408, 9280};
-extern const int16 scudBustingSecondaryY[4] = {16960, 17088, 14912, 15040};
-extern const uint8 historicalWeapon[8] = {2, 6, 5, 6, 6, 6, 6, 11};
+const int16 scudBustingSecondaryX[4] = {15552, 15424, 9408, 9280};
+const int16 scudBustingSecondaryY[4] = {16960, 17088, 14912, 15040};
+const uint8 historicalWeapon[8] = {2, 6, 5, 6, 6, 6, 6, 11};
 
 /* Pointer arrays: target coordinates per mission pick index */
 const int16 *targetCoordsXPtrs[8] = {
@@ -73,7 +72,7 @@ const int16 *targetCoordsXPtrs[8] = {
 const int16 *targetCoordsYPtrs[8] = {
     saddamsEyesY, commandControlY, scudBustingY, noNukesY,
     babyMilkFactoryY, &stopTheSpillY, bridgesToNowhereY, republicanGuardsY};
-extern const int16 targetCoordsCount[9] = {3, 2, 2, 3, 4, 1, 8, 3, 0};
+const int16 targetCoordsCount[9] = {3, 2, 2, 3, 4, 1, 8, 3, 0};
 
 static int16 isCampaignMissionCopy; /* not used */
 static int16 theaterMapSaved;       /* the last two bits of the theater; more means more planes at the bases */
@@ -293,7 +292,7 @@ counterMore1k:
     }
     for (item = 0; item < threatObjCount; item++) {
         threatType = targetObjectTable[item].threatType;
-        if ((threatType != 0) && (threatType != 21)) {
+        if ((threatType != 0) && (threatType != THREATTYPE_OTH)) {
             switch ((gameVars->isCampaignMission != 0) + randomBelow(5) + difficulty) {
             case 0:
             case 1:

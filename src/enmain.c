@@ -2,17 +2,21 @@
 #include "slot.h"
 #include <dos.h>
 #include "offsets.h"
-#include "pointers.h"
 #include "log.h"
 #include "shared/common.h"
 #include <stdlib.h>
 #include "endtypes.h"
 #include "endata.h"
 #include "enaward.h"
-#include "endbrui.h"
 #include "endbrf.h"
 #include "eninput.h"
 #include "enworld.h"
+
+int16 mcgaVgaDisplayOn;
+int16 auxGfxBufferSegment;
+int16 vgaBackSeg;
+int16 vgaBufOffset;
+int16 vgaBackScreenSeg;
 
 /* Private helpers for this translation unit. */
 void initGraphics(void);

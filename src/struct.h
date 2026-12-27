@@ -162,39 +162,6 @@ struct Pilot {
 STATIC_ASSERT(sizeof(struct Pilot) == 32);
 #define PILOT_SIZE 32 /* also the size of a record in the hall of fame file */
 
-struct TerrainPtrTable {
-    struct TileSceneObject *entries[32];
-};
-STATIC_ASSERT(sizeof(struct TerrainPtrTable) == sizeof(void *) * 32);
-// 64 with 16bit ptr
-// 128 with far/32bit ptr
-// 256 with 64bit ptr
-
-struct TerrainCountTable {
-    uint16 entries[32];
-};
-STATIC_ASSERT(sizeof(struct TerrainCountTable) == 64);
-
-#define TERRAINPTRTABLE_SIZE 64
-
-// A lamp on the panel: the rectangle it covers and the color it has now
-struct PanelIndicator {
-    int16 x1, y1, x2, y2;
-    int16 color;
-};
-STATIC_ASSERT(sizeof(struct PanelIndicator) == 10);
-
-// used in egame.exe renderView, 16 bytes
-struct ViewSnapshot {
-    int32 worldX;  // +0x00  camera world X
-    int32 worldY;  // +0x04  camera world Y
-    int16 alt;     // +0x08  camera altitude
-    int16 heading; // +0x0A  yaw
-    int16 pitch;   // +0x0C
-    int16 roll;    // +0x0E
-};
-STATIC_ASSERT(sizeof(struct ViewSnapshot) == 16);
-
 // In-flight guided-weapon tracking (projectiles[12]): slots 0-7 = SAM/ground
 // threat shots, 8-11 = player-fired missiles. fireWeapon() claims a slot whose
 // ttl == 0 and seeds the position and attitude, which are then updated every frame; ttl
@@ -214,15 +181,6 @@ struct Projectile {
     int16 targetRef;  // +0x16  ground threat: >0 targetObjectTable index / <0 -mapPlaneList index; player missile: loft angle
 };
 STATIC_ASSERT(sizeof(struct Projectile) == 24);
-
-/* projectedViewpoint: the world-space origin (x,y,z) drawTerrainObjects() projects the 3D scene
- * relative to. Three int32 written from the routine's long parameters. */
-struct Proj3d {
-    int32 x; // +0x00
-    int32 y; // +0x04
-    int32 z; // +0x08
-};
-STATIC_ASSERT(sizeof(struct Proj3d) == 12);
 
 /* BulletTrack: a 3D moving point (player gun rounds + threat shots) tracked for HUD
  * projection. 20-entry table, stride 12. Each frame the position is advanced by the
@@ -288,22 +246,6 @@ struct TileObject {
 #pragma pack()
 /* 20 fixed bytes + a near pointer (2 in DOS, wider in the 64-bit lint). */
 STATIC_ASSERT(sizeof(struct TileObject) == 20 + sizeof(void *));
-
-/* NearestTerrain: the TileObject of start.exe, which ends before shapeOff. */
-#pragma pack(1)
-struct NearestTerrain {
-    int16 id;                      /* +0x00 object/shape id */
-    int16 dist;                    /* +0x02 distance metric */
-    int32 x;                       /* +0x04 world X */
-    int32 y;                       /* +0x08 world Y */
-    struct TileSceneObject *entry; /* +0x0C nearest matrix entry */
-    uint8 lod;                     /* +0x0E LOD level */
-    uint8 subIndex;                /* +0x0F sub-object index */
-    uint8 tileX;                   /* +0x10 tile column */
-    uint8 tileY;                   /* +0x11 tile row */
-};
-#pragma pack()
-STATIC_ASSERT(sizeof(struct NearestTerrain) == 16 + sizeof(void *));
 
 /* Neighbour-sampling tables used by findNearestTileObject()/projectModelEdges()
  * to scan the 3x3 grid of tiles around a position. The three arrays are laid
@@ -373,6 +315,10 @@ struct WeaponSpec {
     int16 modelId;     /* +0x10 3D model id */
 };
 STATIC_ASSERT(sizeof(struct WeaponSpec) == 18);
+
+/* The threatTypes[] entry that the code checks for by index: the over-the-horizon radar. It raises
+ * the alert, but has no missiles; the weaponSpecs[] entry with this index is the AA-10. */
+#define THREATTYPE_OTH 21
 
 // threat type entry: threatTypes[], indexed by MapTarget.threatType (14 bytes)
 #pragma pack(1)
@@ -459,6 +405,14 @@ struct DynTileOverride {
 #pragma pack()
 STATIC_ASSERT(sizeof(struct DynTileOverride) == 8);
 
+/* aircraftTypes[] entries that the code uses by index. */
+#define AIRCRAFTTYPE_MIG23 0
+#define AIRCRAFTTYPE_F18 8
+#define AIRCRAFTTYPE_AN72 9
+#define AIRCRAFTTYPE_MIG23_UNARMED 11
+#define AIRCRAFTTYPE_F4E_FRIENDLY 13 /* the other F-4E is an enemy */
+#define AIRCRAFTTYPE_767 18
+
 /* Enemy aircraft type table (head = aMig23). 32-byte records, one per type. */
 #pragma pack(1)
 struct AircraftType {
@@ -486,64 +440,5 @@ struct Decoy {
 };
 #pragma pack()
 STATIC_ASSERT(sizeof(struct Decoy) == 12);
-
-/* Vertex-projection cluster (block 0x34684..0x35AF7). One contiguous block
- * consumed by the egmodel.asm 3D pipeline plus the C HUD/targeting code. The
- * genuine member overlaps (the HUD X is the low word of x.v[0]; the depth-sort
- * scratch starts at y.v[120]) are intrinsic to the original data, hence the
- * unions. */
-#pragma pack(1)
-/* The region's shared vertex pool, transformed once per frame. Every scene object
- * then only adds its own origin to the pool entries it refers to. */
-struct SharedVertices {
-    int32 x[150], y[150], depth[150]; /* camera space, relative to the object origin */
-    /* view matrix times each value of the three model coordinate tables */
-    struct {
-        int32 x[32], y[32], depth[32];
-    } alongX;
-    struct {
-        int32 x[8], y[8], depth[8];
-    } alongZ;
-    struct {
-        int32 x[32], y[32], depth[32];
-    } alongY;
-};
-
-struct VertexProj {
-    struct {
-        int16 num;
-        int16 div;
-    } in[121]; /* input pairs (stride 4) */
-    union {
-        int32 v[121];
-        int16 lo;
-    } x; /* projected screen X; .lo = HUD X */
-    union {
-        int32 v[121];
-        int16 lo;
-    } y; /* projected screen Y; .lo = HUD Y */
-    union {
-        uint8 raw[3784];
-        struct SharedVertices shared;
-    } scratch; /* transform scratch */
-};
-#pragma pack()
-STATIC_ASSERT(sizeof(struct VertexProj) == 0x1474);
-
-/* The memory for the vertices of the 3D view. The picture decoder uses it for its dictionary, as nothing is drawn in
- * 3D while a picture loads. egmodel.asm has names for all of it. */
-#pragma pack(1)
-struct VtxScratch {
-    union {
-        uint8 dict[0x438]; /* start of the dictionary */
-        struct {
-            uint8 other[0x70];    /* egmodel.asm's variables about the view and the object */
-            int32 x[121], y[121]; /* camera-space vertex X and Y; the depth is vproj.in */
-        } cam;
-    } head;
-    struct VertexProj vproj;
-};
-#pragma pack()
-STATIC_ASSERT(sizeof(struct VtxScratch) == 0x18ac);
 
 #endif // STRUCT_H

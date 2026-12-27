@@ -2,28 +2,28 @@
 #include "eg3dmap.h"
 #include "eg3dview.h"
 #include "egcode.h"
-#include "egcombat.h"
 #include "egdata.h"
 #include "egframe.h"
 #include "egmath.h"
 #include "egdraw.h"
 #include "egtacmap.h"
-#include "egthreat.h"
 #include "egtypes.h"
 #include "egscope.h"
-#include "offsets.h"
-#include "pointers.h"
 #include "log.h"
 #include "slot.h"
 #include "const.h"
 #include "comm.h"
 
 #include <dos.h>
-#include <conio.h>
 #include <bios.h>
-#include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
+
+int16 unusedMapAreaExtentX;
+int16 unusedMapAreaExtentY;
+int16 scopeClipBoundXMin;
+int16 scopeClipBoundYMin;
+int16 scopeClipBoundXMax;
+int16 scopeLimitBoundYMax;
 
 /* Private helpers for this translation unit. */
 int16 mapXToScreen(int16 mapX);

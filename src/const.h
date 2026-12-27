@@ -119,9 +119,8 @@
 #define COLOR_YELLOW 0xe
 #define COLOR_WHITE 0xf
 
-#define WORLD_BUFSZ 750 // 750
-#define GRID_MAGIC 0x3232
-#define TERRAIN_MAGIC 0x3131
+#define WORLD_BUFSZ 750 /* the texts of a .wld file */
+#define PLACE_NAME_COUNT 100
 
 #define SIGNATURE_3DG 0x3232
 #define SIGNATURE_3DT 0x3131

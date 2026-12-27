@@ -3,21 +3,17 @@
 #include "egdata.h"
 #include "egskygnd.h"
 #include "egtypes.h"
-#include "offsets.h"
-#include "pointers.h"
-#include "log.h"
-#include "slot.h"
-#include "const.h"
 
-#include <dos.h>
-#include <memory.h>
+/* -rotSinRoll, for drawing the horizon */
+int16 negSinOfRoll;
+int16 horizonRadiuses[16];
 
 int16 unusedPageDesc[11] = {1, 0, 0, 319, 199, 0, 15, 4, 0, 0, 0};
 int16 horizonFillColor = 0xC4;
 int16 viewCenterX = 160;
 int16 viewCenterY = 100;
 /* How far each ring of the sky is above the horizon. Those of the ground depend on the altitude. */
-extern const int16 horizonSkyRadiuses[16] = {
+const int16 horizonSkyRadiuses[16] = {
     0, 2, 3, 4, 6, 8, 0x0B, 0x0F, 0x14, 0x1B, 0x24, 0x30, 0x40, 0x57, 0x77, 0xA4};
 int16 unusedHorizonState[2] = {0, 0};
 

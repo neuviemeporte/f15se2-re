@@ -11,5 +11,6 @@ void projectWorldToHud(int16 mapX, int16 mapY, int16 alt);
 int16 computeMapTargetRange(int16 targetIdx);
 int16 computeAircraftRange(int16 objIdx);
 int16 computePlayerRange(int16 targetX, int16 targetY, int16 wantBearing);
+int16 isTargetOverWater(int16 targetIdx);
 
 #endif /* F15_SE2_EGTARGET */

@@ -1,8 +1,5 @@
 /* eninput.c — input handling */
 #include "slot.h"
-#include <dos.h>
-#include "pointers.h"
-#include "log.h"
 #include "endata.h"
 #include "eninput.h"
 #include "shared/common.h"

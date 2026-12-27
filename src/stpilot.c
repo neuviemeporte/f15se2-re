@@ -1,23 +1,23 @@
 /* Pilot selection and display */
 #include "stcode.h"
 #include "stdata.h"
-#include "stgen.h"
 #include "stmain.h"
 #include "stmissn.h"
 #include "stpilot.h"
 #include "stsprit.h"
 #include "sttypes.h"
 #include "const.h"
-#include "gfx.h"
 #include "slot.h"
 #include "comm.h"
-#include "offsets.h"
 #include "shared/common.h"
 #include "log.h"
 
 #include <stdio.h>
 #include <dos.h>
 #include <string.h>
+
+int16 selectedPilotNo;
+struct Pilot hallOfFame[8];
 
 /* Private helpers for this translation unit. */
 void updateHallfame();
@@ -62,9 +62,9 @@ int16 unusedPageFlag = 0;
 const char *ranks[] = {"2nd Lt. ", "1st Lt. ", "Capt. ", "Major ", "Lt Col. ", "Colonel ", "Gen. "};
 
 /* Where the seven medals are in the sprites, they are all 16 high */
-extern const uint8 medalSpriteX[] = {130, 113, 129, 112, 111, 161, 159};
-extern const uint8 medalSpriteY[] = {128, 128, 179, 179, 145, 145, 162};
-extern const uint8 medalWidth[] = {9, 11, 11, 13, 47, 11, 15};
+const uint8 medalSpriteX[] = {130, 113, 129, 112, 111, 161, 159};
+const uint8 medalSpriteY[] = {128, 128, 179, 179, 145, 145, 162};
+const uint8 medalWidth[] = {9, 11, 11, 13, 47, 11, 15};
 
 void selectPilot(int16 needSplash) {
     int16 unused;
@@ -228,7 +228,7 @@ void processPilotInput() {
 }
 
 /* The name of the selected pilot changes between these */
-extern const int16 blinkColors[] = {7, 0x0F};
+const int16 blinkColors[] = {7, 0x0F};
 int16 blinkColorIdx = 0;
 
 void blinkPilot() {
@@ -269,7 +269,7 @@ void pilotToGameData(const struct Pilot *pilot) {
 }
 
 /* The cursor changes between these */
-extern const int16 pilotNameInputColors[] = {0, 8};
+const int16 pilotNameInputColors[] = {0, 8};
 
 void inputPilotName(struct PageDesc *page, int16 maxLength, int16 unused, int16 height, struct Pilot *pilot) {
     int16 yPos, xPos, cursorOn, nameSize, unusedB;

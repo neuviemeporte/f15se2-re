@@ -10,20 +10,21 @@
 #include "egtarget.h"
 #include "egthreat.h"
 #include "egtypes.h"
-#include "offsets.h"
-#include "pointers.h"
 #include "log.h"
-#include "slot.h"
 #include "const.h"
 #include "comm.h"
 
 #include <dos.h>
-#include <memory.h>
-#include <conio.h>
 #include <bios.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+uint16 lastProjectileHitTimeLeft;
+int16 bombTargetIdx;
+/* Only written */
+int16 enemyAirTotal;
+/* Only written */
+int16 enemyGroundTargetTotals;
 
 /* The range of the target the seeker checks, and its bearing from the missile */
 static int16 acqRange;
@@ -225,10 +226,10 @@ void updateProjectiles(void) {
             if (mode == WCLASS_FREE_FALL_BOMB) {
                 flatRange /= 2;
                 projectiles[rocketNo].alt += sinMul(projectiles[rocketNo].pitch,
-                                                      (projectiles[rocketNo].speed << 7) / framesPerSecond);
+                                                    (projectiles[rocketNo].speed << 7) / framesPerSecond);
             } else {
                 projectiles[rocketNo].alt += sinMul(projectiles[rocketNo].pitch,
-                                                      (int16)(projectiles[rocketNo].speed << 8) / framesPerSecond);
+                                                    (int16)(projectiles[rocketNo].speed << 8) / framesPerSecond);
             }
             projectiles[rocketNo].mapX += sinMul(projectiles[rocketNo].heading, flatRange);
             projectiles[rocketNo].mapY -= cosMul(projectiles[rocketNo].heading, flatRange);
@@ -401,7 +402,7 @@ int16 projectileCanTrack(int16 slot, int16 targetX, int16 targetY, int16 targetA
 
 /* ammoCountX2[3]: screen x-coordinate of the ammo-count readout for each
  * weaponSlotIndex (0..2). */
-extern const int16 ammoCountX2[3] = {65, 26, 101};
+const int16 ammoCountX2[3] = {65, 26, 101};
 
 // ==== seg000:0x86f8 ====
 void destroyAircraft(int16 objIdx) {

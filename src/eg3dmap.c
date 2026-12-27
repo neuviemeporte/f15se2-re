@@ -8,21 +8,19 @@
 #include "egdata.h"
 #include "egskygnd.h"
 #include "egtypes.h"
-#include "offsets.h"
-#include "pointers.h"
 #include "log.h"
 #include "slot.h"
-#include "const.h"
 
 #include "comm.h"
 
 #include <dos.h>
 #include <memory.h>
-#include <conio.h>
 #include <bios.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+int16 tileItemsUsed;
+int16 tacmapZoomShiftBits;
 
 static int16 addedTileIdx;
 static int16 tileSize;
@@ -35,7 +33,7 @@ static int16 passNo;
 int16 unusedMapSettings[2] = {1, 0};
 /* mapTileLodTable: LOD level selected per object pass, indexed by passNo (0..4) in
    the tile-object draw loop; feeds mapDetailLevel / lookupGridCell. */
-extern const int16 mapTileLodTable[5] = {3, 4, 2, 3, 4};
+const int16 mapTileLodTable[5] = {3, 4, 2, 3, 4};
 
 /* Private helpers for this translation unit. */
 void drawMapTiles(int16 originX, int16 originY, int16 zoomShift);
@@ -279,6 +277,8 @@ void drawMapTileObject(char FAR *modelData, int16 screenX, int16 screenY) {
     case 0x3e:
         return;
     case 0x3f:
+        // BUGFIX: the original leaves out the arguments, so where the point is drawn depends on what happens to be on
+        // the stack.
 #ifdef BUGFIX
         drawModelPoint(screenX, screenY);
 #else

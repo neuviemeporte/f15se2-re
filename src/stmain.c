@@ -17,6 +17,12 @@
 
 #include <dos.h>
 
+/* OFF_IACA_FLAG2: 1 once the graphics mode has been set */
+int16 FAR *graphicsInitFlagPtr;
+/* OFF_IACA_NEEDSPLASH: 1 when the game starts, 0 after a mission */
+int16 FAR *freshStart;
+uint8 joyReadyDone[4];
+
 /* The screen, as passed to the graphics overlay */
 struct PageDesc bufPageDesc = {
     0,                    /* page */
@@ -197,44 +203,11 @@ doSrand:
     srand(gameVars->rand);
     showDecodingMessage();
     loadWorldAndGenerateMission();
-#endif
-#ifdef DEBUG_AUTOSTART
-    /* Auto-start: skip ONLY the interactive screens (showMissionBriefing briefing and
-       the checkDiskA disk prompt). Everything else must run exactly as the
-       normal path below -- in particular the f15.spr sprite-sheet load into
-       commonInfo->gfxInitResult, which egame reads as gfxBufPtr for the radar /
-       tactical-map / HUD sprites. */
-    returnStatus[0] = 12;
-    restoreCBreakHandler();
-    *freshStart = 0;
-    gfx_setFadeSteps(8);
-    if (gfx_getVal() == 0) {
-        openShowPic("f15.spr", 2);
-    } else {
-        loadPic("f15.spr", commonInfo->gfxInitResult);
-    }
-    exportWorldToComm("temp.wld");
-    commonInfo->landingType = 3;
-    commonInfo->missionOutcome = 0;
-    commonInfo->enemyMissilesLaunched = 0;
-    if (gameVars->missionReady > 1) {
-        commonInfo->trainingFlag = 1;
-    } else {
-        commonInfo->trainingFlag = 0;
-    }
-    misc_clearKeyFlags();
-    clearRect(bufPtr, 0, 0, SCREEN_MAXX, SCREEN_MAXY);
-    gfx_nop53(0);
-    Log(("DEBUG_AUTOSTART - exiting with code %hd", returnStatus[0]));
-#ifdef DEBUG
-    log_close();
-#endif
-    exit(returnStatus[0]);
-#else
     if (gameVars->difficulty != DIFFICULTY_DEMO) {
         showMissionBriefing();
     }
     checkDiskA();
+#endif
     returnStatus[0] = 12;
     restoreCBreakHandler();
     *freshStart = 0;
@@ -261,7 +234,6 @@ doSrand:
     log_close();
 #endif
     exit(returnStatus[0]);
-#endif /* !DEBUG_AUTOSTART */
 }
 
 #ifndef NO_ASM

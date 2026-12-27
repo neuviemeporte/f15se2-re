@@ -6,19 +6,13 @@
 #include "egcode.h"
 #include "egdata.h"
 #include "egtypes.h"
-#include "offsets.h"
-#include "pointers.h"
-#include "log.h"
-#include "slot.h"
-#include "const.h"
 #include "comm.h"
 
 #include <dos.h>
-#include <conio.h>
 #include <bios.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+
+/* What drawTerrainObjects projects, in world coordinates */
+struct Proj3d projectedViewpoint;
 
 /* The object being drawn, relative to the camera */
 static int16 objLocalX;
@@ -27,7 +21,7 @@ static int16 objLocalZ;
 
 /* The cells around the viewer in the order they are drawn, far to near, for each of the 8 directions. These are the X
    offsets, the Y offsets are those of the direction two further on. */
-extern const int16 dirGridOffsets[8][9] = {
+const int16 dirGridOffsets[8][9] = {
     {-1, 1, 0, -1, 1, 0, -1, 1, 0},
     {2, 1, 2, 0, 2, 1, 0, 1, 0},
     {2, 2, 2, 1, 1, 1, 0, 0, 0},
@@ -58,7 +52,7 @@ struct NeighborSampling neighborSampling = {
     {0, 0x1000, 0x2000}};
 /* lodEnabled: per-LOD enable flag for the secondary 3D grid, indexed by LOD
    level (0..4); every level is enabled. */
-extern const int16 lodEnabled[5] = {1, 1, 1, 1, 1};
+const int16 lodEnabled[5] = {1, 1, 1, 1, 1};
 int16 objColorBase = 0;
 
 /* From egscene.asm. Declaring it in egcode.h changes the order of uninitialised variables. */

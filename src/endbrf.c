@@ -1,14 +1,13 @@
 /* endebrief.c — debrief main loop, compiled with /Gs */
 #include "slot.h"
 #include <stdio.h>
-#include "offsets.h"
-#include "pointers.h"
-#include "log.h"
 #include "shared/common.h"
 #include "endata.h"
-#include "enaward.h"
 #include "endbrui.h"
 #include "endbrf.h"
+
+char animExitRequested;
+int16 debriefMenuItemArg;
 
 struct PageDesc pageStruct = {
     0,                    /* page */
@@ -97,7 +96,7 @@ MenuItem debriefMenuItems[2] = {
         &spriteTargetBlinkDef,        /* spriteBlink */
         0,                            /* groupId */
         0,                            /* state */
-        0x1808                        /* flags */
+        MENUITEM_SPRITE_BLINK | MENUITEM_HAS_SPRITE | MENUITEM_SELECTABLE /* flags */
     },
     {
         0xEC, 0xA0, 0x13C, 0xA9, /* hit rect */
@@ -114,7 +113,7 @@ MenuItem debriefMenuItems[2] = {
         &spriteTargetBlinkDef,        /* spriteBlink */
         0,                            /* groupId */
         0,                            /* state */
-        0x080F                        /* flags */
+        MENUITEM_HAS_SPRITE | MENUITEM_SELECTABLE | MENUITEM_TYPE_EXIT /* flags */
     }};
 
 struct CursorBounds cursorBoundsDef = {

@@ -1,6 +1,5 @@
 #include "eg3dvp.h"
 #include "egdata.h"
-#include "egtypes.h"
 #include "slot.h"
 
 int16 cullPaddingTableX[16] = {2, 44, 172, 344, 685, 1368, 2736, 5472,

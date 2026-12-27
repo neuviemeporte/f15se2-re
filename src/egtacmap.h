@@ -17,5 +17,6 @@ int16 readMapPixelColor(int16 mapX, int16 mapY);
 void drawMapRangeArc(int16, int16, int16, int16, int16, int16, int16);
 void drawScreenLineBothPages(int16 x1, int16 y1, int16 x2, int16 y2);
 void drawViewportLine(int16 x1, int16 y1, int16 x2, int16 y2);
+int16 objectToScreen(int16 mapX, int16 mapY, int16 *outScreenX, int16 *outScreenY);
 
 #endif /* F15_SE2_EGTACMAP */

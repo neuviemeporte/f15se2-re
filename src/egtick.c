@@ -22,10 +22,8 @@
  * and the callback is reached through a far function pointer so its segment is
  * irrelevant to the caller.
  */
-#include "egtypes.h"
 #include "egcode.h"
 #include "egdata.h"
-#include "inttype.h"
 #include "slot.h"
 
 void FAR advanceTimerTick(void) {

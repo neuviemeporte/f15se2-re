@@ -1,6 +1,7 @@
 #ifndef F15_SE2_ENDATA
 #define F15_SE2_ENDATA
-/* Public data globals defined in endata.c (debrief state, strings, sprites). */
+/* The globals that more than one file of end uses. Uninitialised ones are in endata.c, others in one of those files.
+ * Globals that only one file uses are in that file, and not declared here. */
 #include "inttype.h"
 #include "pointers.h"
 #include "struct.h"
@@ -8,6 +9,9 @@
 #include "endtypes.h"
 #include <dos.h>
 #include <stdio.h>
+
+#define GLOBALS_END
+#include "shared/globals.h"
 
 extern uint8 timerHandlerInstalled;
 extern uint8 timerCounter;
@@ -17,27 +21,14 @@ extern int16 lineX2;
 extern int16 lineY2;
 extern int16 clipMaxX;
 extern int16 clipMaxY;
-extern int16 legEndMapX;
-extern int16 prevTrackX;
-extern int16 legEndMapY;
-extern int16 prevTrackY;
-extern char eventPopupShown;
 extern int32 totalPoints;
-extern int16 eventPicX;
-extern int16 eventPicY;
-extern char reportString[];
-extern struct Target targetData[2];
 extern const int16 mapViewX1;
 extern const int16 mapViewY1;
 extern const int16 mapViewX2;
 extern const int16 mapViewY2;
-extern uint16 cursorTipPosX;
-extern uint16 cursorTipPosY;
-extern struct GameComm FAR *commonInfo;
 extern uint8 cbreakHit;
 extern uint8 timerCounter3;
 extern uint8 timerCounter4;
-extern char selectDone;
 extern uint16 colorStyleTable[][7];
 extern struct SpriteParams *spriteTargetBlink;
 extern struct SpriteParams *spriteAircraftBlink;
@@ -45,81 +36,18 @@ extern struct SpriteParams *spriteObjectBlink;
 extern struct SpriteParams *spriteDotBlink;
 extern int16 trackReplayPosition;
 extern char doReplayRestart;
-extern const int16 popupSpriteY[];
-extern const int16 popupSpriteX[];
 extern struct SpriteParams *spriteTarget;
 extern struct SpriteParams *spriteAircraft;
 extern struct SpriteParams *spriteObject;
 extern struct SpriteParams *spriteDot;
-extern struct SpriteParams spriteMapAreaDef;
-extern struct SpriteParams spriteStatusBarDef;
-extern struct SpriteParams spriteTargetDef;
-extern struct SpriteParams spriteTargetBlinkDef;
-extern struct SpriteParams spriteAircraftDef;
-extern struct SpriteParams spriteAircraftBlinkDef;
-extern struct SpriteParams spriteObjectDef;
-extern struct SpriteParams spriteObjectBlinkDef;
-extern struct SpriteParams spriteBombDef;
-extern struct SpriteParams spriteBombBlinkDef;
-extern struct SpriteParams spriteDotDef;
-extern struct SpriteParams spriteDotBlinkDef;
-extern struct PageDesc *debriefPage;
-extern struct PageDesc *debriefPage2;
 extern struct SpriteParams *spriteMapArea;
-extern struct SpriteParams *spriteStatusBar;
-extern struct CursorBounds *cursorBoundsPtr;
-extern const char *theaterSprFiles[];
-extern const char *debriefMenuStrings[];
-extern MenuItem debriefMenuItems[];
-extern int16 worldBufLoaded;
-extern char *placeNames[];
-extern char worldStrBuf[];
-extern FILE *diskFilePtr;
-extern struct MapTarget targetObjectTable[];
-extern int16 mapFormatNumber;
-extern int16 threatObjCount;
-extern int16 firstBaseIndex;
-extern struct Aircraft mapPlaneList[];
-extern uint8 worldUnitFlags[];
-extern int16 routeDistOffset;
-extern int16 escortAircraftSlot;
 extern struct Waypoint waypoints[4];
 extern struct AircraftType aircraftTypes[];
 extern struct WeaponSpec weaponSpecs[];
 extern int16 nightMode;
-extern uint16 mapObjTotal;
-extern int16 mapPlanesNumber;
 extern int16 totalEvents;
-extern int16 debriefMenuItemArg;
-extern char animExitRequested;
-extern struct ReplayEvent missionTrackRecords[256];
-extern struct PageDesc awardPageDesc;
-extern struct PageDesc *awardPage;
-extern char stringBuffer[];
-extern const char *rankNames[];
-extern const int32 promoThresholds[];
-extern const char *medalNames[];
-extern const int32 medalThresholds[];
-extern int16 secondaryGoalBombed;
-extern int16 primaryHits;
-extern int16 ownTargetBombedTotal;
-extern int16 enemyTargetBombedTotal;
-extern int16 ownStructuresLost;
-extern int16 ownPlanesDowned;
-extern int16 enemyStructuresLost;
-extern int16 enemyPlanesDowned;
-extern char unitSideTable[];
-extern char mapCellSides[MAP_GRID_SIZE][MAP_GRID_SIZE];
-extern struct Game FAR *gameVars;
-extern char hercMode;
 extern uint8 joyAxes[];
-extern int16 mcgaVgaDisplayOn;
-extern int16 auxGfxBufferSegment;
-extern int16 vgaBackSeg;
-extern int16 vgaBackScreenSeg;
-extern int16 vgaBufOffset;
 extern int16 spriteSheetBufPtr;
 extern int16 endSide;
-extern int16 curDebriefItem;
 
 #endif /* F15_SE2_ENDATA */

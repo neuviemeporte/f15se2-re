@@ -16,7 +16,7 @@
 #include "egdata.h"
 
 #ifdef NO_ASM
-#ifdef BUGFIX
+#ifdef STRICT_TYPES
 char FAR world3dData[AIRCRAFT_MODELS_OFFSET + 0x520C];
 #else
 uint8 FAR world3dData[AIRCRAFT_MODELS_OFFSET + 0x520C];

@@ -1,15 +1,11 @@
 /* endbrui.c — debrief UI, compiled with /Gs /Zi */
 #include "slot.h"
 #include <dos.h>
-#include "offsets.h"
 #include "const.h"
-#include "pointers.h"
-#include "log.h"
 #include "shared/common.h"
 #include "endtypes.h"
 #include "endata.h"
 #include "endbrui.h"
-#include "eninput.h"
 #include <string.h>
 
 /* Menu input and its color animation */
@@ -20,6 +16,29 @@ static int16 colorAnimEnabled;
 static char joyRepeating;
 static char spriteToggle;
 static char animationDone;
+
+/* What the pilot has hit: planes, structures of the map (EVENT_OBJECT_DESTROYED), and entries of
+ * targetObjectTable (EVENT_TARGET_DESTROYED) */
+int16 enemyPlanesDowned;
+int16 ownPlanesDowned;
+int16 enemyStructuresLost;
+int16 ownStructuresLost;
+int16 primaryHits;
+int16 secondaryGoalBombed;
+int16 enemyTargetBombedTotal;
+int16 ownTargetBombedTotal;
+int16 curDebriefItem;
+char selectDone;
+int16 legEndMapX;
+int16 legEndMapY;
+int16 prevTrackX;
+int16 prevTrackY;
+uint16 cursorTipPosX;
+uint16 cursorTipPosY;
+char eventPopupShown;
+/* Where the event popup is on the screen */
+int16 eventPicX;
+int16 eventPicY;
 
 /* Private helpers for this translation unit. */
 uint16 cellYToScreen(uint8 mapCell);
@@ -417,7 +436,7 @@ void drawDebriefPanel(const MenuItem *items, uint16 index, struct PageDesc *gfxP
     // 2c07
     if ((items[index].flags & MENUITEM_HAS_SPRITE) != 0) {
         // 2c1d
-        if ((items[index].flags & MENUITEM_TYPE_MASK) == 7) {
+        if ((items[index].flags & MENUITEM_TYPE_MASK) == MENUITEM_TYPE_EXIT) {
             /* Section 1: mission complete display */
             clearRect(gfxPage, 235, 10, 319, 149);
             gfxPage->color = 0;
@@ -919,8 +938,8 @@ int32 calcMissionScore(uint16 lastRecord) {
 }
 
 /* Popup sprite coordinate tables (18 entries each, as int arrays) */
-extern const int16 popupSpriteY[] = {0, 0, 0, 0, 0, 0, 40, 40, 40, 40, 40, 40, 80, 80, 80, 80, 80, 80};
-extern const int16 popupSpriteX[] = {0, 48, 96, 144, 192, 240, 0, 48, 96, 144, 192, 240, 0, 48, 96, 144, 192, 240};
+const int16 popupSpriteY[] = {0, 0, 0, 0, 0, 0, 40, 40, 40, 40, 40, 40, 80, 80, 80, 80, 80, 80};
+const int16 popupSpriteX[] = {0, 48, 96, 144, 192, 240, 0, 48, 96, 144, 192, 240, 0, 48, 96, 144, 192, 240};
 
 void showEventPopup(void) {
     int16 unused, spriteIdx;

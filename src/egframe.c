@@ -21,11 +21,20 @@
 #include "comm.h"
 
 #include <dos.h>
-#include <conio.h>
+#include <conio.h> /* not needed, but without it the order of those variables changes */
 #include <bios.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+/* The position of the player in the last frame, with unusedOldYSnap. Nothing reads it */
+int16 unusedViewCopyXSnap;
+/* Set at the start of a mission from the target slots, but nothing reads it */
+int16 unusedFrameSeed;
+int16 enemyThreatRating;
+/* 1 to read from the shared world buffer, 0 to write to it. It is the worldBufLoaded of end */
+int16 commWorldFarToNear;
+/* Only written */
+int16 deckCounter;
 
 /* How many events missionTrackRecords holds */
 static int16 eventCount;
@@ -75,6 +84,12 @@ int16 directorMode = 0;
 int16 resupplyCount = 1;
 int16 autoLandingActive = 0;
 int16 landingTimer = 0;
+
+/* The Y of unusedViewCopyXSnap */
+int16 unusedOldYSnap;
+/* unusedEventFrameA in the two frames before */
+int16 unusedEventFramesBeforeB;
+int16 unusedEventsFlagOldestFrame;
 
 // ==== seg000:0x0720 ====
 void updateMission(void) {
@@ -275,9 +290,9 @@ void updateMission(void) {
         if (prevLandingBaseIndex != landingBaseIndex && (targetObjectTable[landingBaseIndex].flags & TARGETF_AIRSTRIP) == 0) {
             for (i = 1; i <= 2; i++) {
                 mapPlaneList[mapPlanesNumber - i].flags &= ~AIRCRAFTF_PRESENT;
-                mapPlaneList[mapPlanesNumber - i].spec = targetObjectTable[landingBaseIndex].flags & TARGETF_FRIENDLY ? 13 : 0;
+                mapPlaneList[mapPlanesNumber - i].spec = targetObjectTable[landingBaseIndex].flags & TARGETF_FRIENDLY ? AIRCRAFTTYPE_F4E_FRIENDLY : AIRCRAFTTYPE_MIG23;
                 if (targetObjectTable[landingBaseIndex].flags & TARGETF_NEUTRAL) {
-                    mapPlaneList[mapPlanesNumber - i].spec = 18;
+                    mapPlaneList[mapPlanesNumber - i].spec = AIRCRAFTTYPE_767;
                 }
                 mapPlaneList[mapPlanesNumber - i].destIdx = landingBaseIndex;
             }
@@ -298,9 +313,9 @@ void updateMission(void) {
                 mapPlaneList[unitNo].worldX = (int32)mapPlaneList[unitNo].mapX << 5;
                 mapPlaneList[unitNo].worldY = (int32)mapPlaneList[unitNo].mapY << 5;
                 mapPlaneList[unitNo].heading = -randomRange(0x4000);
-                mapPlaneList[unitNo].spec = targetObjectTable[landingBaseIndex].flags & TARGETF_FRIENDLY ? 8 : 11;
+                mapPlaneList[unitNo].spec = targetObjectTable[landingBaseIndex].flags & TARGETF_FRIENDLY ? AIRCRAFTTYPE_F18 : AIRCRAFTTYPE_MIG23_UNARMED;
                 if (targetObjectTable[landingBaseIndex].flags & TARGETF_NEUTRAL) {
-                    mapPlaneList[unitNo].spec = 9;
+                    mapPlaneList[unitNo].spec = AIRCRAFTTYPE_AN72;
                 }
             }
         }
@@ -689,7 +704,7 @@ void drawWeaponAmmo() {
 }
 
 /* weaponMarkerBoxX: 3 weapon-indicator box X-coordinates, read as weaponMarkerBoxX[weaponIdx]. */
-extern const int16 weaponMarkerBoxX[3] = {76, 40, 115};
+const int16 weaponMarkerBoxX[3] = {76, 40, 115};
 int16 weaponMarkerSel = 0;
 
 // ==== seg000:0x1a88 ====

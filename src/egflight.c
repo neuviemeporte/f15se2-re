@@ -7,12 +7,8 @@
 #include "egmath.h"
 #include "egdraw.h"
 #include "egtacmap.h"
-#include "egthreat.h"
 #include "egtypes.h"
 #include "egscope.h"
-#include "offsets.h"
-#include "pointers.h"
-#include "log.h"
 #include "slot.h"
 #include "const.h"
 #include "comm.h"
@@ -20,9 +16,23 @@
 #include <dos.h>
 #include <conio.h>
 #include <bios.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+/* The thrust the engines give, follows throttle with a delay */
+int16 jetThrottleSpeed;
+/* The G load, in 1/16 G */
+int16 totalAccelX16;
+uint16 stallSpeedScaled;
+/* Where the camera was in the last frames, for the delayed view */
+struct ViewSnapshot oldSnapshotsRing[16];
+uint16 trimAngleOfAttack;
+int16 lookPitchAngle;
+int16 stickRollDemand;
+int32 lookTargetWorldX;
+int32 lookTargetWorldY;
+int16 lookTargetWorldZ;
+int16 lookHeadingAngle;
 
 /* Private helpers for this translation unit. */
 void applyRotationDelta(const int16 *matA, const int16 *matB);
@@ -36,7 +46,7 @@ void pauseUntilKey(void);
 
 /* rollGeeTable: g-load lookup indexed by (abs(roll) >> 8) & 0x7f. Lowest near
    wings-level, peaking past 90 degrees of bank where lift bleeds off. */
-extern const uint8 rollGeeTable[128] = {
+const uint8 rollGeeTable[128] = {
     16, 16, 16, 16, 16, 16, 17, 17, 17, 17, 17, 17, 17, 17, 18, 18,
     18, 18, 18, 18, 18, 19, 19, 20, 20, 21, 22, 22, 23, 24, 25, 25,
     26, 27, 27, 28, 29, 29, 30, 31, 31, 32, 34, 36, 37, 39, 41, 43,
@@ -88,6 +98,7 @@ int16 unusedAttitudeWord = 0;
 /* throttle: throttle setting, which jetThrottleSpeed follows. joyCalibTimer: a frame timer. */
 int16 throttle = 0;
 int16 joyCalibTimer = 0;
+int16 joyElevatorDemand;
 
 void stepFlightModel(void) {
     int16 turnAngle, climbDiff, unusedL0, yaw, baseIdx, wayDir, pitchDelta, rollDelta, unusedO;
@@ -826,7 +837,7 @@ int16 hudBottomY = 108;
 /* rearViewShape: vector-shape display list for drawVectorShape (two outlined boxes,
    colors 7 and 8). Each sub-shape is a color word, then x,y point pairs, ended
    by -1; a trailing -1 terminates the list. */
-extern const int16 rearViewShape[21] = {
+const int16 rearViewShape[21] = {
     7, 0x53, 0x15, 0x49, 0x5E, 0x53, 0x5E, 0x53, 0x15, -1,
     8, 0xF1, 0x15, 0xFB, 0x5E, 0xF1, 0x5E, 0xF1, 0x15, -1, -1};
 ViewMode prevCameraViewKind = VIEW_COCKPIT;
@@ -1061,7 +1072,7 @@ void renderView() {
 void drawThrottleGauge(void) {
     if (cockpitVisible != 0) {
         setDrawColor(COLOR_BLACK);
-#ifdef BUGFIX
+#ifdef STRICT_TYPES
         fillRectBoth(212, 127, 222, 175);
 #else
         fillRectBoth(212, 127, 222, 175, 0xc4);

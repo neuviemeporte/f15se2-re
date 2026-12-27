@@ -21,7 +21,6 @@
  * interrupt helpers (_dos_getvect/_dos_setvect/_chain_intr); its far entry
  * points setInt9Handler/restoreInt9Handler are far-called from egmain.c.
  */
-#include "egtypes.h"
 #include "egcode.h"
 #include "egdata.h"
 #include "inttype.h"

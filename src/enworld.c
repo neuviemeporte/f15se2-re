@@ -1,5 +1,4 @@
 /* enworld.c — world data reading, compiled with /Gs /Oas */
-#include "pointers.h"
 #include <dos.h>
 #include <memory.h>
 #include "endata.h"

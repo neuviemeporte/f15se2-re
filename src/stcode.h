@@ -9,6 +9,5 @@
 /* the rest is in shared/common.h */
 void picBlit(int16 handle, int16 page);
 int16 checkDiskALabel(void);
-void drawMessageStub(const char *msg, int16 x, int16 y, int16 color);
 
 #endif /* F15_SE2_STCODE */

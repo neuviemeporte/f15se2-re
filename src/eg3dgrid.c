@@ -1,12 +1,10 @@
 // seg000 debug code (/Zi)
 #include "eg3dgrid.h"
 #include "egdata.h"
-#include "egtypes.h"
-#include "offsets.h"
 
 /* lodGridDim: per-LOD grid dimension (cells per side) used as the lookupGridCell
    bounds check, indexed by LOD level (0..4). */
-extern const int16 lodGridDim[5] = {0x400, 0x100, 0x40, 0x10, 8};
+const int16 lodGridDim[5] = {0x400, 0x100, 0x40, 0x10, 8};
 
 int16 lookupGridCell(int16 lod, int16 col, int16 row) {
     if (lod == 4) {

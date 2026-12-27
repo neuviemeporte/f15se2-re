@@ -16,7 +16,5 @@ void logMissionEvent(int16 eventType, int16 eventArg);
 void buildTargetLabel(int16 targetIdx);
 void loadMissionWorld();
 void saveMissionWorld();
-int16 objectToScreen(int16 mapX, int16 mapY, int16 *outScreenX, int16 *outScreenY);
-int16 randomRange(int16);
 
 #endif /* F15_SE2_EGFRAME */

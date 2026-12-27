@@ -2,15 +2,6 @@
 #include "eg3dcam.h"
 #include "egcode.h"
 #include "egdata.h"
-#include "egtypes.h"
-#include "offsets.h"
-#include "pointers.h"
-#include "log.h"
-#include "slot.h"
-#include "const.h"
-
-#include <dos.h>
-#include <memory.h>
 
 void setViewRotation(int16 rotX, int16 rotY, int16 rotZ) {
     buildRotationMatrixFar(viewRotMatrix, -rotX, -rotY, -rotZ);

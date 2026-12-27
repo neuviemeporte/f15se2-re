@@ -4,6 +4,6 @@
 #include "inttype.h"
 #include "struct.h"
 
-struct NearestTerrain *findNearestTileObject(int32, int32);
+struct TileObject *findNearestTileObject(int32, int32);
 
 #endif /* F15_SE2_STTERR */

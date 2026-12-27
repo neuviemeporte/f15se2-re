@@ -1,12 +1,12 @@
 /* enaward.c — awards */
 #include "slot.h"
-#include "pointers.h"
-#include "log.h"
 #include "endata.h"
 #include "enaward.h"
 #include "eninput.h"
 #include "shared/common.h"
 #include <string.h>
+
+char stringBuffer[100];
 
 /* The pages the award screens are drawn on, passed to the graphics overlay */
 struct PageDesc awardPageDesc = {
@@ -43,7 +43,7 @@ const char *rankNames[] = {
 
 /* Promotion score thresholds, indexed by current rank (0..5) in the
  * showPostMissionAwards promotion check. */
-extern const int32 promoThresholds[] = {1500L, 6000L, 12000L, 25000L, 50000L, 100000L};
+const int32 promoThresholds[] = {1500L, 6000L, 12000L, 25000L, 50000L, 100000L};
 
 /* Medal name pointer table */
 const char *medalNames[] = {
@@ -56,7 +56,7 @@ const char *medalNames[] = {
 /* Medal score thresholds, one per entry in medalNames[] (5: AFCM..CMOH), in
  * ascending order so the idx=4..0 scan in showPostMissionAwards awards the
  * highest medal whose threshold is met. */
-extern const int32 medalThresholds[] = {1000L, 2500L, 4000L, 6400L, 7800L};
+const int32 medalThresholds[] = {1000L, 2500L, 4000L, 6400L, 7800L};
 
 /* not used */
 const uint8 medalTrailingData[] = {4, 3, 3, 2, 7, 5, 3, 2, 8, 7, 4, 2, 8, 6, 5, 3};

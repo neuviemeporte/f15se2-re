@@ -5,29 +5,24 @@
 #include "egcombat.h"
 #include "egdata.h"
 #include "egflight.h"
-#include "egframe.h"
 #include "egmath.h"
 #include "egdraw.h"
 #include "egtacmap.h"
 #include "egtarget.h"
-#include "egthreat.h"
 #include "egtypes.h"
 #include "egscope.h"
-#include "offsets.h"
-#include "pointers.h"
-#include "log.h"
-#include "slot.h"
 #include "const.h"
 
 #include "comm.h"
 
 #include <dos.h>
-#include <conio.h>
 #include <bios.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <memory.h>
+
+int16 autoLockPauseFrames;
+/* Set when the player asked for the next ground target, which stops the automatic search */
+int16 lockHeldFlag;
 
 static int16 hasLock;
 static int16 targetRange;
@@ -67,7 +62,7 @@ void updateTargetsAndDrawObjects(void) {
 
     /* The target view draws the player's plane here instead of further down. */
     if (curViewNo == VIEW_TARGET) {
-        drawWorldObject(6, (int32)playerJetFinePosX, 0x01000000L - playerJetFinePosY,
+        drawWorldObject(MODEL_F15, (int32)playerJetFinePosX, 0x01000000L - playerJetFinePosY,
                         scaledAltitude + 0x10, ourHeading, ourPitch, ourRoll, 2);
     }
 
@@ -143,7 +138,7 @@ void updateTargetsAndDrawObjects(void) {
                               particles[objIndex].alt);
             if (screenProjectedDist < 0 && screenProjectedDist > -0x100) {
                 drawWorldObject(
-                    ((smokeParticleSlot - objIndex) & 7) < 4 ? 3 : 17,
+                    ((smokeParticleSlot - objIndex) & 7) < 4 ? MODEL_SMOKE_NEW : MODEL_SMOKE_OLD,
                     (int32)particles[objIndex].mapX << 5,
                     (int32)particles[objIndex].mapY << 5,
                     particles[objIndex].alt, 0,
@@ -199,7 +194,7 @@ void updateTargetsAndDrawObjects(void) {
                             deckAltitude = 0x80;
                         }
                         if (scaledAltitude != 0x80 || deckAltitude == 0x80) {
-                            drawWorldObject(5, mapPlaneList[objIndex].worldX, mapPlaneList[objIndex].worldY,
+                            drawWorldObject(MODEL_AIRCRAFT_SHADOW, mapPlaneList[objIndex].worldX, mapPlaneList[objIndex].worldY,
                                             deckAltitude, mapPlaneList[objIndex].heading, 0, 0,
                                             2 - signOf(depthShift));
                         }
@@ -249,11 +244,11 @@ void updateTargetsAndDrawObjects(void) {
         }
     }
 
-    /* The falling wreck */
+    /* The parachute of the last aircraft that was shot down */
     if (shotDownPlaneHeight > 0) {
         projectWorldToHud(shotDownPlaneX, shotDownPlaneY, shotDownPlaneHeight);
         if (screenProjectedDist < 0 && screenProjectedDist > -0x100) {
-            drawWorldObject(14,
+            drawWorldObject(MODEL_PARACHUTE,
                             (int32)shotDownPlaneX << 5,
                             (int32)shotDownPlaneY << 5,
                             shotDownPlaneHeight, 0, 0, 0,
@@ -266,12 +261,12 @@ void updateTargetsAndDrawObjects(void) {
     if (curViewNo == VIEW_TARGET) return;
     if (scaledAltitude == 0 && ejected != 0) return;
 
-    drawWorldObject(((ownAircraftFlags & PLAYERF_GEAR_UP) == 0) + 6, (int32)playerJetFinePosX,
+    drawWorldObject(((ownAircraftFlags & PLAYERF_GEAR_UP) == 0) + MODEL_F15, (int32)playerJetFinePosX,
                     0x01000000L - playerJetFinePosY, scaledAltitude + 0x10, ourHeading, ourPitch, ourRoll,
                     2 - depthShift);
 
     if (scaledAltitude < 1000 && nightMode == 0) {
-        drawWorldObject(21, (int32)playerJetFinePosX, 0x01000000L - playerJetFinePosY,
+        drawWorldObject(MODEL_F15_SHADOW, (int32)playerJetFinePosX, 0x01000000L - playerJetFinePosY,
                         surfaceGroundHeight, ourHeading, 0, 0, 2);
     }
 }

@@ -9,7 +9,5 @@ void raiseAlert();
 int16 computeThreatScore();
 void updateAircraft(void);
 void launchAircraft(int16 slot, int16 baseIdx);
-int16 rangeApprox(int16 dx, int16 dy);
-int16 sinMul(int16 angle, int16 value);
 
 #endif /* F15_SE2_EGTHREAT */

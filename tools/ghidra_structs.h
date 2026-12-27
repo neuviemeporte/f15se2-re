@@ -16,3 +16,4 @@
 
 #include "../src/struct.h"
 #include "../src/comm.h"
+#include "../src/egtypes.h"

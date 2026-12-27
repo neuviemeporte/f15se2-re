@@ -14,5 +14,8 @@ int16 cosMul(int16 angle, int16 value);
 int16 signOf(int16 value);
 void seedRng(void);
 int16 readButton(int16 button);
+int16 randomRange(int16);
+int16 rangeApprox(int16 dx, int16 dy);
+int16 sinMul(int16 angle, int16 value);
 
 #endif /* F15_SE2_EGMATH */

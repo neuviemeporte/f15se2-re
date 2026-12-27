@@ -109,7 +109,7 @@ void drawWrappedText(struct PageDesc *page, char *str, uint16 maxWidth, int16 x,
     char *lineStart;
     char *strStart;
     int16 unusedC, charCount;
-#ifdef BUGFIX
+#ifdef STRICT_TYPES
     char *scanPos;
 #else
     uint8 *scanPos;
@@ -174,8 +174,8 @@ void drawStringCentered(struct PageDesc *page, const char *str, int16 startx, in
 
 int16 stringWidth(struct PageDesc *page, const char *str) {
     int16 strWidth;
-#ifdef BUGFIX
-    const char *ptr; // clang errors due to wrong type but char does change the binary
+#ifdef STRICT_TYPES
+    const char *ptr;
 #else
     const uint8 *ptr;
 #endif
@@ -191,7 +191,7 @@ int16 stringWidth(struct PageDesc *page, const char *str) {
 
 void formatLong(int32 value, char *buf) {
     int8 hasDigit, digitNo;
-#ifdef BUGFIX
+#ifdef STRICT_TYPES
     char *out;
 #else
     int8 *out;
@@ -267,7 +267,7 @@ void formatInt(int16 value, char *buf) {
     *out = 0;
 }
 
-/* Wait for more than this many timer ticks */
+/* not used. Wait for more than this many timer ticks */
 void timerWait(uint16 ticks) {
     timerCounter = 0;
     setTimerIrqHandler();

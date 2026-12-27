@@ -1,9 +1,7 @@
 /* Sprite display */
 #include "stdata.h"
 #include "stsprit.h"
-#include "gfx.h"
 #include "slot.h"
-#include "log.h"
 
 struct SpriteParams spriteParams = {
     0, 0, 0, 0, 0, 0, 0, 0,        /* bufPtr..height */

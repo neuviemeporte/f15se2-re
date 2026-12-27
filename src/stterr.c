@@ -3,14 +3,9 @@
 #include "struct.h"
 #include "stdata.h"
 #include "stterr.h"
-#include "pointers.h"
 #include "comm.h"
-#include "log.h"
-#include "const.h"
 
-#include <memory.h>
 #include <dos.h>
-#include <string.h>
 #include <stdio.h>
 
 /* Private helpers for this translation unit. */
@@ -18,11 +13,11 @@ uint32 scaleCoordToLod(int16, uint32);
 int16 lookupGridCell(int16, int16, int16);
 
 /* The cell itself and its neighbours */
-extern const int16 dirDeltaX[] = {-1, 1, 1, -1, 0, 1, 0, -1, 0};
-extern const int16 dirDeltaY[] = {1, 1, -1, -1, 1, 0, -1, 0, 0, -8192, -4096};
-extern const int16 gridLevelSize[] = {0, 0x1000, 0x2000, 0x400, 0x100, 0x40, 0x10, 4};
+const int16 dirDeltaX[] = {-1, 1, 1, -1, 0, 1, 0, -1, 0};
+const int16 dirDeltaY[] = {1, 1, -1, -1, 1, 0, -1, 0, 0, -8192, -4096};
+const int16 gridLevelSize[] = {0, 0x1000, 0x2000, 0x400, 0x100, 0x40, 0x10, 4};
 
-struct NearestTerrain *findNearestTileObject(int32 worldX, int32 worldY) {
+struct TileObject *findNearestTileObject(int32 worldX, int32 worldY) {
     int16 offsetY, dist, stepX, stepY, level, cellX, i, cellY, objNum, distY, terrainX, tileNum;
     uint32 fx;
     int16 offsetX, distX, terrainY;
@@ -42,8 +37,8 @@ struct NearestTerrain *findNearestTileObject(int32 worldX, int32 worldY) {
             terrainY += stepY;
             tileNum = lookupGridCell(level, terrainX += stepX, terrainY);
             if (tileNum != -1) {
-                nextTileObj = terrainTileStarts[level].entries[tileNum];
-                for (objNum = 0; tileObjectCounts[level].entries[tileNum] > objNum; objNum++) {
+                nextTileObj = terrainTileStarts[level][tileNum];
+                for (objNum = 0; tileObjectCounts[level][tileNum] > objNum; objNum++) {
                     if (objTargetKind[nextTileObj->shape] != 0) {
                         distX = nextTileObj->x + offsetX;
                         distY = nextTileObj->y + offsetY;

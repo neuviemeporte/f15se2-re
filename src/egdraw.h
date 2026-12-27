@@ -18,5 +18,6 @@ void drawNumber(int16, int16, int16, int16);
 int16 readScreenPixel(int16 screenX, int16 screenY);
 void showTopMessage(const char *src);
 void showBottomMessage(char *message);
+int16 weaponEffectOnTarget(int16 weaponIdx, int16 targetIdx);
 
 #endif /* F15_SE2_EGDRAW */

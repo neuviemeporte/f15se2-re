@@ -6,18 +6,18 @@
 #include "egmath.h"
 #include "egtypes.h"
 #include "offsets.h"
-#include "pointers.h"
 #include "log.h"
 #include "slot.h"
 #include "const.h"
 #include "comm.h"
 
 #include <dos.h>
-#include <conio.h>
 #include <bios.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+/* Points to the BIOS counter that turns the diskette motor off */
+uint8 FAR *bdaDisketteMotorCountdown;
 
 uint8 dacSupported = 0;
 uint8 exitCode = 0x81;

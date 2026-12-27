@@ -8,17 +8,12 @@
 #include "egdraw.h"
 #include "egtacmap.h"
 #include "egtypes.h"
-#include "offsets.h"
-#include "pointers.h"
-#include "log.h"
 #include "slot.h"
 #include "const.h"
 #include "comm.h"
 
 #include <dos.h>
-#include <conio.h>
 #include <bios.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -299,9 +294,9 @@ void handleControls(uint16 scanCode) {
         fireCooldown = 4;
     }
 
-    switchIndicatorColor(3, (ownAircraftFlags & PLAYERF_GEAR_UP)       ? 4
+    switchIndicatorColor(3, (ownAircraftFlags & PLAYERF_GEAR_UP)           ? 4
                             : (currentSpeedKnots < 250 || (frameTick & 1)) ? 2
-                                                                       : 10);
+                                                                           : 10);
 
     switchIndicatorColor(2, (ownAircraftFlags & PLAYERF_BRAKES) ? 14
                             : (uint8)gfxModeUnset != 0          ? 3
@@ -310,7 +305,7 @@ void handleControls(uint16 scanCode) {
 
 /* voiceCueThresholds[0..2]: per-weapon digital-voice-cue thresholds (vs voiceDataSize). */
 // BUGFIX: playVoiceCue(4) reads past the end of this array.
-extern const uint16 voiceCueThresholds[3] = {0x31F3, 0x4796, 0x5C92};
+const uint16 voiceCueThresholds[3] = {0x31F3, 0x4796, 0x5C92};
 
 // ==== seg000:0xd9db ====
 

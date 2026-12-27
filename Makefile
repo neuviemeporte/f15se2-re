@@ -113,7 +113,7 @@ START_MAP := $(MAPDIR)/start.map
 START_LINKMAP := $(BUILDDIR)/start.map:link
 START_ASM := sttitle.asm
 START_SRC := stmain.c stmissn.c stsprit.c stpilot.c stterr.c st3dload.c stgen.c stdata.c
-START_BASEHDR = $(addprefix $(SRCDIR)/,sttypes.h stdata.h stcode.h stmain.h stmissn.h stsprit.h stpilot.h stterr.h st3dload.h stgen.h)
+START_BASEHDR = $(addprefix $(SRCDIR)/,shared/globals.h sttypes.h stdata.h stcode.h stmain.h stmissn.h stsprit.h stpilot.h stterr.h st3dload.h stgen.h)
 START_COBJ := $(call cobj,$(BUILDDIR),$(START_SRC))
 # In the order of map/start.map
 START_OBJ := $(call sharedobj,stmain stmissn stsprit text sttimer sttitle stpilot \
@@ -159,18 +159,21 @@ $(START_DEBUG): $(DEBUGDIR) $(START_DBG_OBJ)
 # start.exe NO_ASM build
 #
 NOASMDIR := noasm_build
+# BUGFIX fixes bugs of the original. STRICT_TYPES changes types and arguments that MSC accepts but a C++
+# compiler does not, without a difference in what the game does.
+NOASM_DEFS := /DNO_ASM /DBUGFIX /DSTRICT_TYPES
 START_NOASM := $(NOASMDIR)/start.exe
 NOASM_SRC := $(START_SRC) slottram.c ovlpatch.c
-NOASM_SHARED_SRC := file_io.c timer.c miscimpl.c gfximpl.c picimpl.c ovlimpl.c
+NOASM_SHARED_SRC := file_io.c timer.c miscimpl.c gfximpl.c picimpl.c ovlimpl.c asmdata.c
 NOASM_SHARED_COBJ := $(call cobj,$(NOASMDIR),$(SHARED_C))
 NOASM_COBJ := $(call cobj,$(NOASMDIR),$(NOASM_SRC)) $(addprefix $(NOASMDIR)/,$(NOASM_SHARED_SRC:.c=.obj))
 NOASM_OBJ := $(NOASM_COBJ) $(NOASM_SHARED_COBJ) $(NOASMDIR)/egregsh.obj
 $(NOASM_COBJ): $(START_BASEHDR)
 # /Ox breaks the timer-polled busy-waits (MSC 5.1 hoists the non-volatile poll
 # out of the loop and its `volatile` is non-functional), so stay at /Gs.
-$(NOASM_COBJ): MSC_CFLAGS := /Gs /Id:\f15-se2 /DNO_ASM /DBUGFIX
+$(NOASM_COBJ): MSC_CFLAGS := /Gs /Id:\f15-se2 $(NOASM_DEFS)
 $(NOASM_SHARED_COBJ): $(SRCDIR)/shared/common.h
-$(NOASM_SHARED_COBJ): MSC_CFLAGS := /Gs /I.. /Id:\f15-se2 /DNO_ASM /DBUGFIX
+$(NOASM_SHARED_COBJ): MSC_CFLAGS := /Gs /I.. /Id:\f15-se2 $(NOASM_DEFS)
 $(START_NOASM): | $(NOASMDIR)
 $(START_NOASM): $(NOASM_OBJ)
 	@$(DOSBUILD) link $(LINK_TOOLCHAIN) -i $(NOASM_OBJ) -o $@ -f "$(LINKFLAGS)" -l "slibce.lib"
@@ -190,11 +193,11 @@ NOASM_F15_COBJ := $(call cobj,$(NOASMDIR),$(NOASM_F15_SRC))
 NOASM_F15_OBJ := $(NOASM_F15_COBJ) $(NOASMDIR)/regshim.obj
 # Not byte-matched against an original (no verify target), so build for
 # maximum optimization. /Ox = max opt favoring speed (implies /Gs).
-$(NOASM_F15_COBJ): MSC_CFLAGS := /Ox /Id:\f15-se2 /DNO_ASM /DBUGFIX /DDEBUG
+$(NOASM_F15_COBJ): MSC_CFLAGS := /Ox /Id:\f15-se2 $(NOASM_DEFS) /DDEBUG
 # The pixel loops use the memset/memcpy intrinsics on far pointers, which takes the
 # compact model (/AC). Its code is near, so it links with the small model; /Zl drops
 # the record that would pull in the compact model's own library.
-$(NOASMDIR)/gfx_blit.obj: MSC_CFLAGS := /Ox /AC /Zl /Id:\f15-se2 /DNO_ASM /DBUGFIX
+$(NOASMDIR)/gfx_blit.obj: MSC_CFLAGS := /Ox /AC /Zl /Id:\f15-se2 $(NOASM_DEFS)
 $(F15_NOASM): | $(NOASMDIR)
 $(F15_NOASM): $(NOASM_F15_OBJ)
 	@$(DOSBUILD) link $(LINK_TOOLCHAIN) -i $(NOASM_F15_OBJ) -o $@ -f "$(LINKFLAGS)"
@@ -206,7 +209,7 @@ $(NOASMDIR)/%.obj: $(SRCDIR)/%.c $(HDRS) | $(NOASMDIR)
 	@$(DOSBUILD) cc $(C_TOOLCHAIN) -i $< -o $@ -f "$(MSC_CFLAGS)"
 
 $(NOASMDIR)/%.obj: $(SRCDIR)/shared/%.c $(HDRS) | $(NOASMDIR)
-	@$(DOSBUILD) cc $(C_TOOLCHAIN) -i $< -o $@ -f "/Gs /I.. /Id:\f15-se2 /DNO_ASM /DBUGFIX"
+	@$(DOSBUILD) cc $(C_TOOLCHAIN) -i $< -o $@ -f "/Gs /I.. /Id:\f15-se2 $(NOASM_DEFS)"
 
 $(NOASMDIR)/%.obj: $(SRCDIR)/%.asm | $(NOASMDIR) $(ASM)
 	$(ASM) $(ASMFLAGS) -Fo$@ $<
@@ -228,20 +231,20 @@ EGAME_NOASM_SHARED := timer.c miscimpl.c gfximpl.c picimpl.c ovlimpl.c file_io.c
 EGAME_NOASM_COBJ := $(call cobj,$(NOASMDIR),$(EGAME_NOASM_SRC)) $(addprefix $(NOASMDIR)/,$(EGAME_NOASM_SHARED:.c=.obj))
 EGAME_NOASM_OBJ := $(EGAME_NOASM_COBJ) $(NOASMDIR)/egregsh.obj
 # /Os (favour size) keeps the egame C + shared basics inside the 64K _TEXT.
-$(EGAME_NOASM_COBJ): MSC_CFLAGS := /Gs /Os /Id:\f15-se2 /DNO_ASM /DBUGFIX
+$(EGAME_NOASM_COBJ): MSC_CFLAGS := /Gs /Os /Id:\f15-se2 $(NOASM_DEFS)
 # timer.c stays at /Gs: MSC's size/speed optimiser hoists its timer-polled
 # busy-waits (its `volatile` is non-functional in 5.1), breaking frame pacing.
-$(NOASMDIR)/timer.obj: MSC_CFLAGS := /Gs /Id:\f15-se2 /DNO_ASM /DBUGFIX
+$(NOASMDIR)/timer.obj: MSC_CFLAGS := /Gs /Id:\f15-se2 $(NOASM_DEFS)
 # The HUD and the 3D renderer are too large for the shared _TEXT, so they each get
 # their own code segment (/NT). MSC emits near calls to its `long` math helpers in
 # the small model, which can't leave the segment; the medium model (/AM) makes them
 # far calls, to the copies in mlibcr.lib. /Zl drops the default library record, which
 # would name the medium model's combined library.
-$(NOASMDIR)/eghudr.obj: MSC_CFLAGS := /Gs /Ot /AM /Zl /Id:\f15-se2 /DNO_ASM /DBUGFIX /NT EGHUD_TEXT
-$(NOASMDIR)/eg3drast.obj: MSC_CFLAGS := /Gs /Ot /AM /Zl /Id:\f15-se2 /DNO_ASM /DBUGFIX /NT EG3D_TEXT
+$(NOASMDIR)/eghudr.obj: MSC_CFLAGS := /Gs /Ot /AM /Zl /Id:\f15-se2 $(NOASM_DEFS) /NT EGHUD_TEXT
+$(NOASMDIR)/eg3drast.obj: MSC_CFLAGS := /Gs /Ot /AM /Zl /Id:\f15-se2 $(NOASM_DEFS) /NT EG3D_TEXT
 # egtick.c (per-tick timer hook) lives in its own far segment: shared _TEXT is
 # full and the hook is reached via a far function pointer (segment irrelevant).
-$(NOASMDIR)/egtick.obj: MSC_CFLAGS := /Gs /Os /Id:\f15-se2 /DNO_ASM /DBUGFIX /NT EGTICK_TEXT
+$(NOASMDIR)/egtick.obj: MSC_CFLAGS := /Gs /Os /Id:\f15-se2 $(NOASM_DEFS) /NT EGTICK_TEXT
 $(EGAME_NOASM): | $(NOASMDIR)
 $(EGAME_NOASM): $(EGAME_NOASM_OBJ)
 	@$(DOSBUILD) link $(LINK_TOOLCHAIN) -i $(EGAME_NOASM_OBJ) -o $@ -f "$(LINKFLAGS)" -l "slibce.lib mlibcr.lib"
@@ -261,7 +264,7 @@ EGAME_ASM := egdgtl.asm egclip.asm eghoriz.asm egscene.asm egmodel.asm egtrig.as
 # The reference build gets byte_228D0/byte_2D6A4 from egfarbu2.asm (two distinct
 # symbols at fixed offsets); the NO_ASM build uses egfarbuf.c (single buffer) instead.
 EGAME_SRC := egmain.c egskygnd.c egframe.c eg3dview.c eg3dproj.c eg3dgrid.c eg3dload.c eg3dmap.c eg3dvp.c eg3dcam.c egflight.c egthreat.c egcombat.c egtacmap.c egdraw.c egscope.c egtarget.c egmath.c egkeys.c egdata.c egvga.c
-EGAME_BASEHDR = $(addprefix $(SRCDIR)/,egtypes.h egdata.h egcode.h eg3dcam.h eg3dgrid.h eg3dload.h eg3dmap.h eg3dproj.h eg3dview.h eg3dvp.h egcombat.h egflight.h egframe.h egkeys.h egmath.h egskygnd.h egtacmap.h egdraw.h egtarget.h egthreat.h egscope.h)
+EGAME_BASEHDR = $(addprefix $(SRCDIR)/,shared/globals.h egtypes.h egdata.h egcode.h eg3dcam.h eg3dgrid.h eg3dload.h eg3dmap.h eg3dproj.h eg3dview.h eg3dvp.h egcombat.h egflight.h egframe.h egkeys.h egmath.h egskygnd.h egtacmap.h egdraw.h egtarget.h egthreat.h egscope.h)
 EGAME_COBJ := $(call cobj,$(BUILDDIR),$(EGAME_SRC))
 # In the order of map/egame.map
 EGAME_OBJ := $(call sharedobj,egmain egdgtl egskygnd egovlld egframe slots eg3dview eg3dproj eg3dgrid eg3dload egclip \
@@ -336,7 +339,7 @@ END_EXE := $(BUILDDIR)/end.exe
 END_MAP := $(MAPDIR)/end.map
 END_LINKMAP := $(BUILDDIR)/end.map:link
 END_SRC := enmain.c enworld.c eninput.c enaward.c endbrui.c endbrf.c endata.c
-END_BASEHDR = $(addprefix $(SRCDIR)/,endtypes.h endata.h enaward.h endbrui.h endbrf.h eninput.h enworld.h)
+END_BASEHDR = $(addprefix $(SRCDIR)/,shared/globals.h endtypes.h endata.h enaward.h endbrui.h endbrf.h eninput.h enworld.h)
 END_COBJ := $(call cobj,$(BUILDDIR),$(END_SRC))
 # In the order of map/end.map
 END_OBJ := $(call sharedobj,enmain enworld eninput endata text strmem enovlld slots draw2d joystick cbreak \
@@ -383,8 +386,8 @@ NOASM_END_OBJ := $(NOASM_END_COBJ) $(NOASM_SHARED_COBJ) $(NOASMDIR)/egregsh.obj
 $(NOASM_END_COBJ): $(END_BASEHDR)
 # /Ox breaks the timer-polled busy-waits (MSC 5.1 hoists the non-volatile poll
 # out of the loop and its `volatile` is non-functional), so stay at /Gs.
-$(NOASM_END_COBJ): MSC_CFLAGS := /Gs /Id:\f15-se2 /DNO_ASM /DBUGFIX
-$(NOASMDIR)/slottram.obj: MSC_CFLAGS := /Gs /Ox /Id:\f15-se2 /DNO_ASM /DBUGFIX /NT EGSLOT_TEXT
+$(NOASM_END_COBJ): MSC_CFLAGS := /Gs /Id:\f15-se2 $(NOASM_DEFS)
+$(NOASMDIR)/slottram.obj: MSC_CFLAGS := /Gs /Ox /Id:\f15-se2 $(NOASM_DEFS) /NT EGSLOT_TEXT
 $(END_NOASM): | $(NOASMDIR)
 $(END_NOASM): $(NOASM_END_OBJ)
 	@$(DOSBUILD) link $(LINK_TOOLCHAIN) -i $(NOASM_END_OBJ) -o $@ -f "$(LINKFLAGS)" -l "slibce.lib"

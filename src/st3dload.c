@@ -1,14 +1,14 @@
 /* Grid/terrain parsing entry point */
-#include "stcode.h"
 #include "stdata.h"
 #include "st3dload.h"
+#include "stgen.h"
 #include "const.h"
-#include "shared/common.h"
-#include "log.h"
 
 #include <stdio.h>
 #include <conio.h>
 #include <string.h>
+
+struct TileSceneObject terrainObjBuf[500];
 
 /* Private helpers for this translation unit. */
 void load3DT(char *filename);
@@ -24,7 +24,7 @@ static int16 unusedStatic;
 int16 tileFileSignature = SIGNATURE_3DT;
 /* How many tiles there are at each scale, and how many objects each tile has */
 uint16 tileCounts[5] = {32, 32, 32, 32, 32};
-struct TerrainCountTable tileObjectCounts[5] = {{{0}}};
+uint16 tileObjectCounts[5][32] = {{0}};
 int16 gridFileSignature = SIGNATURE_3DG;
 #ifndef NO_ASM
 int16 unusedGridValue = -1;
@@ -56,13 +56,13 @@ void load3DT(char *filename) {
                     showMsgWaitKey("Too many tiles.");
                     return;
                 }
-                fread(&tileObjectCounts[level], 2, tileCounts[level], diskFilePtr);
+                fread(tileObjectCounts[level], 2, tileCounts[level], diskFilePtr);
             }
             dataPos = 0;
             for (level = 0; level < 5; level = level + 1) {
                 for (tile = 0; tileCounts[level] > tile; tile++) {
-                    terrainTileStarts[level].entries[tile] = (struct TileSceneObject *)((uint8 *)terrainObjBuf + dataPos);
-                    for (tileNum = 0; tileNum < tileObjectCounts[level].entries[tile]; tileNum++) {
+                    terrainTileStarts[level][tile] = (struct TileSceneObject *)((uint8 *)terrainObjBuf + dataPos);
+                    for (tileNum = 0; tileNum < tileObjectCounts[level][tile]; tileNum++) {
                         if (dataPos > 3500) {
                             showMsgWaitKey("Too much tile data");
                             return;

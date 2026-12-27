@@ -59,7 +59,7 @@ int16 readFileFar(int16 handle, uint16 count, void FAR *buf);
 int16 writeFileFar(int16 handle, uint16 count, const void FAR *buf, int16 offset);
 
 /* pictures - pictures.c, picshow.asm */
-#ifdef BUGFIX
+#ifdef STRICT_TYPES
 void openShowPic(const char *filename, int16 page);
 void showPicFile(int16 handle, int16 pageNum);
 #else
