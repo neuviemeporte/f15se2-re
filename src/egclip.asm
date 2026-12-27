@@ -1,22 +1,22 @@
 ; egclip.asm - polygon outlines, projection of vertices, and clipping of lines in 32 bits
 .MODEL large
 
-EXTRN _g_clipMaxX:word
-EXTRN _g_clipMaxY:word
-EXTRN _g_dirtyRectMaxY:word
-EXTRN _g_dirtyRectMinY:word
-EXTRN _g_extraScaleShift:byte
-EXTRN _g_halfScaleRender:byte
-EXTRN _g_lineX1:word
-EXTRN _g_lineX2:word
-EXTRN _g_lineY1:word
-EXTRN _g_lineY2:word
-EXTRN _g_viewCenterX:word
-EXTRN _g_viewCenterY:word
+EXTRN _clipMaxX:word
+EXTRN _clipMaxY:word
+EXTRN _dirtyRectMaxY:word
+EXTRN _dirtyRectMinY:word
+EXTRN _extraScaleShift:byte
+EXTRN _halfScaleRender:byte
+EXTRN _lineX1:word
+EXTRN _lineX2:word
+EXTRN _lineY1:word
+EXTRN _lineY2:word
+EXTRN _viewCenterX:word
+EXTRN _viewCenterY:word
 EXTRN _gfx_dirtyRect:far
 EXTRN _gfx_nop22:far
 EXTRN _gfx_setDrawColor:far
-EXTRN g_spanMinX:byte
+EXTRN spanMinX:byte
 EXTRN vtxCamX:word
 EXTRN vtxCamY:word
 EXTRN vtxDepth:word
@@ -33,9 +33,9 @@ PUBLIC clipLineSubdivP1Outside
 PUBLIC clipMidpointSubdivide
 PUBLIC clipPointInside
 PUBLIC computeClipOutcode
-PUBLIC drawPolygonOutline
+PUBLIC fillPolygon
 PUBLIC installDivZeroHandler
-PUBLIC installDivZeroVector
+PUBLIC restoreDivZeroVector
 PUBLIC pointOnClipEdge
 PUBLIC projectVertexToScreen
 PUBLIC rejectClippedLine
@@ -49,75 +49,75 @@ PUBLIC _clipLineSubdivP1Outside
 PUBLIC _clipMidpointSubdivide
 PUBLIC _clipPointInside
 PUBLIC _computeClipOutcode
-PUBLIC _drawPolygonOutline
+PUBLIC _fillPolygon
 PUBLIC _installDivZeroHandler
-PUBLIC _installDivZeroVector
+PUBLIC _restoreDivZeroVector
 PUBLIC _pointOnClipEdge
 PUBLIC _projectVertexToScreen
 PUBLIC _rejectClippedLine
 PUBLIC _writeClippedEnd
 PUBLIC _writeClippedStart
-PUBLIC _g_savedDivZeroVecOff
-PUBLIC _g_savedDivZeroVecSeg
-PUBLIC _g_clipP1xLo
-PUBLIC _g_clipP1xHi
-PUBLIC _g_clipP1yLo
-PUBLIC _g_clipP1yHi
-PUBLIC _g_clipP2xLo
-PUBLIC _g_clipP2xHi
-PUBLIC _g_clipP2yLo
-PUBLIC _g_clipP2yHi
-PUBLIC _g_clipMidxLo
-PUBLIC _g_clipMidxHi
-PUBLIC _g_clipMidyLo
-PUBLIC _g_clipMidyHi
-PUBLIC _g_clipOutcode1
-PUBLIC _g_clipOutcode2
-PUBLIC _g_clipNeedsSubdiv
-PUBLIC _g_clipSavedxLo
-PUBLIC _g_clipSavedxHi
-PUBLIC _g_clipSavedyLo
-PUBLIC _g_clipSavedyHi
-PUBLIC _g_clipSaved2xLo
-PUBLIC _g_clipSaved2xHi
-PUBLIC _g_clipSaved2yLo
-PUBLIC _g_clipSaved2yHi
+PUBLIC _savedDivZeroVecOff
+PUBLIC _savedDivZeroVecSeg
+PUBLIC _clipP1xLo
+PUBLIC _clipP1xHi
+PUBLIC _clipP1yLo
+PUBLIC _clipP1yHi
+PUBLIC _clipP2xLo
+PUBLIC _clipP2xHi
+PUBLIC _clipP2yLo
+PUBLIC _clipP2yHi
+PUBLIC _clipMidxLo
+PUBLIC _clipMidxHi
+PUBLIC _clipMidyLo
+PUBLIC _clipMidyHi
+PUBLIC _clipOutcode1
+PUBLIC _clipOutcode2
+PUBLIC _clipNeedsSubdiv
+PUBLIC _clipSavedxLo
+PUBLIC _clipSavedxHi
+PUBLIC _clipSavedyLo
+PUBLIC _clipSavedyHi
+PUBLIC _clipSaved2xLo
+PUBLIC _clipSaved2xHi
+PUBLIC _clipSaved2yLo
+PUBLIC _clipSaved2yHi
 
 .DATA
 
-_g_savedDivZeroVecOff dw 0
-_g_savedDivZeroVecSeg dw 0
+_savedDivZeroVecOff dw 0
+_savedDivZeroVecSeg dw 0
     dw 0 ; not used
 ; end points and middle of a line, 32 bits each
-_g_clipP1xLo dw 0
-_g_clipP1xHi dw 0
-_g_clipP1yLo dw 0
-_g_clipP1yHi dw 0
-_g_clipP2xLo dw 0
-_g_clipP2xHi dw 0
-_g_clipP2yLo dw 0
-_g_clipP2yHi dw 0
-_g_clipMidxLo dw 0
-_g_clipMidxHi dw 0
-_g_clipMidyLo dw 0
-_g_clipMidyHi dw 0
+_clipP1xLo dw 0
+_clipP1xHi dw 0
+_clipP1yLo dw 0
+_clipP1yHi dw 0
+_clipP2xLo dw 0
+_clipP2xHi dw 0
+_clipP2yLo dw 0
+_clipP2yHi dw 0
+_clipMidxLo dw 0
+_clipMidxHi dw 0
+_clipMidyLo dw 0
+_clipMidyHi dw 0
 ; which sides of the screen the end points are outside of
-_g_clipOutcode1 db 0
-_g_clipOutcode2 db 0
-_g_clipNeedsSubdiv db 0
-_g_clipSavedxLo dw 0
-_g_clipSavedxHi dw 0
-_g_clipSavedyLo dw 0
-_g_clipSavedyHi dw 0
-_g_clipSaved2xLo dw 0
-_g_clipSaved2xHi dw 0
-_g_clipSaved2yLo dw 0
-_g_clipSaved2yHi dw 0
+_clipOutcode1 db 0
+_clipOutcode2 db 0
+_clipNeedsSubdiv db 0
+_clipSavedxLo dw 0
+_clipSavedxHi dw 0
+_clipSavedyLo dw 0
+_clipSavedyHi dw 0
+_clipSaved2xLo dw 0
+_clipSaved2xHi dw 0
+_clipSaved2yLo dw 0
+_clipSaved2yHi dw 0
 
 seg001 segment word public 'CODE'
     assume cs:seg001
 
-drawPolygonOutline proc far
+fillPolygon proc far
     PUSH BP
     MOV BP,SP
     PUSH ES
@@ -131,32 +131,32 @@ drawPolygonOutline proc far
     MOV CX,[BP+8h]
     DEC CX
     LODSW
-    MOV [_g_lineX1],AX
+    MOV [_lineX1],AX
     PUSH AX
     LODSW
-    MOV [_g_lineY1],AX
+    MOV [_lineY1],AX
     PUSH AX
 loc_0025:
     PUSH CX
     LODSW
-    MOV [_g_lineX2],AX
+    MOV [_lineX2],AX
     PUSH AX
     LODSW
-    MOV [_g_lineY2],AX
+    MOV [_lineY2],AX
     PUSH AX
     PUSH SI
     CALL clipAndRasterizeEdgeImpl
     POP SI
-    POP WORD PTR [_g_lineY1]
-    POP WORD PTR [_g_lineX1]
+    POP WORD PTR [_lineY1]
+    POP WORD PTR [_lineX1]
     POP CX
     LOOP short loc_0025
-    POP WORD PTR [_g_lineY2]
-    POP WORD PTR [_g_lineX2]
+    POP WORD PTR [_lineY2]
+    POP WORD PTR [_lineX2]
     CALL clipAndRasterizeEdgeImpl
-    MOV AX,[_g_dirtyRectMinY]
-    MOV CX,[_g_dirtyRectMaxY]
-    MOV BX,offset g_spanMinX
+    MOV AX,[_dirtyRectMinY]
+    MOV CX,[_dirtyRectMaxY]
+    MOV BX,offset spanMinX
     call far ptr _gfx_dirtyRect
     call far ptr _gfx_nop22
     POP DI
@@ -165,7 +165,7 @@ loc_0025:
     POP ES
     POP BP
     RETF
-drawPolygonOutline endp
+fillPolygon endp
 
     db 0                            ; padding
 projectVertexToScreenThunk proc near
@@ -183,14 +183,14 @@ projectVertexToScreenThunk endp
 
 projectVertexToScreen proc near
     MOV CX,[BX+offset vtxDepth+2]
-    CMP BYTE PTR [_g_halfScaleRender],0h
+    CMP BYTE PTR [_halfScaleRender],0h
     JZ short loc_0085
     SHL CX,1
 loc_0085:
-    CMP BYTE PTR [_g_extraScaleShift],0h
+    CMP BYTE PTR [_extraScaleShift],0h
     JZ short loc_0096
     db 087h, 0D1h
-    MOV CL,[_g_extraScaleShift]
+    MOV CL,[_extraScaleShift]
     SAR DX,CL
     db 087h, 0D1h
 loc_0096:
@@ -203,7 +203,7 @@ loc_0096:
     IDIV CX
     CWD
     OR AX,AX
-    ADD AX,[_g_viewCenterX]
+    ADD AX,[_viewCenterX]
     ADC DX,BYTE PTR +0x0
     MOV [BX+offset vtxScreenX+2h],DX
     MOV [BX+offset vtxScreenX],AX
@@ -222,7 +222,7 @@ loc_0096:
     IDIV CX
     CWD
     OR AX,AX
-    ADD AX,[_g_viewCenterY]
+    ADD AX,[_viewCenterY]
     ADC DX,BYTE PTR +0x0
     MOV [BX+offset vtxScreenY+2h],DX
     MOV [BX+offset vtxScreenY],AX
@@ -260,28 +260,28 @@ installDivZeroHandler proc near
     SUB AX,AX
     MOV ES,AX
     MOV AX,[ES:0h]
-    MOV [_g_savedDivZeroVecOff],AX
+    MOV [_savedDivZeroVecOff],AX
     LEA AX,[divZeroStub]    ; INT 0 IP = seg001 offset of the stub
     MOV [ES:0h],AX
     MOV AX,[ES:2h]
-    MOV [_g_savedDivZeroVecSeg],AX
+    MOV [_savedDivZeroVecSeg],AX
     MOV AX,SEG divZeroStub  ; seg001 frame; SEG emits a relocation so the loader
     MOV [ES:2h],AX
     POP ES
     RET
 installDivZeroHandler endp
 
-installDivZeroVector proc near
+restoreDivZeroVector proc near
     PUSH ES
     SUB AX,AX
     MOV ES,AX
-    MOV AX,[_g_savedDivZeroVecOff]
+    MOV AX,[_savedDivZeroVecOff]
     MOV [ES:0h],AX
-    MOV AX,[_g_savedDivZeroVecSeg]
+    MOV AX,[_savedDivZeroVecSeg]
     MOV [ES:2h],AX
     POP ES
     RET
-installDivZeroVector endp
+restoreDivZeroVector endp
 
 clipLineSegmentThunk proc near
     PUSH BP
@@ -323,12 +323,12 @@ clipLineSegment proc near
     CMP DX,BX
     JNZ short loc_01A7
     MOV DX,AX
-    MOV AX,[_g_clipMaxX]
+    MOV AX,[_clipMaxX]
     CMP SI,AX
     JA short loc_01A7
     CMP BP,AX
     JA short loc_01A7
-    MOV AX,[_g_clipMaxY]
+    MOV AX,[_clipMaxY]
     CMP CX,AX
     JA short loc_01A7
     CMP DX,AX
@@ -336,45 +336,45 @@ clipLineSegment proc near
     RET
 loc_01A7:
     SUB AL,AL
-    MOV [_g_clipNeedsSubdiv],AL
+    MOV [_clipNeedsSubdiv],AL
     MOV BX,[DI]
-    MOV [_g_clipP1xLo],BX
+    MOV [_clipP1xLo],BX
     MOV CX,[DI+2h]
-    MOV [_g_clipP1xHi],CX
+    MOV [_clipP1xHi],CX
     MOV SI,[DI+4h]
-    MOV [_g_clipP1yLo],SI
+    MOV [_clipP1yLo],SI
     MOV DX,[DI+6h]
-    MOV [_g_clipP1yHi],DX
+    MOV [_clipP1yHi],DX
     CALL clipComputeOutcode
-    MOV [_g_clipOutcode1],AL
+    MOV [_clipOutcode1],AL
     JZ short loc_01D8
     CALL clampToClipEdge
     MOV [DI+2h],AX
     MOV [DI+6h],BP
 loc_01D8:
     MOV BX,[DI+8h]
-    MOV [_g_clipP2xLo],BX
+    MOV [_clipP2xLo],BX
     MOV CX,[DI+0Ah]
-    MOV [_g_clipP2xHi],CX
+    MOV [_clipP2xHi],CX
     MOV SI,[DI+0Ch]
-    MOV [_g_clipP2yLo],SI
+    MOV [_clipP2yLo],SI
     MOV DX,[DI+0Eh]
-    MOV [_g_clipP2yHi],DX
+    MOV [_clipP2yHi],DX
     CALL clipComputeOutcode
-    MOV [_g_clipOutcode2],AL
+    MOV [_clipOutcode2],AL
     JZ short loc_0205
     CALL clampToClipEdge
     MOV [DI+0Ah],AX
     MOV [DI+0Eh],BP
 loc_0205:
-    MOV AH,[_g_clipOutcode1]
-    MOV AL,[_g_clipOutcode2]
+    MOV AH,[_clipOutcode1]
+    MOV AL,[_clipOutcode2]
     OR AH,AL
-    TEST [_g_clipOutcode1],AL
+    TEST [_clipOutcode1],AL
     JNZ short loc_023B
     OR AL,AL
     JZ short loc_0223
-    MOV AL,[_g_clipOutcode1]
+    MOV AL,[_clipOutcode1]
     OR AL,AL
     JZ short loc_0227
     CALL clipLineSubdivP1Outside
@@ -383,10 +383,10 @@ loc_0223:
     CALL writeClippedStart
     RET
 loc_0227:
-    MOV BX,[_g_clipP1xLo]
-    MOV CX,[_g_clipP1xHi]
-    MOV SI,[_g_clipP1yLo]
-    MOV DX,[_g_clipP1yHi]
+    MOV BX,[_clipP1xLo]
+    MOV CX,[_clipP1xHi]
+    MOV SI,[_clipP1yLo]
+    MOV DX,[_clipP1yHi]
     CALL writeClippedEnd
     RET
 loc_023B:
@@ -395,18 +395,18 @@ loc_023B:
 clipLineSegment endp
 
 clipLineSubdivP1Outside proc near
-    MOV AX,[_g_clipP1xLo]
-    MOV [_g_clipMidxLo],AX
-    MOV AX,[_g_clipP1xHi]
-    MOV [_g_clipMidxHi],AX
-    MOV AX,[_g_clipP1yLo]
-    MOV [_g_clipMidyLo],AX
-    MOV AX,[_g_clipP1yHi]
-    MOV [_g_clipMidyHi],AX
-    MOV BX,[_g_clipP2xLo]
-    MOV CX,[_g_clipP2xHi]
-    MOV SI,[_g_clipP2yLo]
-    MOV DX,[_g_clipP2yHi]
+    MOV AX,[_clipP1xLo]
+    MOV [_clipMidxLo],AX
+    MOV AX,[_clipP1xHi]
+    MOV [_clipMidxHi],AX
+    MOV AX,[_clipP1yLo]
+    MOV [_clipMidyLo],AX
+    MOV AX,[_clipP1yHi]
+    MOV [_clipMidyHi],AX
+    MOV BX,[_clipP2xLo]
+    MOV CX,[_clipP2xHi]
+    MOV SI,[_clipP2yLo]
+    MOV DX,[_clipP2yHi]
     CALL clipLineMidpoint
     JZ short loc_0276
     MOV DX,[DI+0Eh]
@@ -414,28 +414,28 @@ clipLineSubdivP1Outside proc near
     CALL rejectClippedLine
     RET
 loc_0276:
-    MOV [_g_clipSaved2xLo],BX
-    MOV [_g_clipSaved2xHi],CX
-    MOV [_g_clipSaved2yLo],SI
-    MOV [_g_clipSaved2yHi],DX
+    MOV [_clipSaved2xLo],BX
+    MOV [_clipSaved2xHi],CX
+    MOV [_clipSaved2yLo],SI
+    MOV [_clipSaved2yHi],DX
     CALL writeClippedStart
-    MOV BX,[_g_clipSaved2xLo]
-    MOV CX,[_g_clipSaved2xHi]
-    MOV SI,[_g_clipSaved2yLo]
-    MOV DX,[_g_clipSaved2yHi]
+    MOV BX,[_clipSaved2xLo]
+    MOV CX,[_clipSaved2xHi]
+    MOV SI,[_clipSaved2yLo]
+    MOV DX,[_clipSaved2yHi]
     CALL writeClippedEnd
     RET
 clipLineSubdivP1Outside endp
 
 writeClippedStart proc near
-    MOV [_g_clipMidxLo],BX
-    MOV [_g_clipMidxHi],CX
-    MOV [_g_clipMidyLo],SI
-    MOV [_g_clipMidyHi],DX
-    MOV BX,[_g_clipP1xLo]
-    MOV CX,[_g_clipP1xHi]
-    MOV SI,[_g_clipP1yLo]
-    MOV DX,[_g_clipP1yHi]
+    MOV [_clipMidxLo],BX
+    MOV [_clipMidxHi],CX
+    MOV [_clipMidyLo],SI
+    MOV [_clipMidyHi],DX
+    MOV BX,[_clipP1xLo]
+    MOV CX,[_clipP1xHi]
+    MOV SI,[_clipP1yLo]
+    MOV DX,[_clipP1yHi]
     CALL clipMidpointSubdivide
     MOV [DI],BX
     MOV [DI+4h],SI
@@ -448,14 +448,14 @@ loc_02D1:
 writeClippedStart endp
 
 writeClippedEnd proc near
-    MOV [_g_clipMidxLo],BX
-    MOV [_g_clipMidxHi],CX
-    MOV [_g_clipMidyLo],SI
-    MOV [_g_clipMidyHi],DX
-    MOV BX,[_g_clipP2xLo]
-    MOV CX,[_g_clipP2xHi]
-    MOV SI,[_g_clipP2yLo]
-    MOV DX,[_g_clipP2yHi]
+    MOV [_clipMidxLo],BX
+    MOV [_clipMidxHi],CX
+    MOV [_clipMidyLo],SI
+    MOV [_clipMidyHi],DX
+    MOV BX,[_clipP2xLo]
+    MOV CX,[_clipP2xHi]
+    MOV SI,[_clipP2yLo]
+    MOV DX,[_clipP2yHi]
     CALL clipMidpointSubdivide
     MOV [DI+8h],BX
     MOV [DI+0Ch],SI
@@ -477,7 +477,7 @@ rejectClippedLine proc near
     MOV DX,0h
     TEST AL,8h
     JNZ short loc_0323
-    MOV DX,[_g_clipMaxX]
+    MOV DX,[_clipMaxX]
 loc_0323:
     MOV [DI],DX
     MOV AX,[DI+4h]
@@ -494,14 +494,14 @@ clipPointInside proc near
     JNZ short loc_0343
     CMP BX,BYTE PTR +0x0
     JZ short loc_0355
-    CMP BX,[_g_clipMaxX]
+    CMP BX,[_clipMaxX]
     JZ short loc_0355
 loc_0343:
     OR DX,DX
     JNZ short loc_0352
     CMP SI,BYTE PTR +0x0
     JZ short loc_036C
-    CMP SI,[_g_clipMaxY]
+    CMP SI,[_clipMaxY]
     JZ short loc_036C
 loc_0352:
     SUB AX,AX
@@ -513,7 +513,7 @@ loc_0355:
     JNZ short loc_0369
     CMP SI,BYTE PTR +0x0
     JC short loc_0369
-    CMP SI,[_g_clipMaxY]
+    CMP SI,[_clipMaxY]
     JA short loc_0369
     INC AX
 loc_0369:
@@ -526,7 +526,7 @@ loc_036C:
     JNZ short loc_0380
     CMP BX,BYTE PTR +0x0
     JC short loc_0380
-    CMP BX,[_g_clipMaxX]
+    CMP BX,[_clipMaxX]
     JA short loc_0380
     INC AX
 loc_0380:
@@ -545,7 +545,7 @@ loc_0390:
     XOR AL,9h
     OR CX,CX
     JNZ short loc_039E
-    CMP BX,[_g_clipMaxX]
+    CMP BX,[_clipMaxX]
     JA short loc_039E
     XOR AL,1h
 loc_039E:
@@ -558,7 +558,7 @@ loc_03A9:
     XOR AL,6h
     OR DX,DX
     JNZ short loc_03B7
-    CMP SI,[_g_clipMaxY]
+    CMP SI,[_clipMaxY]
     JA short loc_03B7
     XOR AL,2h
 loc_03B7:
@@ -588,7 +588,7 @@ clampToClipEdge proc near
     JNZ short loc_03E6
     SUB AH,AH
 loc_03E6:
-    OR [_g_clipNeedsSubdiv],AH
+    OR [_clipNeedsSubdiv],AH
     MOV BP,SI
     TEST AL,4h
     JZ short loc_03F3
@@ -596,7 +596,7 @@ loc_03E6:
 loc_03F3:
     TEST AL,2h
     JZ short loc_03FB
-    MOV BP,[_g_clipMaxY]
+    MOV BP,[_clipMaxY]
 loc_03FB:
     TEST AL,8h
     JZ short loc_0403
@@ -605,7 +605,7 @@ loc_03FB:
 loc_0403:
     TEST AL,1h
     JZ short loc_040B
-    MOV AX,[_g_clipMaxX]
+    MOV AX,[_clipMaxX]
     RET
 loc_040B:
     MOV AX,BX
@@ -613,24 +613,24 @@ loc_040B:
 clampToClipEdge endp
 
 clipMidpointSubdivide proc near
-    MOV AL,[_g_clipNeedsSubdiv]
+    MOV AL,[_clipNeedsSubdiv]
     OR AL,AL
     JNZ short loc_0418
     JMP near ptr loc_058A
 loc_0418:
     MOV BP,20h
 loc_041B:
-    MOV [_g_clipSavedxLo],BX
-    MOV [_g_clipSavedxHi],CX
-    MOV [_g_clipSavedyLo],SI
-    MOV [_g_clipSavedyHi],DX
+    MOV [_clipSavedxLo],BX
+    MOV [_clipSavedxHi],CX
+    MOV [_clipSavedyLo],SI
+    MOV [_clipSavedyHi],DX
 loc_042B:
-    ADD BX,[_g_clipMidxLo]
-    ADC CX,[_g_clipMidxHi]
+    ADD BX,[_clipMidxLo]
+    ADC CX,[_clipMidxHi]
     SAR CX,1
     RCR BX,1
-    ADD SI,[_g_clipMidyLo]
-    ADC DX,[_g_clipMidyHi]
+    ADD SI,[_clipMidyLo]
+    ADC DX,[_clipMidyHi]
     SAR DX,1
     RCR SI,1
     CALL clipPointInside
@@ -639,62 +639,62 @@ loc_042B:
     JZ short loc_0473
     CALL clipComputeOutcode
     JNZ short loc_041B
-    MOV [_g_clipMidxLo],BX
-    MOV [_g_clipMidxHi],CX
-    MOV [_g_clipMidyLo],SI
-    MOV [_g_clipMidyHi],DX
-    MOV BX,[_g_clipSavedxLo]
-    MOV CX,[_g_clipSavedxHi]
-    MOV SI,[_g_clipSavedyLo]
-    MOV DX,[_g_clipSavedyHi]
+    MOV [_clipMidxLo],BX
+    MOV [_clipMidxHi],CX
+    MOV [_clipMidyLo],SI
+    MOV [_clipMidyHi],DX
+    MOV BX,[_clipSavedxLo]
+    MOV CX,[_clipSavedxHi]
+    MOV SI,[_clipSavedyLo]
+    MOV DX,[_clipSavedyHi]
     JMP short loc_042B
 loc_0472:
     RET
 loc_0473:
-    MOV BX,[_g_clipMidxLo]
-    MOV CX,[_g_clipMidxHi]
-    MOV SI,[_g_clipMidyLo]
-    MOV DX,[_g_clipMidyHi]
+    MOV BX,[_clipMidxLo]
+    MOV CX,[_clipMidxHi]
+    MOV SI,[_clipMidyLo]
+    MOV DX,[_clipMidyHi]
     RET
 clipMidpointSubdivide endp
 
 clipLineMidpoint proc near
-    MOV AL,[_g_clipNeedsSubdiv]
+    MOV AL,[_clipNeedsSubdiv]
     OR AL,AL
     JNZ short loc_048E
     JMP near ptr loc_0550
 loc_048E:
     MOV BP,20h
 loc_0491:
-    MOV [_g_clipSavedxLo],BX
-    MOV [_g_clipSavedxHi],CX
-    MOV [_g_clipSavedyLo],SI
-    MOV [_g_clipSavedyHi],DX
+    MOV [_clipSavedxLo],BX
+    MOV [_clipSavedxHi],CX
+    MOV [_clipSavedyLo],SI
+    MOV [_clipSavedyHi],DX
 loc_04A1:
-    ADD BX,[_g_clipMidxLo]
-    ADC CX,[_g_clipMidxHi]
+    ADD BX,[_clipMidxLo]
+    ADC CX,[_clipMidxHi]
     SAR CX,1
     RCR BX,1
-    ADD SI,[_g_clipMidyLo]
-    ADC DX,[_g_clipMidyHi]
+    ADD SI,[_clipMidyLo]
+    ADC DX,[_clipMidyHi]
     SAR DX,1
     RCR SI,1
     CALL clipComputeOutcode
     JZ short loc_04EF
     DEC BP
     JZ short loc_04EF
-    TEST [_g_clipOutcode1],AL
+    TEST [_clipOutcode1],AL
     JZ short loc_0491
-    TEST [_g_clipOutcode2],AL
+    TEST [_clipOutcode2],AL
     JNZ short loc_04EF
-    MOV [_g_clipMidxLo],BX
-    MOV [_g_clipMidxHi],CX
-    MOV [_g_clipMidyLo],SI
-    MOV [_g_clipMidyHi],DX
-    MOV BX,[_g_clipSavedxLo]
-    MOV CX,[_g_clipSavedxHi]
-    MOV SI,[_g_clipSavedyLo]
-    MOV DX,[_g_clipSavedyHi]
+    MOV [_clipMidxLo],BX
+    MOV [_clipMidxHi],CX
+    MOV [_clipMidyLo],SI
+    MOV [_clipMidyHi],DX
+    MOV BX,[_clipSavedxLo]
+    MOV CX,[_clipSavedxHi]
+    MOV SI,[_clipSavedyLo]
+    MOV DX,[_clipSavedyHi]
     JMP short loc_04A1
 loc_04EF:
     OR AL,AL
@@ -704,11 +704,11 @@ clipLineMidpoint endp
 pointOnClipEdge proc near
     CMP BX,BYTE PTR +0x0
     JZ short loc_050B
-    CMP BX,[_g_clipMaxX]
+    CMP BX,[_clipMaxX]
     JZ short loc_050B
     CMP SI,BYTE PTR +0x0
     JZ short loc_051C
-    CMP SI,[_g_clipMaxY]
+    CMP SI,[_clipMaxY]
     JZ short loc_051C
     SUB AX,AX
     RET
@@ -716,7 +716,7 @@ loc_050B:
     SUB AX,AX
     CMP SI,BYTE PTR +0x0
     JL short loc_0519
-    CMP SI,[_g_clipMaxY]
+    CMP SI,[_clipMaxY]
     JG short loc_0519
     INC AX
 loc_0519:
@@ -726,7 +726,7 @@ loc_051C:
     SUB AX,AX
     CMP BX,BYTE PTR +0x0
     JL short loc_052A
-    CMP BX,[_g_clipMaxX]
+    CMP BX,[_clipMaxX]
     JG short loc_052A
     INC AX
 loc_052A:
@@ -739,14 +739,14 @@ computeClipOutcode proc near
     CMP BX,BYTE PTR +0x0
     JL short loc_053E
     XOR AL,9h
-    CMP BX,[_g_clipMaxX]
+    CMP BX,[_clipMaxX]
     JG short loc_053E
     XOR AL,1h
 loc_053E:
     CMP SI,BYTE PTR +0x0
     JL short loc_054D
     XOR AL,6h
-    CMP SI,[_g_clipMaxY]
+    CMP SI,[_clipMaxY]
     JG short loc_054D
     XOR AL,2h
 loc_054D:
@@ -756,8 +756,8 @@ computeClipOutcode endp
 
 loc_0550:
     PUSH DI
-    MOV CX,[_g_clipMidxLo]
-    MOV DX,[_g_clipMidyLo]
+    MOV CX,[_clipMidxLo]
+    MOV DX,[_clipMidyLo]
     MOV BP,10h
 loc_055C:
     MOV DI,BX
@@ -771,9 +771,9 @@ loc_0560:
     JZ short loc_0586
     DEC BP
     JZ short loc_0586
-    TEST [_g_clipOutcode1],AL
+    TEST [_clipOutcode1],AL
     JZ short loc_055C
-    TEST [_g_clipOutcode2],AL
+    TEST [_clipOutcode2],AL
     JNZ short loc_0586
     MOV CX,BX
     MOV DX,SI
@@ -786,8 +786,8 @@ loc_0586:
     RET
 loc_058A:
     PUSH DI
-    MOV CX,[_g_clipMidxLo]
-    MOV DX,[_g_clipMidyLo]
+    MOV CX,[_clipMidxLo]
+    MOV DX,[_clipMidyLo]
     MOV BP,10h
 loc_0596:
     MOV DI,BX
@@ -827,9 +827,9 @@ _clipLineSubdivP1Outside equ clipLineSubdivP1Outside
 _clipMidpointSubdivide equ clipMidpointSubdivide
 _clipPointInside equ clipPointInside
 _computeClipOutcode equ computeClipOutcode
-_drawPolygonOutline equ drawPolygonOutline
+_fillPolygon equ fillPolygon
 _installDivZeroHandler equ installDivZeroHandler
-_installDivZeroVector equ installDivZeroVector
+_restoreDivZeroVector equ restoreDivZeroVector
 _pointOnClipEdge equ pointOnClipEdge
 _projectVertexToScreen equ projectVertexToScreen
 _rejectClippedLine equ rejectClippedLine

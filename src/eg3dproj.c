@@ -21,13 +21,13 @@
 #include <string.h>
 
 /* The object being drawn, relative to the camera */
-static int16 g_objLocalX;
-static int16 g_objLocalY;
-static int16 g_objLocalZ;
+static int16 objLocalX;
+static int16 objLocalY;
+static int16 objLocalZ;
 
-/* Projection vertex-offset table for process3dg LOD expansion (eg3dproj),
+/* Projection vertex-offset table for lookupGridCell LOD expansion (eg3dproj),
    nine entries for each direction. The high detail loop takes 15, so it reads on into the next one. */
-extern const int16 g_dirGridOffsets[192] = {
+extern const int16 dirGridOffsets[192] = {
     -1, 1, 0, -1, 1, 0, -1, 1, 0, 2, 1, 2,
     0, 2, 1, 0, 1, 0, 2, 2, 2, 1, 1, 1,
     0, 0, 0, 2, 2, 1, 2, 0, 1, 1, 0, 0,
@@ -44,21 +44,21 @@ extern const int16 g_dirGridOffsets[192] = {
     -1, 2, -2, 1, -1, 0, -2, -2, -2, -2, -2, -1,
     -1, -1, -1, -1, 0, 0, 0, 0, 0, -2, -2, -1,
     -2, 0, -1, -2, 1, -1, -2, 2, -1, 1, 0, 0};
-#define DIR_GRID ((const int16(*)[9])g_dirGridOffsets)
+#define DIR_GRID ((const int16(*)[9])dirGridOffsets)
 
-struct NeighborSampling g_neighborSampling = {
+struct NeighborSampling neighborSampling = {
     {-1, 1, 1, -1, 0, 1, 0, -1, 0},
     {1, 1, -1, -1, 1, 0, -1, 0, 0, -8192, -4096},
     {0, 0x1000, 0x2000}};
-/* g_lodObjectCount: per-LOD enable flag for the secondary 3D grid, indexed by LOD
+/* lodEnabled: per-LOD enable flag for the secondary 3D grid, indexed by LOD
    level (0..4); every level is enabled. */
-extern const int16 g_lodObjectCount[5] = {1, 1, 1, 1, 1};
-int16 g_objColorBase = 0;
+extern const int16 lodEnabled[5] = {1, 1, 1, 1, 1};
+int16 objColorBase = 0;
 
 /* From egscene.asm. Declaring it in egcode.h changes the order of uninitialised variables. */
 int16 FAR transformAndCullObjectFar(int16, int16, int16);
 
-void projectObjects(int16 heading, int16 rangeGate, int32 worldX, int32 worldY, int32 worldZ) {
+void drawTerrainObjects(int16 heading, int16 pitch, int32 worldX, int32 worldY, int32 worldZ) {
     uint16 facingOctant;
     int16 ofsX, ofsY, itemIdx, fracX, unusedA, ringIdx, tileX, tileY, unusedJ;
     uint32 scaled;
@@ -67,17 +67,17 @@ void projectObjects(int16 heading, int16 rangeGate, int32 worldX, int32 worldY, 
     (void)unusedA;
     (void)unusedJ;
 
-    g_proj3d.x = worldX;
-    g_proj3d.y = worldY;
-    g_proj3d.z = worldZ;
-    worldX = g_proj3d.x;
-    worldY = g_proj3d.y;
-    worldZ = g_proj3d.z;
+    projectedViewpoint.x = worldX;
+    projectedViewpoint.y = worldY;
+    projectedViewpoint.z = worldZ;
+    worldX = projectedViewpoint.x;
+    worldY = projectedViewpoint.y;
+    worldZ = projectedViewpoint.z;
     facingOctant = (uint16)(-heading + 0x1000) >> 13;
-    mapDetailLevel = (g_currentDetailValue != DETAIL_LOW) ? 4 : 3;
+    mapDetailLevel = (graphicsDetails != DETAIL_LOW) ? 4 : 3;
     /* The start value needs its own line: relocations are ordered per 52 lines with code. */
     for (; mapDetailLevel >= 1; mapDetailLevel--) {
-        if (g_lodObjectCount[mapDetailLevel] != 0) {
+        if (lodEnabled[mapDetailLevel] != 0) {
             scaled = scaleCoordToLod(mapDetailLevel, worldX);
             tileX = scaled >> 12;
             fracX = scaled & 0xfff;
@@ -86,67 +86,67 @@ void projectObjects(int16 heading, int16 rangeGate, int32 worldX, int32 worldY, 
             fracY = scaled & 0xfff;
             scaled = scaleCoordToLod(mapDetailLevel, worldZ);
             if (scaled < 0x7fff) {
-                g_objLocalZ = (int16)((scaled < 2UL) ? 2UL : scaled);
+                objLocalZ = (int16)((scaled < 2UL) ? 2UL : scaled);
                 for (ringIdx = 0;; ringIdx++) {
-                    if (mapDetailLevel == 4 && g_currentDetailValue >= DETAIL_HIGH) {
+                    if (mapDetailLevel == 4 && graphicsDetails >= DETAIL_HIGH) {
                         if (ringIdx == 15) {
                             break;
                         }
                         ofsX = DIR_GRID[facingOctant][ringIdx];
                         ofsY = DIR_GRID[(facingOctant + 2) & 7][ringIdx];
-                        g_objLocalX = fracX - (ofsX << 12) - 0x800;
-                        g_objLocalY = fracY - (ofsY << 12) - 0x800;
-                        g_objRenderMode = 7;
-                        if (transformAndCullObjectFar(-g_objLocalX, -g_objLocalY, -g_objLocalZ) != 0) {
+                        objLocalX = fracX - (ofsX << 12) - 0x800;
+                        objLocalY = fracY - (ofsY << 12) - 0x800;
+                        objSizeClass = 7;
+                        if (transformAndCullObjectFar(-objLocalX, -objLocalY, -objLocalZ) != 0) {
                             goto next_iter;
                         }
                     } else {
                         if (ringIdx == 9) {
                             break;
                         }
-                        if (mapDetailLevel != 4 && g_currentDetailValue < DETAIL_HIGH && ringIdx < 4) {
+                        if (mapDetailLevel != 4 && graphicsDetails < DETAIL_HIGH && ringIdx < 4) {
                             goto next_iter;
                         }
-                        if (rangeGate < (int16)0xd555) {
-                            ofsX = g_neighborSampling.gridX[ringIdx];
-                            ofsY = g_neighborSampling.gridY[ringIdx];
+                        if (pitch < (int16)0xd555) {
+                            ofsX = neighborSampling.gridX[ringIdx];
+                            ofsY = neighborSampling.gridY[ringIdx];
                         } else {
                             ofsX = DIR_GRID[facingOctant][ringIdx];
                             ofsY = DIR_GRID[(facingOctant + 2) & 7][ringIdx];
                         }
-                        g_objLocalX = fracX - (ofsX << 12) - 0x800;
-                        g_objLocalY = fracY - (ofsY << 12) - 0x800;
+                        objLocalX = fracX - (ofsX << 12) - 0x800;
+                        objLocalY = fracY - (ofsY << 12) - 0x800;
                     }
-                    setViewPosition(g_objLocalX, g_objLocalY, g_objLocalZ);
-                    tileNum = process3dg(mapDetailLevel, tileX + ofsX, tileY + ofsY);
+                    setViewPosition(objLocalX, objLocalY, objLocalZ);
+                    tileNum = lookupGridCell(mapDetailLevel, tileX + ofsX, tileY + ofsY);
                     if (tileNum == -1) {
                         goto next_iter;
                     }
-                    if (ringIdx >= 4 || g_currentDetailValue >= DETAIL_HIGH) {
-                        g_objColorBase = (g_currentDetailValue == DETAIL_HIGH) ? 0 : (mapDetailLevel << 8);
+                    if (ringIdx >= 4 || graphicsDetails >= DETAIL_HIGH) {
+                        objColorBase = (graphicsDetails == DETAIL_HIGH) ? 0 : (mapDetailLevel << 8);
                         nextTileObj = terrainTileStarts[mapDetailLevel][tileNum];
-                        for (itemIdx = 0; itemIdx < matrix3dt[mapDetailLevel][tileNum]; itemIdx++) {
+                        for (itemIdx = 0; itemIdx < tileObjectCounts[mapDetailLevel][tileNum]; itemIdx++) {
                             if (nextTileObj->shape & 0x80) {
-                                g_modelStreamPtr = g_world3dData + lookupTileEntry(mapDetailLevel, itemIdx, tileX + ofsX, tileY + ofsY);
-                                if (g_modelStreamPtr == (char FAR *)g_world3dData) {
-                                    g_modelStreamPtr = g_world3dData + buf3d3[nextTileObj->shape & 0x7f];
+                                modelStreamPtr = world3dData + findReplacedTileObject(mapDetailLevel, itemIdx, tileX + ofsX, tileY + ofsY);
+                                if (modelStreamPtr == (char FAR *)world3dData) {
+                                    modelStreamPtr = world3dData + regionShapeOffsets[nextTileObj->shape & 0x7f];
                                 }
                             } else {
-                                g_modelStreamPtr = g_world3dData + buf3d3[nextTileObj->shape];
+                                modelStreamPtr = world3dData + regionShapeOffsets[nextTileObj->shape];
                             }
-                            projectSceneObject(g_modelStreamPtr, 0, 0, 0,
+                            drawOrQueueObject(modelStreamPtr, 0, 0, 0,
                                                nextTileObj->x,
                                                nextTileObj->y,
                                                nextTileObj->z);
                             nextTileObj++;
-                            g_objColorBase++;
+                            objColorBase++;
                         }
                     } else {
                         if (mapDetailLevel == 4) {
                             nextTileObj = terrainTileStarts[mapDetailLevel][tileNum];
-                            g_modelStreamPtr = g_world3dData + buf3d3[nextTileObj->shape];
-                            g_objColorBase = 0x400;
-                            projectSceneObject(g_modelStreamPtr, 0, 0, 0,
+                            modelStreamPtr = world3dData + regionShapeOffsets[nextTileObj->shape];
+                            objColorBase = 0x400;
+                            drawOrQueueObject(modelStreamPtr, 0, 0, 0,
                                                nextTileObj->x,
                                                nextTileObj->y,
                                                nextTileObj->z);

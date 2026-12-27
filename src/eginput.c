@@ -4,10 +4,10 @@
  * Functional C port of the hand-written keyboard IRQ handler in egkbd.asm
  * (seg003: setInt9Handler / restoreInt9Handler / kbdInt9Handler). It hooks INT 09h
  * and turns the arrow / numeric-keypad keys into a virtual analog stick:
- * it writes the raw axes to g_joyRawX (pitch, up/down) and g_joyRawY (roll,
+ * it writes the raw axes to joyRawX (pitch, up/down) and joyRawY (roll,
  * left/right), which stepFlightModel (egflight.c) reads when no real joystick
- * is configured, scales by g_kbdSensitivity, and stores in joyAxes[]. Without
- * this handler the noasm build left g_joyRawX/Y pinned at centre (0x80), so the
+ * is configured, scales by kbdSensitivity, and stores in joyAxes[]. Without
+ * this handler the noasm build left joyRawX/Y pinned at centre (0x80), so the
  * plane could not be flown from the keyboard.
  *
  * The handler still chains to the original BIOS INT 09h so ordinary keystrokes
@@ -29,8 +29,8 @@
 #include <dos.h>
 
 /* The virtual stick's raw axes, 80h in the middle */
-uint8 g_joyRawX = 0; /* pitch */
-uint8 g_joyRawY = 0; /* roll */
+uint8 joyRawX = 0; /* pitch */
+uint8 joyRawY = 0; /* roll */
 
 /* Keyboard scancode -> direction-key bitmask table. Indexed by (scancode & 0x7f) - 0x29, range 0..0x28.
  * bit0 = Left, bit1 = Right, bit2 = Up, bit3 = Down (0x80 = centre key, no
@@ -101,8 +101,8 @@ processKey:
         /* key release: only the currently-held direction recentres the stick */
         if (kbdActiveScan != mask) goto flush;
         kbdActiveScan = 0;
-        g_joyRawX = 0x80;
-        g_joyRawY = 0x80;
+        joyRawX = 0x80;
+        joyRawY = 0x80;
         goto flush;
     }
 
@@ -120,10 +120,10 @@ processKey:
     kbdLastDirKey = mask;
     bl = (uint8)(0x80 - bh);
     bh = (uint8)(bh + 0x80);
-    if (mask & 1) g_joyRawY = bl; /* left  */
-    if (mask & 2) g_joyRawY = bh; /* right */
-    if (mask & 4) g_joyRawX = bl; /* up    */
-    if (mask & 8) g_joyRawX = bh; /* down  */
+    if (mask & 1) joyRawY = bl; /* left  */
+    if (mask & 2) joyRawY = bh; /* right */
+    if (mask & 4) joyRawX = bl; /* up    */
+    if (mask & 8) joyRawX = bh; /* down  */
     kbdLastTick = biosw[0x6C / 2];
 
 flush:
@@ -151,8 +151,8 @@ int16 FAR setInt9Handler(void) {
     kbdPrevScan = 0;
     kbdLastDirKey = 0;
     kbdDelayCounter = 0;
-    g_joyRawX = 0x80;
-    g_joyRawY = 0x80;
+    joyRawX = 0x80;
+    joyRawY = 0x80;
     oldInt9 = _dos_getvect(0x09);
     _dos_setvect(0x09, kbdInt9Handler);
     return 0;

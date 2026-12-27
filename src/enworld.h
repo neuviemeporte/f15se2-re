@@ -2,6 +2,6 @@
 #define F15_SE2_ENWORLD
 /* world data load (enworld.c) */
 
-void loadWorldStrings(void);
+void loadWorld(void);
 
 #endif /* F15_SE2_ENWORLD */

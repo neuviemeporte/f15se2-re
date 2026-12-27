@@ -31,10 +31,10 @@ initGraphics: Code1 NEAR 012a-0184 R012a-0184 complete
 cleanup: Code1 NEAR 0185-01b7 R0185-01b7 complete
 setargv: Code1 NEAR 01b8-01b8 R01b8-01b8 external
 setenvp: Code1 NEAR 01b9-01b9 R01b9-01b9 external
-loadWorldStrings: Code1 NEAR 01ba-020b R01ba-020b complete
-readWorldData: Code1 NEAR 020c-02f4 R020c-02f4 complete
-loadWorldData: Code1 NEAR 02f5-0327 R02f5-0327 complete
-setupWorldBufPtr: Code1 NEAR 0328-033c R0328-033c assembly
+loadWorld: Code1 NEAR 01ba-020b R01ba-020b complete
+transferWorldState: Code1 NEAR 020c-02f4 R020c-02f4 complete
+transferWorldData: Code1 NEAR 02f5-0327 R02f5-0327 complete
+openWorldBuf: Code1 NEAR 0328-033c R0328-033c assembly
 readFromWorldBuf: Code1 NEAR 033d-0370 R033d-0370 complete
 writeToWorldBuf: Code1 NEAR 0371-03a4 R0371-03a4 complete
 closeWorldBuf: Code1 NEAR 03a5-03a5 U03a5-03a5 detached
@@ -47,11 +47,11 @@ drawWrappedTextFar: Code1 NEAR 0495-05e1 U0495-05e1 detached
 drawWrappedText: Code1 NEAR 05e2-0700 R05e2-0700 complete
 drawStringCentered: Code1 NEAR 0701-0737 R0701-0737 complete
 stringWidth: Code1 NEAR 0738-077a R0738-077a complete
-my_ltoa: Code1 NEAR 077b-08b5 R077b-08b5 complete
-my_itoa: Code1 NEAR 08b6-098f R08b6-098f complete
+formatLong: Code1 NEAR 077b-08b5 R077b-08b5 complete
+formatInt: Code1 NEAR 08b6-098f R08b6-098f complete
 timerWait: Code1 NEAR 0990-09ad U0990-09ad detached
 seedRandom: Code1 NEAR 09ae-09be R09ae-09be complete
-randMul: Code1 NEAR 09bf-09e2 U09bf-09e2 detached
+randomBelow: Code1 NEAR 09bf-09e2 U09bf-09e2 detached
 outportByte: Code1 NEAR 09e4-09f1 U09e4-09f1 detached
 strupr: Code1 NEAR 09f2-0a11 U09f2-0a11 detached
 strEqual: Code1 NEAR 0a12-0a41 U0a12-0a41 detached
@@ -84,12 +84,12 @@ addRowSpan: Code1 NEAR 0f3a-0f83 U0f3a-0f83 detached
 addClampedColumn: Code1 NEAR 0f84-0f92 U0f84-0f92 detached
 addEdge: Code1 NEAR 0f93-1079 U0f93-1079 detached
 drawLineFar: Code1 NEAR 107a-107d U107a-107d detached
-drawLineWrapper: Code1 NEAR 107e-1089 R107e-1089 assembly
+drawClipLine: Code1 NEAR 107e-1089 R107e-1089 assembly
 clipAndDrawLine: Code1 NEAR 108a-11fd R108a-11fd assembly
 computeOutcode: Code1 NEAR 11fe-121e R11fe-121e assembly
 clipDivideOverflow: Code1 NEAR 121f-123f U121f-123f detached
 installCBreakHandler: Code1 NEAR 1240-1262 R1240-1262 assembly
-restoreCbreakHandler: Code1 NEAR 1263-1273 R1263-1273 assembly
+restoreCBreakHandler: Code1 NEAR 1263-1273 R1263-1273 assembly
 getInterruptHandler: Code1 NEAR 1274-127f R1274-127f assembly
 cbreakHandler: Code1 NEAR 1280-128e R1280-128e assembly
 loadFile: Code1 NEAR 1290-12c4 U1290-12c4 detached
@@ -147,19 +147,19 @@ manipulateTimer: Code1 NEAR 1e0b-1e5f R1e0b-1e5f assembly
 getTimeOfDay: Code1 NEAR 1e60-1e66 R1e60-1e66 assembly
 increaseTimerCounters: Code1 NEAR 1e67-1e77 R1e67-1e77 assembly
 showPostMissionAwards: Code1 NEAR 1e78-216d R1e78-216d complete
-computeMissionResult: Code1 NEAR 216e-21a4 R216e-21a4 complete
-processMenuItems: Code1 NEAR 21a6-2249 R21a6-2249 complete
+findEndTerritory: Code1 NEAR 216e-21a4 R216e-21a4 complete
+initMenu: Code1 NEAR 21a6-2249 R21a6-2249 complete
 selectMenuItem: Code1 NEAR 224a-2582 R224a-23be U23bf-23c1 R23c2-2582 complete
-blinkWidget: Code1 NEAR 2583-2617 R2583-2617 complete
-isPointInRect: Code1 NEAR 2618-2645 R2618-263b U263c-263d R263e-2645 complete
-processDebriefInput: Code1 NEAR 2646-2bd0 R2646-27f6 U27f7-2a3e R2a3f-2a4e U2a4f-2a66 R2a67-2bd0 complete
-drawMenuItem: Code1 NEAR 2bd1-35e0 R2bd1-317c U317d-3431 R3432-3441 U3442-3459 R345a-35e0 complete
+toggleItemHighlight: Code1 NEAR 2583-2617 R2583-2617 complete
+isCursorOnItem: Code1 NEAR 2618-2645 R2618-263b U263c-263d R263e-2645 complete
+waitForMenuInput: Code1 NEAR 2646-2bd0 R2646-27f6 U27f7-2a3e R2a3f-2a4e U2a4f-2a66 R2a67-2bd0 complete
+drawDebriefPanel: Code1 NEAR 2bd1-35e0 R2bd1-317c U317d-3431 R3432-3441 U3442-3459 R345a-35e0 complete
 drawEventSprite: Code1 NEAR 35e1-3860 R35e1-35f8 U35f9-3834 R3835-3844 U3845-385c R385d-3860 complete
-animateFlightPath: Code1 NEAR 3861-3b2f R3861-3b2f complete
+replayToNextEvent: Code1 NEAR 3861-3b2f R3861-3b2f complete
 drawFlightPath: Code1 NEAR 3b30-3c18 R3b30-3c18 complete
 formatFlightTime: Code1 NEAR 3c19-3cff R3c19-3cff complete
-mapToScreenX: Code1 NEAR 3d00-3d18 R3d00-3d18 complete
-mapToScreenY: Code1 NEAR 3d19-3d31 R3d19-3d31 complete
+cellXToScreen: Code1 NEAR 3d00-3d18 R3d00-3d18 complete
+cellYToScreen: Code1 NEAR 3d19-3d31 R3d19-3d31 complete
 plotMapPoint: Code1 NEAR 3d32-3d88 R3d32-3d88 complete
 drawFlightLine: Code1 NEAR 3d89-3dd1 R3d89-3dd1 complete
 drawClippedLine: Code1 NEAR 3dd2-3dfe R3dd2-3dfe complete
@@ -167,7 +167,7 @@ drawClippedLineEx: Code1 NEAR 3dff-3ea3 R3dff-3ea3 assembly
 drawMapPixel: Code1 NEAR 3ea4-3ebc R3ea4-3ebc complete
 calcMissionScore: Code1 NEAR 3ebd-41d2 R3ebd-409c U409d-409e R409f-41b6 U41b7-41b8 R41b9-41d2 complete
 showEventPopup: Code1 NEAR 41d3-4533 R41d3-4224 U4225-42d1 R42d2-42e1 U42e2-42f9 R42fa-4533 complete
-debriefMainLoop: Code1 NEAR 4534-4919 R4534-4919 complete
+runDebriefing: Code1 NEAR 4534-4919 R4534-4919 complete
 # ================ libc ===========================
 __astart: Code1 NEAR 491c-49af R491c-49af external
 __cintDIV: Code1 NEAR 49b0-49be R49b0-49be external
@@ -223,7 +223,7 @@ pollJoystick: Code2 FAR 0027-0039 R0027-0039 assembly
 readJoyPort: Code2 NEAR 003a-0066 R003a-0066 assembly
 normalizeJoyAxis: Code2 NEAR 0067-00c2 R0067-00c2 assembly
 saveJoystickData: Code2 FAR 00c3-00d6 U00c3-00d6 detached
-copyJoystickData: Code2 FAR 00d7-00ee R00d7-00ee assembly
+loadJoystickData: Code2 FAR 00d7-00ee R00d7-00ee assembly
 # ======= data segment callable trampolines into overlay drivers
 gfx_allocPage: Data1 FAR 1008-100c R1008-100c ignore
 gfx_fillDirty: Data1 FAR 100d-1011 R100d-1011 ignore
@@ -272,7 +272,7 @@ gfx_clearVga: Data1 FAR 10df-10e3 R10df-10e3 ignore
 gfx_dacAnimate: Data1 FAR 10e4-10e8 R10e4-10e8 ignore
 gfx_getDisplayPage: Data1 FAR 10e9-10ed R10e9-10ed ignore
 gfx_dacCycle: Data1 FAR 10ee-10f2 R10ee-10f2 ignore
-gfx_setFont: Data1 FAR 10f3-10f7 R10f3-10f7 ignore
+gfx_charWidth: Data1 FAR 10f3-10f7 R10f3-10f7 ignore
 gfx_blitToCurrent: Data1 FAR 10f8-10fc R10f8-10fc ignore
 gfx_getAuxBufSize: Data1 FAR 10fd-1101 R10fd-1101 ignore
 gfx_getFreeMem: Data1 FAR 1102-1106 R1102-1106 ignore
@@ -308,11 +308,11 @@ gfx_setDacAnimCount: Data1 FAR 1193-1197 R1193-1197 ignore
 gfx_commitPage: Data1 FAR 1198-119c R1198-119c ignore
 gfx_nop51: Data1 FAR 119d-11a1 R119d-11a1 ignore
 gfx_setMonoFlag: Data1 FAR 11a2-11a6 R11a2-11a6 ignore
-gfx_getCurPage: Data1 FAR 11a7-11ab R11a7-11ab ignore
+gfx_nop53: Data1 FAR 11a7-11ab R11a7-11ab ignore
 misc_checkKeyBuf: Data1 FAR 11ca-11ce R11ca-11ce ignore
 misc_getKey: Data1 FAR 11cf-11d3 R11cf-11d3 ignore
 misc_slot5c: Data1 FAR 11d4-11d8 R11d4-11d8 ignore
-misc_readJoystick: Data1 FAR 11d9-11dd R11d9-11dd ignore
+misc_readJoyButton: Data1 FAR 11d9-11dd R11d9-11dd ignore
 misc_clearKeyFlags: Data1 FAR 11de-11e2 R11de-11e2 ignore
 misc_slot5f: Data1 FAR 11e3-11e7 R11e3-11e7 ignore
 audio_setup: Data1 FAR 11fc-1200 R11fc-1200 ignore
@@ -521,24 +521,24 @@ spriteMapAreaDef: Data1 VAR 2064
 spriteMapArea: Data1 VAR 2082
 spriteStatusBarDef: Data1 VAR 2084
 var_104: Data1 VAR 20a2
-spriteAirDef: Data1 VAR 20a4
-spriteAir: Data1 VAR 20c2
-spriteAirBlinkDef: Data1 VAR 20c4
-spriteAirBlink: Data1 VAR 20e2
-spriteSamDef: Data1 VAR 20e4
-spriteSam: Data1 VAR 2102
-spriteSamBlinkDef: Data1 VAR 2104
-spriteSamBlink: Data1 VAR 2122
-spriteGroundDef: Data1 VAR 2124
-spriteGround: Data1 VAR 2142
-spriteGroundBlinkDef: Data1 VAR 2144
-spriteGroundBlink: Data1 VAR 2162
+spriteTargetDef: Data1 VAR 20a4
+spriteTarget: Data1 VAR 20c2
+spriteTargetBlinkDef: Data1 VAR 20c4
+spriteTargetBlink: Data1 VAR 20e2
+spriteAircraftDef: Data1 VAR 20e4
+spriteAircraft: Data1 VAR 2102
+spriteAircraftBlinkDef: Data1 VAR 2104
+spriteAircraftBlink: Data1 VAR 2122
+spriteObjectDef: Data1 VAR 2124
+spriteObject: Data1 VAR 2142
+spriteObjectBlinkDef: Data1 VAR 2144
+spriteObjectBlink: Data1 VAR 2162
 spriteBombDef: Data1 VAR 2164
 spriteBombBlinkDef: Data1 VAR 2184
-spriteWaypointDef: Data1 VAR 21a4
-spriteWaypoint: Data1 VAR 21c2
-spriteWaypointBlinkDef: Data1 VAR 21c4
-spriteWaypointBlink: Data1 VAR 21e2
+spriteDotDef: Data1 VAR 21a4
+spriteDot: Data1 VAR 21c2
+spriteDotBlinkDef: Data1 VAR 21c4
+spriteDotBlink: Data1 VAR 21e2
 debriefMenuItems: Data1 VAR 21e4
 var_115: Data1 VAR 2212
 pageStruct3: Data1 VAR 2254
@@ -647,9 +647,9 @@ var_195: Data1 VAR 4f05
 var_196: Data1 VAR 4f06
 var_197: Data1 VAR 4f07
 curDebriefItem: Data1 VAR 5502
-enemySurfaceLost: Data1 VAR 5508
-alliedSurfaceLost: Data1 VAR 550a
-flightResult: Data1 VAR 550c
+enemyStructuresLost: Data1 VAR 5508
+ownStructuresLost: Data1 VAR 550a
+endSide: Data1 VAR 550c
 selectDone: Data1 VAR 550f
 mapObjTotal: Data1 VAR 5510
 worldUnitFlags: Data1 VAR 5512
@@ -657,7 +657,7 @@ unitSideTable: Data1 VAR 5578
 debriefMenuItemArg: Data1 VAR 55dc
 routeDistOffset: Data1 VAR 55de
 worldBufLoaded: Data1 VAR 55e0
-ejectedEvent: Data1 VAR 55ee
+doReplayRestart: Data1 VAR 55ee
 legEndMapX: Data1 VAR 55f0
 prevTrackX: Data1 VAR 55f2
 cursorTipPosX: Data1 VAR 55f4
@@ -675,8 +675,8 @@ secondaryGoalBombed: Data1 VAR 59c2
 firstBaseIndex: Data1 VAR 5ab4
 commonInfo: Data1 VAR 5ab6
 var_223: Data1 VAR 5ab8
-enemyObjectsKilled: Data1 VAR 5aba
-friendlyObjectsKilled: Data1 VAR 5abe
+enemyTargetBombedTotal: Data1 VAR 5aba
+ownTargetBombedTotal: Data1 VAR 5abe
 auxGfxBufferSegment: Data1 VAR 5ac0
 eventPicX: Data1 VAR 5cc2
 eventPicY: Data1 VAR 5cc4

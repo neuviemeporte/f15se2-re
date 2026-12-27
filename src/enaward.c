@@ -79,7 +79,7 @@ void showPostMissionAwards(void) {
     int16 idx;
     awardPage[3] = 0;
     if (commonInfo->trainingFlag == 0) {
-        if (gameVars->campaignProgress == 1) {
+        if (gameVars->careerState == 1) {
             gfx_setFadeSteps(3);
             openShowPic("desk.pic", *awardPage);
             drawStringCentered(awardPage, "After ditching three very expensive aircraft,", 36, 179, 250);
@@ -92,7 +92,7 @@ void showPostMissionAwards(void) {
             drawStringCentered(awardPage, stringBuffer, 193, 153, 95);
             awardColor = 7;
             awardFont = 1;
-        } else if (gameVars->campaignProgress == 2) {
+        } else if (gameVars->careerState == 2) {
             gfx_setFadeSteps(2);
             openShowPic("death.pic", *awardPage);
             drawStringCentered(awardPage, "In the wake of the horrible crash,", 36, 173, 250);
@@ -136,10 +136,10 @@ done:
     gfx_flipPage();
 }
 
-void computeMissionResult(void) {
+void findEndTerritory(void) {
     uint16 gridX, gridY;
 
-    gridX = commonInfo->worldX >> 0x0b;
-    gridY = commonInfo->worldY >> 0x0b;
-    flightResult = mapCellSides[gridX + gridY * 16] & 3;
+    gridX = commonInfo->mapX >> 0x0b;
+    gridY = commonInfo->mapY >> 0x0b;
+    endSide = mapCellSides[gridX + gridY * 16] & 3;
 }

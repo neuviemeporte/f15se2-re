@@ -2,7 +2,7 @@
  * eg3drast.c — the 3D renderer of the NO_ASM / noasm-egame build: a C
  * reimplementation of egclip, eghoriz, egscene, egmodel and egraster.asm.
  *
- *   scene     projectSceneObject culls each object and queues it by depth;
+ *   scene     drawOrQueueObject culls each object and queues it by depth;
  *             renderSortedListFar draws the queue, farthest first
  *   object    face visibility, vertex transform, edge projection, display list
  *   polygon   edges are walked into per-row spans, which the gfx driver fills
@@ -32,58 +32,58 @@
 /* Variables shared with the rest of the game                             */
 /* ===================================================================== */
 
-uint8 g_horizonGroundColor = 6;
+uint8 horizonGroundColor = 6;
 
-/* What is drawn with a color, by its number. loadColorPalette replaces it for smoke, fire and the like. */
+/* What is drawn with a color, by its number. selectColorLut replaces it for smoke, fire and the like. */
 uint8 colorLut[16] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
 /* setupLodDistances sets most of these. */
-int16 g_lodDistances[8] = {128, 256, 512, 1024, 2048, 4096, 8192, 16384};
-int16 g_cullDistances[8] = {10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000};
+int16 lodDistances[8] = {128, 256, 512, 1024, 2048, 4096, 8192, 16384};
+int16 cullDistances[8] = {10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000};
 /* How far behind the camera an object can be and still show, by render mode */
 static const int16 nearClipDistances[8] = {-1, -23, -91, -182, -363, -725, -1450, -2900};
-uint8 g_objShade = 0;
+uint8 objShade = 0;
 
 /* The next byte of the model that is being read */
-char FAR *g_modelStreamPtr = 0;
-int16 g_objRelX = 0;
-int16 g_objRelY = 0;
-int16 g_objTransform[4] = {0, 0, 0, 0};
-int16 g_posVisibleFlag = 0;
-uint8 g_offscreenRender = 0;
+char FAR *modelStreamPtr = 0;
+int16 objRelX = 0;
+int16 objRelY = 0;
+int16 objTransform[4] = {0, 0, 0, 0};
+int16 insideObjectCount = 0;
+uint8 skipSharedVertices = 0;
 struct VtxScratch vtxScratch = {0};
-uint8 g_objHasRotation = 0;
-int16 g_objDistance = 0;
-int16 g_objRenderMode = 0;
-int16 g_viewPosX = 0;
-int16 g_viewPosY = 0;
-int16 g_viewPosZ = 0;
-static int16 g_rotSinYaw = 0;
-static int16 g_rotCosYaw = 0;
-int16 g_sphereRadius = 0;
-int16 g_sphereDistZ = 0;
-int16 g_spherePitch = 0;
-int16 g_sphereRoll = 0;
-int16 g_viewRotMatrix[9] = {0};
-int16 g_sortedObjCount = 0;
-int16 g_modelVtxCount = 0;
-int16 g_modelEdgeCount = 0;
-uint8 g_modelWideVtxFlag = 0;
-int16 g_vtxSignMaskLo = 0;
-int16 g_vtxSignMaskHi = 0;
-int16 g_spinAngle = 0;
+uint8 objHasRotation = 0;
+int16 objDistance = 0;
+int16 objSizeClass = 0;
+int16 viewPosX = 0;
+int16 viewPosY = 0;
+int16 viewPosZ = 0;
+static int16 rotSinYaw = 0;
+static int16 rotCosYaw = 0;
+int16 rotSinPitch = 0;
+int16 rotCosPitch = 0;
+int16 rotSinRoll = 0;
+int16 rotCosRoll = 0;
+int16 viewRotMatrix[9] = {0};
+int16 sortedObjCount = 0;
+int16 modelVtxCount = 0;
+int16 modelPlaneCount = 0;
+uint8 modelWidePlaneMasks = 0;
+int16 visiblePlanesLo = 0;
+int16 visiblePlanesHi = 0;
+int16 spinAngle = 0;
 /* The world object 15FLT.3D3 puts at the end */
-uint8 flt15_buf2[0x1040] = {0};
+uint8 scratchBuf[0x1040] = {0};
 
 /* The area to draw in goes from 0, 0 to here. */
-int16 g_clipMaxX = 319;
-int16 g_clipMaxY = 111;
+int16 clipMaxX = 319;
+int16 clipMaxY = 111;
 /* The ends of the line to draw */
-int16 g_lineX1 = 0;
-int16 g_lineX2 = 0;
-int16 g_lineY1 = 0;
-int16 g_lineY2 = 0;
-static int16 g_dirtyRectMinY = -1; /* rows touched in g_spanBuf */
-static int16 g_dirtyRectMaxY = 0;
+int16 lineX1 = 0;
+int16 lineX2 = 0;
+int16 lineY1 = 0;
+int16 lineY2 = 0;
+static int16 dirtyRectMinY = -1; /* rows touched in spanBuf */
+static int16 dirtyRectMaxY = 0;
 
 /* sets the current page by segment (egregsh.asm) */
 extern void FAR CDECL gfx_setCurPageSegReg(uint16 seg);
@@ -158,7 +158,7 @@ static int16 NEAR mulDivRound(int16 a, int16 b, int16 d) {
 /* Sine by table lookup and linear interpolation: the same as sine() in         */
 /* eg3dmath.c, which is out of reach for near calls. 0x4000 is 90 degrees.      */
 static int16 NEAR sineOf(int16 angle) {
-    const int16 *entry = &g_angleLut[(uint16)angle >> 8];
+    const int16 *entry = &sineTable[(uint16)angle >> 8];
     int32 step = (int32)(entry[1] - entry[0]) * (angle & 0xff) + 0x80;
     return entry[0] + (int16)shiftRight8(step);
 }
@@ -171,30 +171,30 @@ static int16 NEAR cosineOf(int16 angle) { return sineOf(angle + 0x4000); }
 
 /* The horizon and the sky sphere also use these terms of the view rotation. */
 static void NEAR setRotationTerms(int16 yaw, int16 pitch, int16 roll) {
-    g_rotSinYaw = sineOf(yaw);
-    g_rotCosYaw = cosineOf(yaw);
-    g_sphereRadius = sineOf(pitch);
-    g_sphereDistZ = cosineOf(pitch);
-    g_spherePitch = sineOf(roll);
-    g_sphereRoll = cosineOf(roll);
+    rotSinYaw = sineOf(yaw);
+    rotCosYaw = cosineOf(yaw);
+    rotSinPitch = sineOf(pitch);
+    rotCosPitch = cosineOf(pitch);
+    rotSinRoll = sineOf(roll);
+    rotCosRoll = cosineOf(roll);
 }
 
 int16 FAR buildRotationMatrixFar(int16 *matrix, int16 yaw, int16 pitch, int16 roll) {
     int16 pitchSinRoll, pitchCosRoll;
 
     setRotationTerms(yaw, pitch, roll);
-    pitchSinRoll = mulQ15(g_sphereRadius, g_spherePitch);
-    pitchCosRoll = mulQ15(g_sphereRadius, g_sphereRoll);
+    pitchSinRoll = mulQ15(rotSinPitch, rotSinRoll);
+    pitchCosRoll = mulQ15(rotSinPitch, rotCosRoll);
 
-    matrix[0] = mulAddQ15(pitchSinRoll, g_rotSinYaw, g_rotCosYaw, g_sphereRoll);
-    matrix[1] = mulSubQ15(pitchCosRoll, g_rotSinYaw, g_rotCosYaw, g_spherePitch);
-    matrix[2] = mulQ15(g_rotSinYaw, g_sphereDistZ);
-    matrix[3] = mulQ15(g_spherePitch, g_sphereDistZ);
-    matrix[4] = mulQ15(g_sphereRoll, g_sphereDistZ);
-    matrix[5] = -g_sphereRadius;
-    matrix[6] = mulSubQ15(pitchSinRoll, g_rotCosYaw, g_rotSinYaw, g_sphereRoll);
-    matrix[7] = mulAddQ15(pitchCosRoll, g_rotCosYaw, g_rotSinYaw, g_spherePitch);
-    matrix[8] = mulQ15(g_rotCosYaw, g_sphereDistZ);
+    matrix[0] = mulAddQ15(pitchSinRoll, rotSinYaw, rotCosYaw, rotCosRoll);
+    matrix[1] = mulSubQ15(pitchCosRoll, rotSinYaw, rotCosYaw, rotSinRoll);
+    matrix[2] = mulQ15(rotSinYaw, rotCosPitch);
+    matrix[3] = mulQ15(rotSinRoll, rotCosPitch);
+    matrix[4] = mulQ15(rotCosRoll, rotCosPitch);
+    matrix[5] = -rotSinPitch;
+    matrix[6] = mulSubQ15(pitchSinRoll, rotCosYaw, rotSinYaw, rotCosRoll);
+    matrix[7] = mulAddQ15(pitchCosRoll, rotCosYaw, rotSinYaw, rotSinRoll);
+    matrix[8] = mulQ15(rotCosYaw, rotCosPitch);
     return 0;
 }
 
@@ -203,18 +203,18 @@ static void NEAR buildObjectMatrix(int16 *matrix, int16 yaw, int16 pitch, int16 
     int16 pitchSinRoll, pitchCosRoll;
 
     setRotationTerms(yaw, pitch, roll);
-    pitchSinRoll = mulQ15(g_sphereRadius, g_spherePitch);
-    pitchCosRoll = mulQ15(g_sphereRadius, g_sphereRoll);
+    pitchSinRoll = mulQ15(rotSinPitch, rotSinRoll);
+    pitchCosRoll = mulQ15(rotSinPitch, rotCosRoll);
 
-    matrix[0] = mulSubQ15(g_rotCosYaw, g_sphereRoll, pitchSinRoll, g_rotSinYaw);
-    matrix[1] = -mulQ15(g_spherePitch, g_sphereDistZ);
-    matrix[2] = mulAddQ15(pitchSinRoll, g_rotCosYaw, g_rotSinYaw, g_sphereRoll);
-    matrix[3] = mulAddQ15(pitchCosRoll, g_rotSinYaw, g_rotCosYaw, g_spherePitch);
-    matrix[4] = mulQ15(g_sphereRoll, g_sphereDistZ);
-    matrix[5] = mulSubQ15(g_rotSinYaw, g_spherePitch, pitchCosRoll, g_rotCosYaw);
-    matrix[6] = -mulQ15(g_rotSinYaw, g_sphereDistZ);
-    matrix[7] = g_sphereRadius;
-    matrix[8] = mulQ15(g_rotCosYaw, g_sphereDistZ);
+    matrix[0] = mulSubQ15(rotCosYaw, rotCosRoll, pitchSinRoll, rotSinYaw);
+    matrix[1] = -mulQ15(rotSinRoll, rotCosPitch);
+    matrix[2] = mulAddQ15(pitchSinRoll, rotCosYaw, rotSinYaw, rotCosRoll);
+    matrix[3] = mulAddQ15(pitchCosRoll, rotSinYaw, rotCosYaw, rotSinRoll);
+    matrix[4] = mulQ15(rotCosRoll, rotCosPitch);
+    matrix[5] = mulSubQ15(rotSinYaw, rotSinRoll, pitchCosRoll, rotCosYaw);
+    matrix[6] = -mulQ15(rotSinYaw, rotCosPitch);
+    matrix[7] = rotSinPitch;
+    matrix[8] = mulQ15(rotCosYaw, rotCosPitch);
 }
 
 int16 FAR multiplyMatrix3x3Far(const int16 *matA, const int16 *matB, int16 *result) {
@@ -235,31 +235,31 @@ int16 FAR multiplyMatrix3x3Far(const int16 *matA, const int16 *matB, int16 *resu
 /* Spans: the part of each screen row that a polygon covers               */
 /* ===================================================================== */
 
-struct SpanBuffers g_spanBuf;
+struct SpanBuffers spanBuf;
 
-#define SPAN_ROWS (sizeof(g_spanBuf.minX) / sizeof(g_spanBuf.minX[0]))
+#define SPAN_ROWS (sizeof(spanBuf.minX) / sizeof(spanBuf.minX[0]))
 
 int16 FAR resetScanlineSpans(void) {
     int16 bytes;
-    if (g_dirtyRectMinY >= 0) {
-        bytes = (g_dirtyRectMaxY - g_dirtyRectMinY + 1) * sizeof(g_spanBuf.minX[0]);
-        memset(&g_spanBuf.minX[g_dirtyRectMinY], 0xff, bytes);
-        memset(&g_spanBuf.maxX[g_dirtyRectMinY], 0, bytes);
-        g_dirtyRectMinY = -1;
-        g_dirtyRectMaxY = 0;
+    if (dirtyRectMinY >= 0) {
+        bytes = (dirtyRectMaxY - dirtyRectMinY + 1) * sizeof(spanBuf.minX[0]);
+        memset(&spanBuf.minX[dirtyRectMinY], 0xff, bytes);
+        memset(&spanBuf.maxX[dirtyRectMinY], 0, bytes);
+        dirtyRectMinY = -1;
+        dirtyRectMaxY = 0;
     }
     return 0;
 }
 
-int16 FAR flushSpanDirtyRect(void) {
-    gfx_dirtyRect(g_spanBuf.minX, g_dirtyRectMinY, g_dirtyRectMaxY);
+int16 FAR fillScanlineSpans(void) {
+    gfx_dirtyRect(spanBuf.minX, dirtyRectMinY, dirtyRectMaxY);
     return 0;
 }
 
 /* No rows touched is a minimum of -1, which is above any row when unsigned. */
 static void NEAR touchRows(int16 top, int16 bottom) {
-    if ((uint16)top < (uint16)g_dirtyRectMinY) g_dirtyRectMinY = top;
-    if (bottom > g_dirtyRectMaxY) g_dirtyRectMaxY = bottom;
+    if ((uint16)top < (uint16)dirtyRectMinY) dirtyRectMinY = top;
+    if (bottom > dirtyRectMaxY) dirtyRectMaxY = bottom;
 }
 
 /* Extend the spans to the left or right side of the window between two rows,  */
@@ -270,9 +270,9 @@ static void NEAR fillWindowSide(int16 x, int16 y1, int16 y2) {
     int16 top = y1, bottom = y2;
 
     if (x == 0)
-        span = g_spanBuf.minX;
-    else if (x == g_clipMaxX)
-        span = g_spanBuf.maxX;
+        span = spanBuf.minX;
+    else if (x == clipMaxX)
+        span = spanBuf.maxX;
     else
         return;
 
@@ -281,7 +281,7 @@ static void NEAR fillWindowSide(int16 x, int16 y1, int16 y2) {
         bottom = y1;
     }
     if (top < 0) top = 0;
-    if (bottom > g_clipMaxY) bottom = g_clipMaxY;
+    if (bottom > clipMaxY) bottom = clipMaxY;
     touchRows(top, bottom);
 
     span += top;
@@ -292,8 +292,8 @@ static void NEAR fillWindowSide(int16 x, int16 y1, int16 y2) {
 static void NEAR fillOutsideColumn(int16 x, int16 y1, int16 y2) {
     if (x < 0)
         fillWindowSide(0, y1, y2);
-    else if (x > g_clipMaxX)
-        fillWindowSide(g_clipMaxX, y1, y2);
+    else if (x > clipMaxX)
+        fillWindowSide(clipMaxX, y1, y2);
 }
 
 /* Extend the spans to include a line inside the window (Bresenham). */
@@ -323,7 +323,7 @@ static void NEAR rasterizeEdge(int16 x1, int16 y1, int16 x2, int16 y2) {
     }
 
     x = x1;
-    span = (uint16 *)&g_spanBuf.minX[y1];
+    span = (uint16 *)&spanBuf.minX[y1];
     if (deltaY < deltaX) {
         /* shallow: only the first and last x of each row matter */
         error = -((deltaX + 1) >> 1);
@@ -358,7 +358,7 @@ static void NEAR rasterizeEdge(int16 x1, int16 y1, int16 x2, int16 y2) {
 }
 
 /* ===================================================================== */
-/* Clipping to the window, [0, g_clipMaxX] x [0, g_clipMaxY]               */
+/* Clipping to the window, [0, clipMaxX] x [0, clipMaxY]               */
 /* ===================================================================== */
 
 #define OUT_RIGHT 1
@@ -370,21 +370,21 @@ static int16 NEAR windowOutcode(int16 x, int16 y) {
     int16 outcode = 0;
     if (x < 0)
         outcode = OUT_LEFT;
-    else if (x > g_clipMaxX)
+    else if (x > clipMaxX)
         outcode = OUT_RIGHT;
     if (y < 0)
         outcode |= OUT_TOP;
-    else if (y > g_clipMaxY)
+    else if (y > clipMaxY)
         outcode |= OUT_BOTTOM;
     return outcode;
 }
 
-/* Clip the line g_lineX1..g_lineY2 in place. Returns 0 if it misses the window. */
+/* Clip the line lineX1..lineY2 in place. Returns 0 if it misses the window. */
 /* fillSides is for polygon edges: the parts of the edge that are cut off at the */
 /* left and right still bound the polygon, so they go to the side of the window. */
 static int16 NEAR clipToWindow(int16 fillSides) {
-    int16 keepX = g_lineX1, keepY = g_lineY1; /* the end that is not being clipped */
-    int16 cutX = g_lineX2, cutY = g_lineY2;
+    int16 keepX = lineX1, keepY = lineY1; /* the end that is not being clipped */
+    int16 cutX = lineX2, cutY = lineY2;
     int16 keepOut = windowOutcode(keepX, keepY);
     int16 cutOut = windowOutcode(cutX, cutY);
     int16 deltaX, deltaY, x, y, swap;
@@ -395,8 +395,8 @@ static int16 NEAR clipToWindow(int16 fillSides) {
         cutX = keepX;
         cutY = keepY;
         cutOut = keepOut;
-        g_lineX1 = keepX = g_lineX2;
-        g_lineY1 = keepY = g_lineY2;
+        lineX1 = keepX = lineX2;
+        lineY1 = keepY = lineY2;
         keepOut = 0;
     }
     if (keepOut & cutOut) {
@@ -417,14 +417,14 @@ static int16 NEAR clipToWindow(int16 fillSides) {
         /* where the line crosses the left or right side */
         y = 0;
         if (cutOut & (OUT_LEFT | OUT_RIGHT)) {
-            x = cutX < 0 ? 0 : g_clipMaxX;
+            x = cutX < 0 ? 0 : clipMaxX;
             y = keepY + mulDivRound(x - keepX, deltaY, deltaX);
         }
-        if (!(cutOut & (OUT_LEFT | OUT_RIGHT)) || y < 0 || y > g_clipMaxY) {
+        if (!(cutOut & (OUT_LEFT | OUT_RIGHT)) || y < 0 || y > clipMaxY) {
             /* beyond the corner: where it crosses the top or bottom */
-            y = (y >= 0 && cutY > g_clipMaxY) ? g_clipMaxY : 0;
+            y = (y >= 0 && cutY > clipMaxY) ? clipMaxY : 0;
             x = keepX + mulDivRound(y - keepY, deltaX, deltaY);
-            if (x < 0 || x > g_clipMaxX) {
+            if (x < 0 || x > clipMaxX) {
                 if (fillSides) fillOutsideColumn(x, cutY, keepY);
                 return 0;
             }
@@ -432,13 +432,13 @@ static int16 NEAR clipToWindow(int16 fillSides) {
         if (fillSides) fillWindowSide(x, y, cutY);
 
         if (keepOut == 0) {
-            g_lineX2 = x;
-            g_lineY2 = y;
+            lineX2 = x;
+            lineY2 = y;
             return 1;
         }
         /* now the other end */
-        g_lineX1 = x;
-        g_lineY1 = y;
+        lineX1 = x;
+        lineY1 = y;
         swap = keepX;
         keepX = cutX;
         cutX = swap;
@@ -451,7 +451,7 @@ static int16 NEAR clipToWindow(int16 fillSides) {
 }
 
 int16 FAR clipAndRasterizeEdge(void) {
-    if (clipToWindow(1)) rasterizeEdge(g_lineX1, g_lineY1, g_lineX2, g_lineY2);
+    if (clipToWindow(1)) rasterizeEdge(lineX1, lineY1, lineX2, lineY2);
     return 0;
 }
 
@@ -465,10 +465,10 @@ int16 FAR fillSpanRect(const int16 *pageDesc, int16 left, int16 top, int16 right
     resetScanlineSpans();
     touchRows(top, bottom);
     for (row = top; row <= bottom; row++) {
-        g_spanBuf.minX[row] = left;
-        g_spanBuf.maxX[row] = right;
+        spanBuf.minX[row] = left;
+        spanBuf.maxX[row] = right;
     }
-    flushSpanDirtyRect();
+    fillScanlineSpans();
     gfx_setCurPageSegReg(savedPage);
     return 0;
 }
@@ -476,7 +476,7 @@ int16 FAR fillSpanRect(const int16 *pageDesc, int16 left, int16 top, int16 right
 /* Returns 0 if the line is not in the window. */
 static int16 NEAR drawClippedLine(void) {
     if (!clipToWindow(0)) return 0;
-    gfx_drawLine(g_lineX1, g_lineY1, g_lineX2, g_lineY2);
+    gfx_drawLine(lineX1, lineY1, lineX2, lineY2);
     return 1;
 }
 
@@ -485,7 +485,7 @@ int16 FAR drawClipLineGlobal(void) {
     return 0;
 }
 
-int16 FAR drawPolygonOutline(int16 fillColor, int16 pointCount, int16 *points, int16 edgeColor) {
+int16 FAR fillPolygon(int16 fillColor, int16 pointCount, int16 *points, int16 edgeColor) {
     int16 *point = points;
     (void)fillColor; /* not used by the original either */
 
@@ -493,14 +493,14 @@ int16 FAR drawPolygonOutline(int16 fillColor, int16 pointCount, int16 *points, i
     resetScanlineSpans();
     while (pointCount-- > 0) {
         /* clipping changes the globals, so start each edge from the point itself */
-        g_lineX1 = point[0];
-        g_lineY1 = point[1];
+        lineX1 = point[0];
+        lineY1 = point[1];
         point = pointCount == 0 ? points : point + 2;
-        g_lineX2 = point[0];
-        g_lineY2 = point[1];
+        lineX2 = point[0];
+        lineY2 = point[1];
         clipAndRasterizeEdge();
     }
-    flushSpanDirtyRect();
+    fillScanlineSpans();
     gfx_nop22();
     return 0;
 }
@@ -526,18 +526,18 @@ struct Edge {
 #define EDGE_SIDE2 0x10    /* the second end was */
 
 /* The edges of the current model, in the buffer it was loaded through. */
-#define g_edges ((struct Edge *)flt15_buf2)
+#define edges ((struct Edge *)scratchBuf)
 
 /* 32-bit version of windowOutcode, as points near the viewer project far away. */
 static int16 NEAR clipComputeOutcode(const struct ClipPoint *p) {
     int16 outcode = 0;
     if (p->x < 0)
         outcode = OUT_LEFT;
-    else if (p->x > g_clipMaxX)
+    else if (p->x > clipMaxX)
         outcode = OUT_RIGHT;
     if (p->y < 0)
         outcode |= OUT_TOP;
-    else if (p->y > g_clipMaxY)
+    else if (p->y > clipMaxY)
         outcode |= OUT_BOTTOM;
     return outcode;
 }
@@ -548,8 +548,8 @@ static int16 NEAR isFarPoint(const struct ClipPoint *p) {
 }
 
 static int16 NEAR pointOnWindowBorder(int16 x, int16 y) {
-    if (x == 0 || x == g_clipMaxX) return y >= 0 && y <= g_clipMaxY;
-    if (y == 0 || y == g_clipMaxY) return x >= 0 && x <= g_clipMaxX;
+    if (x == 0 || x == clipMaxX) return y >= 0 && y <= clipMaxY;
+    if (y == 0 || y == clipMaxY) return x >= 0 && x <= clipMaxX;
     return 0;
 }
 
@@ -587,7 +587,7 @@ static void NEAR findBorderCrossing(struct ClipPoint outside, const struct ClipP
         y = (outY + inY) >> 1;
         if (pointOnWindowBorder(x, y)) goto found;
         if (--steps == 0) goto giveUp;
-        if (x < 0 || x > g_clipMaxX || y < 0 || y > g_clipMaxY) {
+        if (x < 0 || x > clipMaxX || y < 0 || y > clipMaxY) {
             outX = x;
             outY = y;
         } else {
@@ -631,7 +631,7 @@ static int16 NEAR findInsidePoint(const struct ClipPoint *p1, int16 outcode1,
 /* The row of a point, moved to the window if it is above or below. */
 static int16 NEAR limitRow(int16 outcode, int32 y) {
     if (outcode & OUT_TOP) return 0;
-    if (outcode & OUT_BOTTOM) return g_clipMaxY;
+    if (outcode & OUT_BOTTOM) return clipMaxY;
     return (int16)y;
 }
 
@@ -667,7 +667,7 @@ static void NEAR clipEdge(struct Edge *edge, const struct ClipPoint *p1, const s
         edge->flags |= EDGE_HIDDEN;
         edge->y1 = edge->outsideY2;
         if (outcode & (OUT_LEFT | OUT_RIGHT)) {
-            edge->x1 = (outcode & OUT_LEFT) ? 0 : g_clipMaxX;
+            edge->x1 = (outcode & OUT_LEFT) ? 0 : clipMaxX;
             if (edge->y1 != edge->outsideY1) edge->flags |= EDGE_SIDE1;
         }
         return;
@@ -705,87 +705,87 @@ static void NEAR addEdgeToSpans(const struct Edge *edge) {
 #define BEHIND_VIEWER ((int32)0x80008000L)
 
 /* Position of a vertex of the region's shared pool. */
-#define POOL_X(vtx) g_shapeVertValuesX[objectPointXSlots[vtx]]
-#define POOL_Y(vtx) ((const int16 *)g_modelCornerYTable)[objectPointYSlots[vtx]]
-#define POOL_Z(vtx) ((const int16 *)g_modelCornerPoolZ)[shapePoolZIndices[vtx]]
+#define POOL_X(vtx) pointVertPoolOfX[objectPointXSlots[vtx]]
+#define POOL_Y(vtx) ((const int16 *)pointVertPoolOfY)[objectPointYSlots[vtx]]
+#define POOL_Z(vtx) ((const int16 *)pointVertPoolOfZ)[objectPointZSlots[vtx]]
 
 /* The current object: its origin in camera space, and its matrices. */
 struct CamPoint {
     int32 x, y, depth;
 };
-static struct CamPoint g_origin;
-static int16 g_objOrientMatrix[9];   /* object rotation */
-static int16 g_objCombinedMatrix[9]; /* object rotation * view rotation */
+static struct CamPoint origin;
+static int16 objOrientMatrix[9];   /* object rotation */
+static int16 objCombinedMatrix[9]; /* object rotation * view rotation */
 
 /* The model data being decoded. The far entry points continue from, and hand */
-/* back, g_modelStreamPtr.                                                    */
-static const uint8 FAR *g_stream;
-#define NEXT_BYTE() (*g_stream++)
-#define NEXT_WORD() (g_stream += 2, *(const int16 FAR *)(g_stream - 2))
+/* back, modelStreamPtr.                                                    */
+static const uint8 FAR *stream;
+#define NEXT_BYTE() (*stream++)
+#define NEXT_WORD() (stream += 2, *(const int16 FAR *)(stream - 2))
 
 /* Perspective divide. */
 static void NEAR projectVertex(int16 vtx) {
     int32 scaledY;
     int16 depth = VTX_DEPTH_HI(vtx);
 
-    if (g_halfScaleRender) depth <<= 1;
-    if (g_extraScaleShift) depth >>= g_extraScaleShift;
+    if (halfScaleRender) depth <<= 1;
+    if (extraScaleShift) depth >>= extraScaleShift;
     if (depth <= 0) {
         SCREEN_X(vtx) = SCREEN_Y(vtx) = BEHIND_VIEWER;
         return;
     }
-    SCREEN_X(vtx) = shiftRight8(VTX_X(vtx)) / depth + g_viewCenterX;
+    SCREEN_X(vtx) = shiftRight8(VTX_X(vtx)) / depth + viewCenterX;
     scaledY = shiftRight8(VTX_Y(vtx));
     scaledY = (scaledY >> 2) - scaledY; /* pixels are not square: 3/4, and Y goes down */
-    SCREEN_Y(vtx) = scaledY / depth + g_viewCenterY;
+    SCREEN_Y(vtx) = scaledY / depth + viewCenterY;
 }
 
 /* Project a vertex given relative to the object. */
 static void NEAR transformVertex(int16 vtx, int16 x, int16 y, int16 z) {
-    VTX_X(vtx) = dotColumn(g_objCombinedMatrix, x, z, y) + g_origin.x;
-    VTX_Y(vtx) = dotColumn(g_objCombinedMatrix + 1, x, z, y) + g_origin.y;
-    VTX_DEPTH(vtx) = dotColumn(g_objCombinedMatrix + 2, x, z, y) + g_origin.depth;
+    VTX_X(vtx) = dotColumn(objCombinedMatrix, x, z, y) + origin.x;
+    VTX_Y(vtx) = dotColumn(objCombinedMatrix + 1, x, z, y) + origin.y;
+    VTX_DEPTH(vtx) = dotColumn(objCombinedMatrix + 2, x, z, y) + origin.depth;
     projectVertex(vtx);
 }
 
-/* Project a vertex of the shared pool, which transformModelVerticesFar has */
+/* Project a vertex of the shared pool, which rotateSharedVerticesFar has */
 /* already rotated.                                                         */
 static void NEAR projectSharedVertex(int16 vtx, int16 shared) {
-    VTX_X(vtx) = SHARED.x[shared] + g_origin.x;
-    VTX_Y(vtx) = SHARED.y[shared] + g_origin.y;
-    VTX_DEPTH(vtx) = SHARED.depth[shared] + g_origin.depth;
+    VTX_X(vtx) = SHARED.x[shared] + origin.x;
+    VTX_Y(vtx) = SHARED.y[shared] + origin.y;
+    VTX_DEPTH(vtx) = SHARED.depth[shared] + origin.depth;
     projectVertex(vtx);
 }
 
 /* Rotate the shared vertex pool. The coordinates come from three small tables, */
 /* so multiply those by the matrix once and only add for each vertex.           */
-int16 FAR transformModelVerticesFar(void) {
-    const int16 *m = g_viewRotMatrix;
+int16 FAR rotateSharedVerticesFar(void) {
+    const int16 *m = viewRotMatrix;
     int16 i, x, y, z, value;
 
-    if (size3d3_3 == 0) return 0;
-    for (i = 0; i < (int16)size3d3_4; i++) {
-        value = g_shapeVertValuesX[i];
+    if (sharedVertexCount == 0) return 0;
+    for (i = 0; i < (int16)coordCountX; i++) {
+        value = pointVertPoolOfX[i];
         SHARED.alongX.x[i] = ((int32)m[0] * value) << 1;
         SHARED.alongX.y[i] = ((int32)m[1] * value) << 1;
         SHARED.alongX.depth[i] = ((int32)m[2] * value) << 1;
     }
-    for (i = 0; i < (int16)size3d3_6; i++) {
-        value = ((const int16 *)g_modelCornerPoolZ)[i];
+    for (i = 0; i < (int16)coordCountZ; i++) {
+        value = ((const int16 *)pointVertPoolOfZ)[i];
         SHARED.alongZ.x[i] = ((int32)m[3] * value) << 1;
         SHARED.alongZ.y[i] = ((int32)m[4] * value) << 1;
         SHARED.alongZ.depth[i] = ((int32)m[5] * value) << 1;
     }
-    for (i = 0; i < (int16)size3d3_5; i++) {
-        value = ((const int16 *)g_modelCornerYTable)[i];
+    for (i = 0; i < (int16)coordCountY; i++) {
+        value = ((const int16 *)pointVertPoolOfY)[i];
         SHARED.alongY.x[i] = ((int32)m[6] * value) << 1;
         SHARED.alongY.y[i] = ((int32)m[7] * value) << 1;
         SHARED.alongY.depth[i] = ((int32)m[8] * value) << 1;
     }
-    for (i = 0; i < (int16)size3d3_3; i++) {
+    for (i = 0; i < (int16)sharedVertexCount; i++) {
         x = objectPointXSlots[i];
         y = objectPointYSlots[i];
-        z = shapePoolZIndices[i];
+        z = objectPointZSlots[i];
         SHARED.x[i] = SHARED.alongX.x[x] + SHARED.alongZ.x[z] + SHARED.alongY.x[y];
         SHARED.y[i] = SHARED.alongX.y[x] + SHARED.alongZ.y[z] + SHARED.alongY.y[y];
         SHARED.depth[i] = SHARED.alongX.depth[x] + SHARED.alongZ.depth[z] + SHARED.alongY.depth[y];
@@ -799,77 +799,77 @@ int16 FAR transformModelVerticesFar(void) {
 
 /* A model starts with the planes of its faces. Everything after that is tagged  */
 /* with the planes it belongs to, one bit each, and is only processed when one of */
-/* those faces the viewer: g_vtxSignMaskLo/Hi hold the planes that do.            */
-static const uint16 g_planeBit[16] = {
+/* those faces the viewer: visiblePlanesLo/Hi hold the planes that do.            */
+static const uint16 planeBit[16] = {
     0x0001, 0x0002, 0x0004, 0x0008, 0x0010, 0x0020, 0x0040, 0x0080,
     0x0100, 0x0200, 0x0400, 0x0800, 0x1000, 0x2000, 0x4000, 0x8000};
 
 static int16 NEAR isPlaneVisible(int16 plane) {
-    return ((plane & 16 ? g_vtxSignMaskHi : g_vtxSignMaskLo) & g_planeBit[plane & 15]) != 0;
+    return ((plane & 16 ? visiblePlanesHi : visiblePlanesLo) & planeBit[plane & 15]) != 0;
 }
 
 /* Read a plane mask and test it. Models with over 16 planes have 32-bit masks. */
 static int16 NEAR nextIsVisible(void) {
-    int16 visible = NEXT_WORD() & g_vtxSignMaskLo;
-    if (g_modelWideVtxFlag) visible |= NEXT_WORD() & g_vtxSignMaskHi;
+    int16 visible = NEXT_WORD() & visiblePlanesLo;
+    if (modelWidePlaneMasks) visible |= NEXT_WORD() & visiblePlanesHi;
     return visible;
 }
 
 /* Models have alternatives by distance: skip to the one to use. */
 static void NEAR selectLod(void) {
-    int16 distance = g_objDistance >> g_extraScaleShift;
-    while (*g_stream & 0x80) {
-        if (distance <= g_lodDistances[*g_stream & 7])
-            g_stream += 3;
+    int16 distance = objDistance >> extraScaleShift;
+    while (*stream & 0x80) {
+        if (distance <= lodDistances[*stream & 7])
+            stream += 3;
         else
-            g_stream += *(const int16 FAR *)(g_stream + 1);
+            stream += *(const int16 FAR *)(stream + 1);
     }
 }
 
 int16 FAR advanceModelPointerLod(void) {
-    g_stream = (const uint8 FAR *)g_modelStreamPtr;
+    stream = (const uint8 FAR *)modelStreamPtr;
     selectLod();
-    g_modelStreamPtr = (char FAR *)g_stream;
+    modelStreamPtr = (char FAR *)stream;
     return 0;
 }
 
 /* Read the model's planes and find the ones that face the viewer. */
 static void NEAR findVisiblePlanes(void) {
-    int16 x = -g_objRelX, y = -g_objRelY, z = -g_objTransform[0]; /* the viewer, from the object */
+    int16 x = -objRelX, y = -objRelY, z = -objTransform[0]; /* the viewer, from the object */
     int16 toViewerX = x, toViewerY = y, toViewerZ = z;
     int16 plane, planeCount, hiddenCount = 0;
     const int16 FAR *normal;
 
-    if (g_objHasRotation) {
-        toViewerX = roundHigh(dotRow(g_objOrientMatrix, x, z, y));
-        toViewerZ = roundHigh(dotRow(g_objOrientMatrix + 3, x, z, y));
-        toViewerY = roundHigh(dotRow(g_objOrientMatrix + 6, x, z, y));
+    if (objHasRotation) {
+        toViewerX = roundHigh(dotRow(objOrientMatrix, x, z, y));
+        toViewerZ = roundHigh(dotRow(objOrientMatrix + 3, x, z, y));
+        toViewerY = roundHigh(dotRow(objOrientMatrix + 6, x, z, y));
     }
 
     planeCount = NEXT_BYTE() & 0x1f;
-    g_modelEdgeCount = planeCount;
-    g_modelWideVtxFlag = planeCount > 16;
-    g_vtxSignMaskLo = -1;
-    g_vtxSignMaskHi = -1;
-    normal = (const int16 FAR *)g_stream;
+    modelPlaneCount = planeCount;
+    modelWidePlaneMasks = planeCount > 16;
+    visiblePlanesLo = -1;
+    visiblePlanesHi = -1;
+    normal = (const int16 FAR *)stream;
     for (plane = 0; plane < planeCount; plane++) {
         if ((int32)normal[0] * toViewerX + (int32)normal[1] * toViewerY + (int32)normal[2] * toViewerZ < normal[3]) {
             if (plane & 16)
-                g_vtxSignMaskHi ^= g_planeBit[plane & 15];
+                visiblePlanesHi ^= planeBit[plane & 15];
             else
-                g_vtxSignMaskLo ^= g_planeBit[plane];
+                visiblePlanesLo ^= planeBit[plane];
             hiddenCount++;
         }
         normal += 4;
     }
-    g_stream = (const uint8 FAR *)normal;
-    if (planeCount >= 4 && hiddenCount == planeCount) g_posVisibleFlag++;
+    stream = (const uint8 FAR *)normal;
+    if (planeCount >= 4 && hiddenCount == planeCount) insideObjectCount++;
 }
 
-int16 FAR rotatePoint3dFar(void) {
-    g_stream = (const uint8 FAR *)g_modelStreamPtr;
+int16 FAR findVisiblePlanesFar(void) {
+    stream = (const uint8 FAR *)modelStreamPtr;
     findVisiblePlanes();
-    g_modelStreamPtr = (char FAR *)g_stream;
+    modelStreamPtr = (char FAR *)stream;
     return 0;
 }
 
@@ -885,7 +885,7 @@ static void NEAR transformVertices(void) {
             visible = nextIsVisible();
             shared = NEXT_BYTE();
             if (!visible) continue;
-            if (g_offscreenRender)
+            if (skipSharedVertices)
                 transformVertex(vtx, POOL_X(shared), POOL_Y(shared), POOL_Z(shared));
             else
                 projectSharedVertex(vtx, shared);
@@ -894,8 +894,8 @@ static void NEAR transformVertices(void) {
         for (vtx = 0; vtx < count; vtx++) {
             const int16 FAR *pos;
             visible = nextIsVisible();
-            pos = (const int16 FAR *)g_stream;
-            g_stream += 6;
+            pos = (const int16 FAR *)stream;
+            stream += 6;
             if (visible) transformVertex(vtx, pos[0], pos[1], pos[2]);
         }
     }
@@ -918,7 +918,7 @@ static void NEAR cutAtNearPlane(int16 behind, int16 front) {
 
 /* Read the model's edges, and project and clip the visible ones. */
 static void NEAR projectEdges(void) {
-    struct Edge *edge = g_edges;
+    struct Edge *edge = edges;
     struct ClipPoint p1, p2;
     int16 count, vtx1, vtx2, visible;
 
@@ -954,9 +954,9 @@ static void NEAR projectEdges(void) {
 }
 
 int16 FAR projectModelEdgesFar(void) {
-    g_stream = (const uint8 FAR *)g_modelStreamPtr;
+    stream = (const uint8 FAR *)modelStreamPtr;
     projectEdges();
-    g_modelStreamPtr = (char FAR *)g_stream;
+    modelStreamPtr = (char FAR *)stream;
     return 0;
 }
 
@@ -965,27 +965,27 @@ int16 FAR projectModelEdgesFar(void) {
 /* ===================================================================== */
 
 static void NEAR setModelColor(int16 color) {
-    gfx_setColor((uint8)(colorLut[color] + g_objShade));
+    gfx_setColor((uint8)(colorLut[color] + objShade));
 }
 
 /* A filled polygon: the numbers of its edges, and a colour. */
 static void NEAR drawFace(int16 plane) {
     int16 edgeCount = NEXT_BYTE();
-    const uint8 FAR *edgeNumber = g_stream;
+    const uint8 FAR *edgeNumber = stream;
     int16 color = edgeNumber[edgeCount];
     int16 cutCount = 0;
     struct ClipPoint cuts[2];
     struct Edge closing;
     const struct Edge *edge;
 
-    g_stream += edgeCount + 1;
+    stream += edgeCount + 1;
     if (!isPlaneVisible(plane) || color == 0xff) return;
-    if (g_objColorBase == 0x400 && color != 1) return;
+    if (objColorBase == 0x400 && color != 1) return;
 
     setModelColor(color);
     resetScanlineSpans();
     do {
-        edge = &g_edges[*edgeNumber++];
+        edge = &edges[*edgeNumber++];
         /* a face that is partly behind the viewer has two edges that are cut */
         if (edge->flags & EDGE_NEAR_CUT) cuts[cutCount++ != 0] = edge->nearCut;
         addEdgeToSpans(edge);
@@ -997,13 +997,13 @@ static void NEAR drawFace(int16 plane) {
         clipEdge(&closing, &cuts[0], &cuts[1]);
         addEdgeToSpans(&closing);
     }
-    flushSpanDirtyRect();
+    fillScanlineSpans();
 }
 
 /* A line: plane mask, edge number and colour. */
 static void NEAR drawModelLine(void) {
     int16 visible = nextIsVisible();
-    const struct Edge *edge = &g_edges[NEXT_BYTE()];
+    const struct Edge *edge = &edges[NEXT_BYTE()];
     int16 color = NEXT_BYTE();
 
     if (!visible || (edge->flags & EDGE_HIDDEN)) return;
@@ -1023,22 +1023,22 @@ static void NEAR drawPrimitives(int16 count) {
 }
 
 /* Larger models are a binary space partition tree with a node for each plane. */
-static const uint8 FAR *g_nodeChildren; /* two nodes each: in front of the plane, behind it */
-static const int16 FAR *g_nodeOffsets;  /* of the primitives in the plane */
-static const uint8 FAR *g_nodeCounts;   /* number of primitives in the plane */
-static const uint8 FAR *g_nodePrimitives;
+static const uint8 FAR *nodeChildren; /* two nodes each: in front of the plane, behind it */
+static const int16 FAR *nodeOffsets;  /* of the primitives in the plane */
+static const uint8 FAR *nodeCounts;   /* number of primitives in the plane */
+static const uint8 FAR *nodePrimitives;
 #define NO_NODE 0xff
 
 /* Draw the far side of the plane, then the plane, then the near side. */
 static void NEAR drawNode(int16 node) {
     int16 farSide = isPlaneVisible(node) ? 1 : 0;
-    int16 child = g_nodeChildren[node * 2 + farSide];
+    int16 child = nodeChildren[node * 2 + farSide];
     if (child != NO_NODE) drawNode(child);
 
-    g_stream = g_nodePrimitives + g_nodeOffsets[node];
-    drawPrimitives(g_nodeCounts[node]);
+    stream = nodePrimitives + nodeOffsets[node];
+    drawPrimitives(nodeCounts[node]);
 
-    child = g_nodeChildren[node * 2 + 1 - farSide];
+    child = nodeChildren[node * 2 + 1 - farSide];
     if (child != NO_NODE) drawNode(child);
 }
 
@@ -1048,16 +1048,16 @@ static void NEAR drawDisplayList(void) {
         drawPrimitives(count);
     } else {
         count = NEXT_BYTE(); /* the root node */
-        g_nodeChildren = g_stream;
-        g_nodeOffsets = (const int16 FAR *)(g_nodeChildren + g_modelEdgeCount * 2);
-        g_nodeCounts = (const uint8 FAR *)(g_nodeOffsets + g_modelEdgeCount);
-        g_nodePrimitives = g_nodeCounts + g_modelEdgeCount;
+        nodeChildren = stream;
+        nodeOffsets = (const int16 FAR *)(nodeChildren + modelPlaneCount * 2);
+        nodeCounts = (const uint8 FAR *)(nodeOffsets + modelPlaneCount);
+        nodePrimitives = nodeCounts + modelPlaneCount;
         drawNode(count);
     }
 }
 
 int16 FAR drawModelDisplayList(void) {
-    g_stream = (const uint8 FAR *)g_modelStreamPtr;
+    stream = (const uint8 FAR *)modelStreamPtr;
     drawDisplayList();
     return 0;
 }
@@ -1068,19 +1068,19 @@ int16 FAR drawModelDisplayList(void) {
 
 /* Draw the projected vertex 0 as a point. */
 static void NEAR drawPoint(void) {
-    g_lineX1 = g_lineX2 = (int16)SCREEN_X(0);
-    g_lineY1 = g_lineY2 = (int16)SCREEN_Y(0);
+    lineX1 = lineX2 = (int16)SCREEN_X(0);
+    lineY1 = lineY2 = (int16)SCREEN_Y(0);
     drawClippedLine();
 }
 
 /* A model that is a single point. */
 static void NEAR drawPointObject(void) {
-    if (HI16(g_origin.depth) < 1) return;
-    g_stream++;
+    if (HI16(origin.depth) < 1) return;
+    stream++;
     setModelColor(NEXT_BYTE());
-    VTX_X(0) = g_origin.x;
-    VTX_Y(0) = g_origin.y;
-    VTX_DEPTH(0) = g_origin.depth;
+    VTX_X(0) = origin.x;
+    VTX_Y(0) = origin.y;
+    VTX_DEPTH(0) = origin.depth;
     projectVertex(0);
     drawPoint();
 }
@@ -1090,15 +1090,15 @@ static void NEAR drawPointCloud(void) {
     int16 count, shared, depth;
     int32 longDepth;
 
-    g_stream += 2;
+    stream += 2;
     count = NEXT_BYTE();
     do {
         shared = NEXT_BYTE();
-        if (g_offscreenRender) {
+        if (skipSharedVertices) {
             transformVertex(0, POOL_X(shared), POOL_Y(shared), POOL_Z(shared));
             depth = VTX_DEPTH_HI(0);
         } else {
-            longDepth = SHARED.depth[shared] + g_origin.depth;
+            longDepth = SHARED.depth[shared] + origin.depth;
             depth = HI16(longDepth);
             if (depth < 1) continue;
             projectSharedVertex(0, shared);
@@ -1109,21 +1109,21 @@ static void NEAR drawPointCloud(void) {
     } while (--count != 0);
 }
 
-/* Draw the object described by g_modelStreamPtr, g_origin, g_objRelX/Y and */
-/* g_objTransform.                                                          */
+/* Draw the object described by modelStreamPtr, origin, objRelX/Y and */
+/* objTransform.                                                          */
 static void NEAR drawSceneObject(void) {
     int16 shade;
 
     /* objects fade into the distance: the palette has 8 shades of each colour */
-    g_objShade = 0;
-    if (g_dacSupported) {
-        shade = g_origin.depth < 0 ? 0 : HI16(g_origin.depth) >> 9;
+    objShade = 0;
+    if (dacSupported) {
+        shade = origin.depth < 0 ? 0 : HI16(origin.depth) >> 9;
         if (shade > 7) shade = 7;
-        g_objShade = (uint8)((shade << 4) + 0x80);
+        objShade = (uint8)((shade << 4) + 0x80);
     }
 
-    g_stream = (const uint8 FAR *)g_modelStreamPtr;
-    switch (*g_stream & 0x3f) {
+    stream = (const uint8 FAR *)modelStreamPtr;
+    switch (*stream & 0x3f) {
     case 0x3f:
         drawPointObject();
         return;
@@ -1132,12 +1132,12 @@ static void NEAR drawSceneObject(void) {
         return;
     }
 
-    g_objHasRotation = (g_objTransform[1] | g_objTransform[2] | g_objTransform[3]) != 0;
-    if (g_objHasRotation) {
-        buildObjectMatrix(g_objOrientMatrix, g_objTransform[1], g_objTransform[2], g_objTransform[3]);
-        multiplyMatrix3x3Far(g_objOrientMatrix, g_viewRotMatrix, g_objCombinedMatrix);
+    objHasRotation = (objTransform[1] | objTransform[2] | objTransform[3]) != 0;
+    if (objHasRotation) {
+        buildObjectMatrix(objOrientMatrix, objTransform[1], objTransform[2], objTransform[3]);
+        multiplyMatrix3x3Far(objOrientMatrix, viewRotMatrix, objCombinedMatrix);
     } else {
-        memcpy(g_objCombinedMatrix, g_viewRotMatrix, sizeof(g_objCombinedMatrix));
+        memcpy(objCombinedMatrix, viewRotMatrix, sizeof(objCombinedMatrix));
     }
     findVisiblePlanes();
     transformVertices();
@@ -1154,113 +1154,113 @@ struct QueuedObject {
     int16 transform[4];
     struct CamPoint origin;
 };
-static struct QueuedObject g_queue[MAX_QUEUED];
-static int16 g_queueOrder[MAX_QUEUED];
+static struct QueuedObject queue[MAX_QUEUED];
+static int16 queueOrder[MAX_QUEUED];
 
 static void NEAR queueObject(void) {
     struct QueuedObject *object;
-    int16 slot = g_sortedObjCount;
+    int16 slot = sortedObjCount;
     int16 i;
 
-    if (g_sortedObjCount >= MAX_QUEUED) {
+    if (sortedObjCount >= MAX_QUEUED) {
         /* drop the farthest */
-        slot = g_queueOrder[0];
-        g_sortedObjCount--;
-        for (i = 0; i < g_sortedObjCount; i++) g_queueOrder[i] = g_queueOrder[i + 1];
+        slot = queueOrder[0];
+        sortedObjCount--;
+        for (i = 0; i < sortedObjCount; i++) queueOrder[i] = queueOrder[i + 1];
     }
 
-    object = &g_queue[slot];
-    object->sortDepth = g_origin.depth >> (8 - 2 * mapDetailLevel); /* each LOD has its own scale */
-    if (mapDetailLevel == 2 && g_objRenderMode == 5) object->sortDepth += 0x200000L;
-    object->model = g_modelStreamPtr;
-    object->relX = g_objRelX;
-    object->relY = g_objRelY;
-    memcpy(object->transform, g_objTransform, sizeof(object->transform));
-    object->origin = g_origin;
+    object = &queue[slot];
+    object->sortDepth = origin.depth >> (8 - 2 * mapDetailLevel); /* each LOD has its own scale */
+    if (mapDetailLevel == 2 && objSizeClass == 5) object->sortDepth += 0x200000L;
+    object->model = modelStreamPtr;
+    object->relX = objRelX;
+    object->relY = objRelY;
+    memcpy(object->transform, objTransform, sizeof(object->transform));
+    object->origin = origin;
 
-    for (i = g_sortedObjCount++; i > 0; i--) {
-        if (object->sortDepth <= g_queue[g_queueOrder[i - 1]].sortDepth) break;
-        g_queueOrder[i] = g_queueOrder[i - 1];
+    for (i = sortedObjCount++; i > 0; i--) {
+        if (object->sortDepth <= queue[queueOrder[i - 1]].sortDepth) break;
+        queueOrder[i] = queueOrder[i - 1];
     }
-    g_queueOrder[i] = slot;
+    queueOrder[i] = slot;
 }
 
 int16 FAR renderSortedListFar(void) {
     int16 i;
-    for (i = 0; i < g_sortedObjCount; i++) {
-        const struct QueuedObject *object = &g_queue[g_queueOrder[i]];
-        g_modelStreamPtr = object->model;
-        g_objRelX = object->relX;
-        g_objRelY = object->relY;
-        memcpy(g_objTransform, object->transform, sizeof(object->transform));
-        g_origin = object->origin;
+    for (i = 0; i < sortedObjCount; i++) {
+        const struct QueuedObject *object = &queue[queueOrder[i]];
+        modelStreamPtr = object->model;
+        objRelX = object->relX;
+        objRelY = object->relY;
+        memcpy(objTransform, object->transform, sizeof(object->transform));
+        origin = object->origin;
         drawSceneObject();
     }
-    g_sortedObjCount = 0;
+    sortedObjCount = 0;
     return 0;
 }
 
-/* Set g_origin and g_objDistance for an object at a position relative to the */
+/* Set origin and objDistance for an object at a position relative to the */
 /* viewer. Returns 1 if it is out of view.                                     */
 int16 FAR transformAndCullObjectFar(int16 relX, int16 relY, int16 relZ) {
     int16 depth, distance, sideways, limit;
 
     /* most objects are behind the viewer or too far away: check that first */
-    g_origin.depth = dotColumn(g_viewRotMatrix + 2, relX, relZ, relY);
-    depth = HI16(g_origin.depth);
-    if (depth > g_cullDistances[0] || depth < nearClipDistances[g_objRenderMode]) return 1;
+    origin.depth = dotColumn(viewRotMatrix + 2, relX, relZ, relY);
+    depth = HI16(origin.depth);
+    if (depth > cullDistances[0] || depth < nearClipDistances[objSizeClass]) return 1;
     if (depth < 0) depth = -depth;
 
     /* the overlay centres are how far the largest object of each kind sticks out */
-    g_origin.x = dotColumn(g_viewRotMatrix, relX, relZ, relY);
-    limit = depth + g_drawBoundsX[g_objRenderMode];
-    if (!g_halfScaleRender) limit >>= 1;
+    origin.x = dotColumn(viewRotMatrix, relX, relZ, relY);
+    limit = depth + curPaddingX[objSizeClass];
+    if (!halfScaleRender) limit >>= 1;
     limit += limit >> 2;
-    sideways = HI16(g_origin.x);
+    sideways = HI16(origin.x);
     if (sideways < 0) sideways = -sideways;
     if (sideways > limit) return 1;
     distance = sideways;
 
-    g_origin.y = dotColumn(g_viewRotMatrix + 1, relX, relZ, relY);
-    limit = depth + g_viewLimitY[g_objRenderMode];
-    if (!g_halfScaleRender) limit >>= 1;
-    if (g_hudVisible) limit = ((limit >> 3) + limit) >> 1;
-    sideways = HI16(g_origin.y);
+    origin.y = dotColumn(viewRotMatrix + 1, relX, relZ, relY);
+    limit = depth + curPaddingY[objSizeClass];
+    if (!halfScaleRender) limit >>= 1;
+    if (cockpitVisible) limit = ((limit >> 3) + limit) >> 1;
+    sideways = HI16(origin.y);
     if (sideways < 0) sideways = -sideways;
     if (sideways > limit) return 1;
     distance += sideways;
 
-    g_objDistance = (distance >> 2) + depth;
-    return g_objDistance > g_cullDistances[0];
+    objDistance = (distance >> 2) + depth;
+    return objDistance > cullDistances[0];
 }
 
 /* Add an object to the scene, if it is in view. */
-void FAR projectSceneObject(char FAR *model, int16 yaw, int16 pitch, int16 roll,
+void FAR drawOrQueueObject(char FAR *model, int16 yaw, int16 pitch, int16 roll,
                             int16 posX, int16 posY, int16 posZ) {
     int16 opcode;
 
-    g_objTransform[0] = posZ - g_viewPosZ;
-    g_objTransform[1] = yaw;
-    g_objTransform[2] = pitch;
-    g_objTransform[3] = roll;
-    g_objRelX = posX - g_viewPosX;
-    g_objRelY = posY - g_viewPosY;
-    g_stream = (const uint8 FAR *)model;
-    g_objRenderMode = NEXT_BYTE();
-    if (transformAndCullObjectFar(g_objRelX, g_objRelY, g_objTransform[0])) return;
+    objTransform[0] = posZ - viewPosZ;
+    objTransform[1] = yaw;
+    objTransform[2] = pitch;
+    objTransform[3] = roll;
+    objRelX = posX - viewPosX;
+    objRelY = posY - viewPosY;
+    stream = (const uint8 FAR *)model;
+    objSizeClass = NEXT_BYTE();
+    if (transformAndCullObjectFar(objRelX, objRelY, objTransform[0])) return;
 
     selectLod();
     /* the first model of the region is only drawn at DETAIL_HIGH */
-    if (*(uint16 *)&g_stream == 1 && g_currentDetailValue != DETAIL_HIGH) return;
-    opcode = *g_stream;
+    if (*(uint16 *)&stream == 1 && graphicsDetails != DETAIL_HIGH) return;
+    opcode = *stream;
     if ((opcode & 0x60) == 0x60) { /* spins around one axis */
-        g_objTransform[opcode & 3] = g_spinAngle;
-        g_stream++;
+        objTransform[opcode & 3] = spinAngle;
+        stream++;
     }
-    g_modelStreamPtr = (char FAR *)g_stream;
+    modelStreamPtr = (char FAR *)stream;
 
     /* what lies flat on the ground can't cover anything, so it goes first */
-    if (!(opcode & 0x40) && g_objTransform[0] == -g_viewPosZ)
+    if (!(opcode & 0x40) && objTransform[0] == -viewPosZ)
         drawSceneObject();
     else
         queueObject();
@@ -1270,61 +1270,61 @@ void FAR projectSceneObject(char FAR *model, int16 yaw, int16 pitch, int16 roll,
 /* The flat horizon, for the detail levels without a shaded sky           */
 /* ===================================================================== */
 
-/* Fill the window on one side of the horizon, which is in g_lineX1..g_lineY2. */
+/* Fill the window on one side of the horizon, which is in lineX1..lineY2. */
 /* That part has the row nearY; an end on farY moves to the corner at sideX.   */
 static void NEAR fillHorizonSide(int16 sideX, int16 nearY, int16 farY) {
-    rasterizeEdge(g_lineX1, g_lineY1, g_lineX2, g_lineY2);
-    if (g_lineY1 != nearY) fillWindowSide(g_lineY1 == farY ? sideX : g_lineX1, g_lineY1, nearY);
-    if (g_lineY2 != nearY) fillWindowSide(g_lineY2 == farY ? sideX : g_lineX2, g_lineY2, nearY);
-    flushSpanDirtyRect();
+    rasterizeEdge(lineX1, lineY1, lineX2, lineY2);
+    if (lineY1 != nearY) fillWindowSide(lineY1 == farY ? sideX : lineX1, lineY1, nearY);
+    if (lineY2 != nearY) fillWindowSide(lineY2 == farY ? sideX : lineX2, lineY2, nearY);
+    fillScanlineSpans();
 }
 
 int16 FAR drawFlatHorizon(int16 skyColor) {
-    int16 height, tilt = -g_spherePitch;
+    int16 height, tilt = -rotSinRoll;
     int16 halfX, halfY;
 
     /* distance from the centre of the view to the horizon */
-    if (g_sphereDistZ > 0x1f0b) {
-        height = (int16)((int32)g_sphereRadius * 256 / g_sphereDistZ);
-        if (g_currentDetailValue == DETAIL_HIGH) {
-            uint16 altitude = (uint16)g_viewPosZ >> 8;
+    if (rotCosPitch > 0x1f0b) {
+        height = (int16)((int32)rotSinPitch * 256 / rotCosPitch);
+        if (graphicsDetails == DETAIL_HIGH) {
+            uint16 altitude = (uint16)viewPosZ >> 8;
             height -= ((altitude + (altitude >> 1)) >> 3) + 4;
         }
     } else {
         height = 0x3ff;
     }
-    height <<= g_extraScaleShift;
-    if (g_halfScaleRender) height >>= 1;
+    height <<= extraScaleShift;
+    if (halfScaleRender) height >>= 1;
 
     /* a line through that point, with the ends outside the window */
-    halfX = 2 * g_viewCenterX;
-    g_lineX1 = g_viewCenterX + roundHigh(((int32)halfX * g_sphereRoll - (int32)height * tilt) << 1);
-    g_lineX2 = g_viewCenterX - roundHigh(((int32)halfX * g_sphereRoll + (int32)height * tilt) << 1);
-    halfY = roundHigh(((int32)height * g_sphereRoll + (int32)halfX * tilt) << 1);
-    g_lineY1 = g_viewCenterY - (halfY - (halfY >> 2));
-    halfY = roundHigh(((int32)halfX * tilt - (int32)height * g_sphereRoll) << 1);
-    g_lineY2 = g_viewCenterY + (halfY - (halfY >> 2));
+    halfX = 2 * viewCenterX;
+    lineX1 = viewCenterX + roundHigh(((int32)halfX * rotCosRoll - (int32)height * tilt) << 1);
+    lineX2 = viewCenterX - roundHigh(((int32)halfX * rotCosRoll + (int32)height * tilt) << 1);
+    halfY = roundHigh(((int32)height * rotCosRoll + (int32)halfX * tilt) << 1);
+    lineY1 = viewCenterY - (halfY - (halfY >> 2));
+    halfY = roundHigh(((int32)halfX * tilt - (int32)height * rotCosRoll) << 1);
+    lineY2 = viewCenterY + (halfY - (halfY >> 2));
 
     gfx_setColor((uint8)skyColor);
     resetScanlineSpans();
-    if (drawClippedLine() && (g_lineY1 != g_lineY2 || (g_lineY1 != 0 && g_lineY1 != g_clipMaxY))) {
-        int16 skyX = tilt < 0 ? g_clipMaxX : 0;
-        int16 skyY = g_sphereRoll < 0 ? g_clipMaxY : 0;
-        fillHorizonSide(skyX, skyY, g_clipMaxY - skyY);
-        if (g_currentDetailValue != DETAIL_HIGH) {
-            gfx_setColor(g_horizonGroundColor);
+    if (drawClippedLine() && (lineY1 != lineY2 || (lineY1 != 0 && lineY1 != clipMaxY))) {
+        int16 skyX = tilt < 0 ? clipMaxX : 0;
+        int16 skyY = rotCosRoll < 0 ? clipMaxY : 0;
+        fillHorizonSide(skyX, skyY, clipMaxY - skyY);
+        if (graphicsDetails != DETAIL_HIGH) {
+            gfx_setColor(horizonGroundColor);
             resetScanlineSpans();
-            fillHorizonSide(g_clipMaxX - skyX, g_clipMaxY - skyY, skyY);
+            fillHorizonSide(clipMaxX - skyX, clipMaxY - skyY, skyY);
         }
     } else {
         /* only sky or only ground */
-        if (g_sphereRadius >= 0) {
-            gfx_setColor(g_horizonGroundColor);
-            if (g_currentDetailValue == DETAIL_HIGH) return 0;
+        if (rotSinPitch >= 0) {
+            gfx_setColor(horizonGroundColor);
+            if (graphicsDetails == DETAIL_HIGH) return 0;
         }
-        fillWindowSide(0, 0, g_clipMaxY);
-        fillWindowSide(g_clipMaxX, 0, g_clipMaxY);
-        flushSpanDirtyRect();
+        fillWindowSide(0, 0, clipMaxY);
+        fillWindowSide(clipMaxX, 0, clipMaxY);
+        fillScanlineSpans();
     }
     gfx_nop22();
     return 0;

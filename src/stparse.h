@@ -2,6 +2,6 @@
 #define F15_SE2_STPARSE
 /* parser (stparse.c) */
 
-void parseGridTerrain(void);
+void load3DAll(void);
 
 #endif /* F15_SE2_STPARSE */

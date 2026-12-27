@@ -5,11 +5,11 @@ _DATA segment word public 'DATA'
 _DATA ends
 DGROUP group _DATA
 
-EXTRN _g_horizonGroundColor:BYTE
-EXTRN _g_nightMode:WORD
+EXTRN _horizonGroundColor:BYTE
+EXTRN _nightMode:WORD
 
 PUBLIC _setupDac
-PUBLIC _fixedMulQ14
+PUBLIC _fixedMulQ15Round
 PUBLIC _fixedMulQ15
 PUBLIC _divideQ8
 PUBLIC _cosine
@@ -22,12 +22,12 @@ PUBLIC lookupSine
 PUBLIC defaultDac
 PUBLIC dacValues1
 PUBLIC dacValues
-PUBLIC g_dacGroundPalette
+PUBLIC dacGroundPalette
 PUBLIC otherDacValues
-PUBLIC g_dacGroundPaletteSrc
-PUBLIC g_sineTableBase
-PUBLIC g_sineTableDelta
-PUBLIC _g_angleLut
+PUBLIC dacGroundPaletteSrc
+PUBLIC sineTableBase
+PUBLIC sineTableDelta
+PUBLIC _sineTable
 
 _DATA segment
 
@@ -60,7 +60,7 @@ dacValues db 34h, 34h, 34h, 31h, 33h, 34h, 2Eh, 32h, 35h, 2Bh, 32h, 36h ; colors
     db 28h, 31h, 37h, 25h, 30h, 37h, 22h, 30h, 38h, 1Eh, 2Fh, 39h
     db 1Bh, 2Eh, 3Ah, 17h, 2Dh, 3Ah, 14h, 2Ch, 3Bh, 10h, 2Bh, 3Ch
     db 0Ch, 2Ah, 3Dh, 8, 2Ah, 3Dh, 4, 28h, 3Eh, 0, 27h, 3Fh
-g_dacGroundPalette db 34h, 34h, 34h, 2Fh, 33h, 2Fh, 2Ch, 32h, 2Bh, 27h, 31h, 27h
+dacGroundPalette db 34h, 34h, 34h, 2Fh, 33h, 2Fh, 2Ch, 32h, 2Bh, 27h, 31h, 27h
     db 24h, 30h, 23h, 20h, 2Fh, 20h, 1Dh, 2Fh, 1Ch, 19h, 2Eh, 18h
     db 16h, 2Dh, 15h, 12h, 2Ch, 11h, 0Fh, 2Bh, 0Eh, 0Ch, 2Ah, 0Bh
     db 9, 29h, 8, 6, 28h, 5, 4, 28h, 3, 1, 27h, 0
@@ -136,14 +136,14 @@ otherDacValues db 1Fh, 10h, 1Eh, 1Dh, 0Fh, 1Eh, 1Bh, 0Fh, 1Dh, 19h, 0Eh, 1Ch ; t
     db 16h, 11h, 11h, 16h, 12h, 16h, 16h, 14h, 13h, 16h, 16h, 16h
     db 0Bh, 0Fh, 12h, 1Fh, 20h, 26h, 19h, 1Eh, 19h, 20h, 26h, 26h
     db 20h, 1Ah, 1Ah, 2Ah, 0, 0, 26h, 26h, 1Fh, 1Eh, 1Eh, 1Eh
-g_dacGroundPaletteSrc db 34h, 34h, 34h, 33h, 31h, 2Fh, 32h, 2Fh, 2Ch, 32h, 2Dh, 28h ; replaces g_dacGroundPalette, except over water
+dacGroundPaletteSrc db 34h, 34h, 34h, 33h, 31h, 2Fh, 32h, 2Fh, 2Ch, 32h, 2Dh, 28h ; replaces dacGroundPalette, except over water
     db 31h, 2Ah, 24h, 30h, 28h, 20h, 30h, 26h, 1Dh, 2Fh, 24h, 19h
     db 2Eh, 22h, 16h, 2Eh, 20h, 12h, 2Dh, 1Eh, 0Fh, 2Ch, 1Ch, 0Ch
     db 2Ch, 1Ah, 9, 2Bh, 18h, 6, 2Ah, 16h, 3, 2Ah, 15h, 0
-; sin(i * 2*pi / 256) * 7FFFh, and once more the first. g_angleLut is the same table.
+; sin(i * 2*pi / 256) * 7FFFh, and once more the first. sineTable is the same table.
 ; The entry after each is used for interpolation.
-g_sineTableBase dw 0
-g_sineTableDelta dw 324h, 648h, 96Bh, 0C8Ch, 0FABh, 12C8h, 15E2h, 18F9h
+sineTableBase dw 0
+sineTableDelta dw 324h, 648h, 96Bh, 0C8Ch, 0FABh, 12C8h, 15E2h, 18F9h
     dw 1C0Ch, 1F1Ah, 2224h, 2528h, 2827h, 2B1Fh, 2E11h, 30FCh
     dw 33DFh, 36BAh, 398Dh, 3C57h, 3F17h, 41CEh, 447Bh, 471Dh
     dw 49B4h, 4C40h, 4EC0h, 5134h, 539Bh, 55F6h, 5843h, 5A82h
@@ -175,7 +175,7 @@ g_sineTableDelta dw 324h, 648h, 96Bh, 0C8Ch, 0FABh, 12C8h, 15E2h, 18F9h
     dw 0BB85h, 0BE32h, 0C0E9h, 0C3A9h, 0C673h, 0C946h, 0CC21h, 0CF04h
     dw 0D1EFh, 0D4E1h, 0D7D9h, 0DAD8h, 0DDDCh, 0E0E6h, 0E3F4h, 0E707h
     dw 0EA1Eh, 0ED38h, 0F055h, 0F374h, 0F695h, 0F9B8h, 0FCDCh, 0
-_g_angleLut dw 0, 324h, 648h, 96Bh, 0C8Ch, 0FABh, 12C8h, 15E2h
+_sineTable dw 0, 324h, 648h, 96Bh, 0C8Ch, 0FABh, 12C8h, 15E2h
     dw 18F9h, 1C0Ch, 1F1Ah, 2224h, 2528h, 2827h, 2B1Fh, 2E11h
     dw 30FCh, 33DFh, 36BAh, 398Dh, 3C57h, 3F17h, 41CEh, 447Bh
     dw 471Dh, 49B4h, 4C40h, 4EC0h, 5134h, 539Bh, 55F6h, 5843h
@@ -222,19 +222,19 @@ _setupDac proc near
     mov dx, offset DGROUP:dacValues1
     mov ax, 1012h
     int 10h ;- VIDEO - SET BLOCK OF DAC REGISTERS (EGA, VGA/MCGA)
-    cmp _g_horizonGroundColor, 2
+    cmp _horizonGroundColor, 2
     jz short loc_13B16
     mov cx, 30h
     push si
     push di
-    mov si, offset DGROUP:g_dacGroundPaletteSrc
-    mov di, offset DGROUP:g_dacGroundPalette
+    mov si, offset DGROUP:dacGroundPaletteSrc
+    mov di, offset DGROUP:dacGroundPalette
     rep movsb
     pop di
     pop si
 loc_13B16:
     mov dx, offset DGROUP:dacValues
-    cmp _g_nightMode, 0
+    cmp _nightMode, 0
     jz short loc_13B23
     mov dx, offset DGROUP:otherDacValues
 loc_13B23:
@@ -245,8 +245,8 @@ loc_13B23:
     retn
 _setupDac endp
 ; ==== seg000:0x3b2f ====
-fixedMulQ14 proc near
-_fixedMulQ14:
+fixedMulQ15Round proc near
+_fixedMulQ15Round:
     mov BX,SP
     mov AX,word ptr SS:[BX + 2h]
     imul word ptr SS:[BX + 4h]
@@ -256,7 +256,7 @@ _fixedMulQ14:
     adc DX,0h
     mov AX,DX
     ret
-fixedMulQ14 endp
+fixedMulQ15Round endp
 ; ==== seg000:0x3b45 ====
 ; int fixedMulQ15(int a, int b), not used
 _fixedMulQ15 proc near
@@ -324,8 +324,8 @@ sineLookup proc near
     mov BL,BH
     mov BH,DH
     shl BX,1h
-    mov AX,word ptr [BX + offset DGROUP:g_sineTableDelta]
-    mov BX,word ptr [BX + offset DGROUP:g_sineTableBase]
+    mov AX,word ptr [BX + offset DGROUP:sineTableDelta]
+    mov BX,word ptr [BX + offset DGROUP:sineTableBase]
     sub AX,BX
     imul DX
     mov DH,DL
@@ -355,8 +355,8 @@ lookupSine proc near
     mov BL,BH
     mov BH,DH
     shl BX,1h
-    mov AX,word ptr [BX + offset DGROUP:_g_angleLut + 2]
-    mov BX,word ptr [BX + offset DGROUP:_g_angleLut]
+    mov AX,word ptr [BX + offset DGROUP:_sineTable + 2]
+    mov BX,word ptr [BX + offset DGROUP:_sineTable]
     sub AX,BX
     imul DX
     mov DH,DL

@@ -24,7 +24,7 @@ static void miscdbg(const char *msg) {
 void installCBreakHandler(void) {
 }
 
-void restoreCbreakHandler(void) {
+void restoreCBreakHandler(void) {
 }
 
 /* No joystick support, so the stick is always centered */
@@ -32,7 +32,7 @@ void FAR pollJoystick(void) {
     joyAxes[0] = joyAxes[1] = JOY_CENTER;
 }
 
-void FAR copyJoystickData(uint8 FAR *ptr) {}
+void FAR loadJoystickData(uint8 FAR *ptr) {}
 
 void intDispatch(int16 intnum, union REGS *inreg, union REGS *outreg) {
     int86(intnum, inreg, outreg);
@@ -46,7 +46,7 @@ uint16 loadOverlay(const char *filename) {
     return 0;
 }
 
-int16 doFcbSearch(void) {
+int16 checkDiskALabel(void) {
     return -1;
 }
 

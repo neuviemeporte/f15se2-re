@@ -57,9 +57,9 @@ typedef enum {
     SCAN_F10 = 0x4400
 } ScanCode;
 
-void keyDispatch(uint16 scanCode);
+void handleControls(uint16 scanCode);
 void makeSound(int16 soundId, int16 priority);
-void playVoiceCue(int16 weaponIdx);
+void playVoiceCue(int16 cue);
 void updateEngineSound(void);
 void recalcTimeScale(void);
 void setupLodDistances(void);

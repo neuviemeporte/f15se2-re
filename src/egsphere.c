@@ -13,18 +13,17 @@
 #include <memory.h>
 
 int16 unusedPageDesc[11] = {1, 0, 0, 319, 199, 0, 15, 4, 0, 0, 0};
-int16 g_sphereColor = 0xC4;
-int16 g_viewCenterX = 160;
-int16 g_viewCenterY = 100;
-/* g_sphereRingTable: 16-entry seed table copied into g_globeBufferRadii and then offset to
-   drive the 3D-sphere/horizon ring radii (egsphere.c). */
-extern const int16 g_sphereRingTable[16] = {
+int16 horizonFillColor = 0xC4;
+int16 viewCenterX = 160;
+int16 viewCenterY = 100;
+/* How far each ring of the sky is above the horizon. Those of the ground depend on the altitude. */
+extern const int16 horizonSkyRadiuses[16] = {
     0, 2, 3, 4, 6, 8, 0x0B, 0x0F, 0x14, 0x1B, 0x24, 0x30, 0x40, 0x57, 0x77, 0xA4};
-int16 unusedSphereState[2] = {0, 0};
+int16 unusedHorizonState[2] = {0, 0};
 
 // ==== seg000:0x0334 ====
-void drawProjectionSphere(int16 skyColor) {
-    int16 radiusScale; // on-screen radius scale of the sphere
+void drawHorizonGradient(int16 skyColor) {
+    int16 radiusScale; // where the horizon is on the screen, from the pitch
     int16 ringIx;      // ring/loop index
     // The two endpoints of each ring's projected silhouette edge, one entry
     // per ring boundary. (rearX,rearY) and (foreX,foreY) are paired into quads.
@@ -32,21 +31,21 @@ void drawProjectionSphere(int16 skyColor) {
     int16 rearY[17];  // edge endpoint A, Y screen coords
     int16 foreX[17];  // edge endpoint B, X screen coords
     int16 foreY[17];  // edge endpoint B, Y screen coords
-    int16 facePts[8]; // 4-point quad buffer for drawPolygonOutline
+    int16 facePts[8]; // 4-point quad buffer for fillPolygon
     int16 ringRad;    // ring radius temp
 
-    if ((char)g_currentDetailValue < DETAIL_VGA) {
+    if ((char)graphicsDetails < DETAIL_VGA) {
         drawFlatHorizon(skyColor);
         return;
     }
     for (ringIx = 0; ringIx < 16; ringIx++)
-        g_globeBufferRadii[ringIx] = g_sphereRingTable[ringIx];
-    sphereAngleZ = -g_spherePitch;
-    radiusScale = (int16)(((int32)g_sphereRadius << 8) / (int32)(g_sphereDistZ < 0x200 ? 0x200 : g_sphereDistZ));
-    if (g_extraScaleShift != 0) {
-        radiusScale <<= g_extraScaleShift;
+        horizonRadiuses[ringIx] = horizonSkyRadiuses[ringIx];
+    negSinOfRoll = -rotSinRoll;
+    radiusScale = (int16)(((int32)rotSinPitch << 8) / (int32)(rotCosPitch < 0x200 ? 0x200 : rotCosPitch));
+    if (extraScaleShift != 0) {
+        radiusScale <<= extraScaleShift;
     }
-    if (g_halfScaleRender != 0) {
+    if (halfScaleRender != 0) {
         radiusScale >>= 1;
     }
     {
@@ -54,18 +53,18 @@ void drawProjectionSphere(int16 skyColor) {
         register int16 j;
         for (ringIx = 0; ringIx < 17; ringIx++) {
             if (ringIx < 16) {
-                ringRad = g_globeBufferRadii[ringIx] + radiusScale;
+                ringRad = horizonRadiuses[ringIx] + radiusScale;
             } else {
                 ringRad = 0x5848;
             }
-            i = fixedMulQ14(-0x5848, g_sphereRoll);
-            j = fixedMulQ14(ringRad, sphereAngleZ);
-            rearX[ringIx] = (g_viewCenterX + i) - j;
-            foreX[ringIx] = -i + g_viewCenterX - j;
-            i = fixedMulQ14(ringRad, g_sphereRoll);
-            j = fixedMulQ14(-0x5848, sphereAngleZ);
-            rearY[ringIx] = -(i - ((i + j) >> 2) + j) + g_viewCenterY;
-            foreY[ringIx] = (((i - j) >> 2) + g_viewCenterY) - i + j;
+            i = fixedMulQ15Round(-0x5848, rotCosRoll);
+            j = fixedMulQ15Round(ringRad, negSinOfRoll);
+            rearX[ringIx] = (viewCenterX + i) - j;
+            foreX[ringIx] = -i + viewCenterX - j;
+            i = fixedMulQ15Round(ringRad, rotCosRoll);
+            j = fixedMulQ15Round(-0x5848, negSinOfRoll);
+            rearY[ringIx] = -(i - ((i + j) >> 2) + j) + viewCenterY;
+            foreY[ringIx] = (((i - j) >> 2) + viewCenterY) - i + j;
         }
     }
     ringIx = 0;
@@ -78,33 +77,33 @@ void drawProjectionSphere(int16 skyColor) {
         facePts[5] = foreY[ringIx + 1];
         facePts[6] = rearX[ringIx + 1];
         facePts[7] = rearY[ringIx + 1];
-        drawPolygonOutline(g_sphereColor, 4, facePts, ringIx + 0x60);
+        fillPolygon(horizonFillColor, 4, facePts, ringIx + 0x60);
         ringIx++;
     } while (ringIx < 16);
-    g_globeBufferRadii[0] = g_viewPosZ / 0x200;
+    horizonRadiuses[0] = viewPosZ / 0x200;
     ringIx = 1;
     do {
-        g_globeBufferRadii[ringIx] = g_viewPosZ / ((16 - ringIx) * 0x20) - g_globeBufferRadii[0];
+        horizonRadiuses[ringIx] = viewPosZ / ((16 - ringIx) * 0x20) - horizonRadiuses[0];
         ringIx++;
     } while (ringIx < 16);
-    g_globeBufferRadii[0] = 0;
+    horizonRadiuses[0] = 0;
     {
         register int16 i;
         register int16 j;
         for (ringIx = 0; ringIx < 17; ringIx++) {
             if (ringIx < 16) {
-                ringRad = radiusScale - g_globeBufferRadii[ringIx];
+                ringRad = radiusScale - horizonRadiuses[ringIx];
             } else {
                 ringRad = -0x5848;
             }
-            i = fixedMulQ14(-0x5848, g_sphereRoll);
-            j = fixedMulQ14(ringRad, sphereAngleZ);
-            rearX[ringIx] = (g_viewCenterX + i) - j;
-            foreX[ringIx] = -i + g_viewCenterX - j;
-            i = fixedMulQ14(ringRad, g_sphereRoll);
-            j = fixedMulQ14(-0x5848, sphereAngleZ);
-            rearY[ringIx] = -(i - ((i + j) >> 2) + j) + g_viewCenterY;
-            foreY[ringIx] = (((i - j) >> 2) + g_viewCenterY) - i + j;
+            i = fixedMulQ15Round(-0x5848, rotCosRoll);
+            j = fixedMulQ15Round(ringRad, negSinOfRoll);
+            rearX[ringIx] = (viewCenterX + i) - j;
+            foreX[ringIx] = -i + viewCenterX - j;
+            i = fixedMulQ15Round(ringRad, rotCosRoll);
+            j = fixedMulQ15Round(-0x5848, negSinOfRoll);
+            rearY[ringIx] = -(i - ((i + j) >> 2) + j) + viewCenterY;
+            foreY[ringIx] = (((i - j) >> 2) + viewCenterY) - i + j;
         }
     }
     ringIx = 0;
@@ -117,7 +116,7 @@ void drawProjectionSphere(int16 skyColor) {
         facePts[5] = foreY[ringIx + 1];
         facePts[6] = rearX[ringIx + 1];
         facePts[7] = rearY[ringIx + 1];
-        drawPolygonOutline(g_sphereColor, 4, facePts, ringIx + 0x70);
+        fillPolygon(horizonFillColor, 4, facePts, ringIx + 0x70);
         ringIx++;
     } while (ringIx < 16);
 }

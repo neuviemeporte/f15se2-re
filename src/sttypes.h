@@ -27,7 +27,6 @@
 #define GAMEDATA_SCORE_LO 0x32
 #define GAMEDATA_SCORE_HI 0x34
 #define GAMEDATA_THEATER 0x38
-#define COMM_UNK7 0x38 /* weaponType */
 #define GAMEDATA_FLAG4 0x3a
 #define COMM_UNK5 0x3a
 #define GAMEDATA_FLAG3 0x3c
@@ -47,14 +46,14 @@
 #define BDA_CRTC 0x463
 #define DOS_PRINT_STR 0x9
 #define DOS_ERROR_RMDIR 0x10
-#define DOS_SET_IRQH 0x25
+#define DOS_SET_VECTOR 0x25
 #define DOS_ALLOC_MEM 0x48
 #define IRQ_PIT 0x8
-#define IRQ_VIDEO 0x10
+#define INT_VIDEO 0x10
 #define IRQ_KBD 0x16
 #define IRQ_TIME 0x1a
-#define IRQ_CBREAK 0x1b
-#define HALLFAME_RECORDSZ 32
+#define INT_CTRL_BREAK 0x1b
+#define PILOT_SIZE 32
 #define IRQ_DOS 0x21
 #define PORT_PIT_TIME0 0x40
 #define PORT_PIT_CNTRL 0x43

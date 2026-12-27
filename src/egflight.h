@@ -3,9 +3,9 @@
 /* public interface of egflight.c */
 
 void stepFlightModel(void);
-void renderFrame(void);
+void renderView(void);
 int16 isqrt(int16 value);
-void UpdateThrottleState(void);
+void drawThrottleGauge(void);
 void drawFuelGauge(void);
 
 #endif /* F15_SE2_EGFLIGHT */

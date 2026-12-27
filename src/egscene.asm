@@ -1,85 +1,85 @@
 ; egscene.asm - sorts and draws the objects of the 3D view
 .MODEL large
 
-EXTRN _g_camTransXHi:word
-EXTRN _g_camTransXLo:word
-EXTRN _g_camTransYHi:word
-EXTRN _g_camTransYLo:word
+EXTRN _camTransXHi:word
+EXTRN _camTransXLo:word
+EXTRN _camTransYHi:word
+EXTRN _camTransYLo:word
 EXTRN _mapDetailLevel:word
-EXTRN _g_dacSupported:byte
-EXTRN _g_currentDetailValue:word
-EXTRN _g_extraScaleShift:byte
-EXTRN _g_halfScaleRender:byte
-EXTRN _g_hudVisible:word
-EXTRN _g_modelEdgeCount:word
-EXTRN _g_modelStreamPtr:word
-EXTRN _g_modelWideVtxFlag:word
-EXTRN _g_objCamXHi:word
-EXTRN _g_objCamXLo:word
-EXTRN _g_objDirX:word
-EXTRN _g_objDirY:word
-EXTRN _g_objDirZ:word
-EXTRN _g_objDistance:word
-EXTRN _g_objHasRotation:word
-EXTRN _g_objRelX:word
-EXTRN _g_objRelY:word
-EXTRN _g_objRenderMode:word
-EXTRN _g_objTransform:word
-EXTRN _g_drawBoundsX:word
-EXTRN _g_viewLimitY:word
-EXTRN _g_posVisibleFlag:word
-EXTRN _g_rotInputX:word
-EXTRN _g_sortedObjCount:word
-EXTRN _g_spinAngle:word
-EXTRN _g_viewPosX:word
-EXTRN _g_viewPosY:word
-EXTRN _g_viewPosZ:word
-EXTRN _g_viewRotMatrix:word
-EXTRN _g_vtxSignMaskHi:word
-EXTRN _g_vtxSignMaskLo:word
+EXTRN _dacSupported:byte
+EXTRN _graphicsDetails:word
+EXTRN _extraScaleShift:byte
+EXTRN _halfScaleRender:byte
+EXTRN _cockpitVisible:word
+EXTRN _modelPlaneCount:word
+EXTRN _modelStreamPtr:word
+EXTRN _modelWidePlaneMasks:word
+EXTRN _objCamXHi:word
+EXTRN _objCamXLo:word
+EXTRN _objDirX:word
+EXTRN _objDirY:word
+EXTRN _objDirZ:word
+EXTRN _objDistance:word
+EXTRN _objHasRotation:word
+EXTRN _objRelX:word
+EXTRN _objRelY:word
+EXTRN _objSizeClass:word
+EXTRN _objTransform:word
+EXTRN _curPaddingX:word
+EXTRN _curPaddingY:word
+EXTRN _insideObjectCount:word
+EXTRN _rotInputX:word
+EXTRN _sortedObjCount:word
+EXTRN _spinAngle:word
+EXTRN _viewPosX:word
+EXTRN _viewPosY:word
+EXTRN _viewPosZ:word
+EXTRN _viewRotMatrix:word
+EXTRN _visiblePlanesHi:word
+EXTRN _visiblePlanesLo:word
 EXTRN modelViewMatrix:word
 EXTRN objRotMatrix:word
 EXTRN sceneObjects:byte
 EXTRN sortedObjList:word
 
 PUBLIC advanceModelPointerLod
-PUBLIC insertSortedObject
-PUBLIC processSceneObject
-PUBLIC projectSceneObject
+PUBLIC queueObject
+PUBLIC drawSceneObject
+PUBLIC drawOrQueueObject
 PUBLIC renderSortedList
 PUBLIC renderSortedListFar
-PUBLIC rotatePoint3d
-PUBLIC rotatePoint3dFar
-PUBLIC skipDisplayListByLod
+PUBLIC findVisiblePlanes
+PUBLIC findVisiblePlanesFar
+PUBLIC selectLod
 PUBLIC storeObjTransformByOpcode
 PUBLIC transformAndCullObject
 PUBLIC transformAndCullObjectFar
 PUBLIC _advanceModelPointerLod
-PUBLIC _insertSortedObject
-PUBLIC _processSceneObject
-PUBLIC _projectSceneObject
+PUBLIC _queueObject
+PUBLIC _drawSceneObject
+PUBLIC _drawOrQueueObject
 PUBLIC _renderSortedList
 PUBLIC _renderSortedListFar
-PUBLIC _rotatePoint3d
-PUBLIC _rotatePoint3dFar
-PUBLIC _skipDisplayListByLod
+PUBLIC _findVisiblePlanes
+PUBLIC _findVisiblePlanesFar
+PUBLIC _selectLod
 PUBLIC _storeObjTransformByOpcode
 PUBLIC _transformAndCullObject
 PUBLIC _transformAndCullObjectFar
-PUBLIC _g_objShade
+PUBLIC _objShade
 PUBLIC _colorLut
-PUBLIC _g_lodDistances
-PUBLIC _g_cullDistances
+PUBLIC _lodDistances
+PUBLIC _cullDistances
 PUBLIC nearClipDistances
 
 .DATA
 
-_g_objShade db 0
+_objShade db 0
     db 0 ; not used
 _colorLut db 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
 ; Distances by level of detail. setupLodDistances in egkeys.c sets most of them.
-_g_lodDistances dw 80h, 100h, 200h, 400h, 800h, 1000h, 2000h, 4000h
-_g_cullDistances dw 8 dup(10000)
+_lodDistances dw 80h, 100h, 200h, 400h, 800h, 1000h, 2000h, 4000h
+_cullDistances dw 8 dup(10000)
 nearClipDistances dw -1, -23, -91, -182, -363, -725, -1450, -2900
 
 seg001 segment word public 'CODE'
@@ -89,45 +89,45 @@ EXTRN buildInverseRotationMatrix:near
 EXTRN drawModelDot:near
 EXTRN drawModelDots:near
 EXTRN installDivZeroHandler:near
-EXTRN installDivZeroVector:near
+EXTRN restoreDivZeroVector:near
 EXTRN multiplyMatrix3x3:near
 EXTRN projectModelEdges:near
-EXTRN renderPrimitiveList:near
-EXTRN transformVertexList:near
+EXTRN drawDisplayList:near
+EXTRN transformVertices:near
 EXTRN transposeOrientationMatrix:near
 
-projectSceneObject proc far
+drawOrQueueObject proc far
     PUSH BP
     MOV BP,SP
     PUSH SI
     PUSH DI
     MOV AX,[BP+0Ah]
-    MOV [_g_objTransform+2],AX
+    MOV [_objTransform+2],AX
     MOV AX,[BP+0Ch]
-    MOV [_g_objTransform+4],AX
+    MOV [_objTransform+4],AX
     MOV AX,[BP+0Eh]
-    MOV [_g_objTransform+6],AX
+    MOV [_objTransform+6],AX
     LES SI,DWORD PTR [BP+6h]
-    MOV [_g_modelStreamPtr],SI
-    MOV [_g_modelStreamPtr+2],ES
+    MOV [_modelStreamPtr],SI
+    MOV [_modelStreamPtr+2],ES
     db 026h
     LODSB
-MOV byte ptr [_g_objRenderMode], AL
+MOV byte ptr [_objSizeClass], AL
     MOV BX,[BP+12h]
-    SUB BX,[_g_viewPosY]
-    MOV [_g_objRelY],BX
+    SUB BX,[_viewPosY]
+    MOV [_objRelY],BX
     MOV CX,[BP+14h]
-    SUB CX,[_g_viewPosZ]
-    MOV [_g_objTransform],CX
+    SUB CX,[_viewPosZ]
+    MOV [_objTransform],CX
     MOV BP,[BP+10h]
-    SUB BP,[_g_viewPosX]
-    MOV [_g_objRelX],BP
+    SUB BP,[_viewPosX]
+    MOV [_objRelX],BP
     CALL transformAndCullObject
         JNZ short loc_0904
-        CALL skipDisplayListByLod
+        CALL selectLod
     CMP SI,BYTE PTR +0x1
     JNZ short loc_08E0
-    CMP WORD PTR [_g_currentDetailValue],BYTE PTR +0x2
+    CMP WORD PTR [_graphicsDetails],BYTE PTR +0x2
     JNZ short loc_0904
 loc_08E0:
     MOV CL,AL
@@ -138,84 +138,84 @@ loc_08E0:
 loc_08EB:
     TEST CL,40h
     JNZ short loc_08FB
-    MOV AX,[_g_viewPosZ]
+    MOV AX,[_viewPosZ]
     NEG AX
-    CMP AX,[_g_objTransform]
+    CMP AX,[_objTransform]
     JZ short loc_0901
 loc_08FB:
-    CALL insertSortedObject
+    CALL queueObject
     JMP short loc_0904
     NOP
 loc_0901:
-    CALL processSceneObject
+    CALL drawSceneObject
 loc_0904:
     POP DI
     POP SI
     POP BP
     RETF
-projectSceneObject endp
+drawOrQueueObject endp
 
 transformAndCullObject proc near
     PUSH SI
-    MOV AX,[_g_viewRotMatrix+0Ch]
+    MOV AX,[_viewRotMatrix+0Ch]
     IMUL BX
     MOV DI,DX
     MOV SI,AX
-    MOV AX,[_g_viewRotMatrix+6]
+    MOV AX,[_viewRotMatrix+6]
     IMUL CX
     ADD SI,AX
     ADC DI,DX
-    MOV AX,[_g_viewRotMatrix]
+    MOV AX,[_viewRotMatrix]
     IMUL BP
     ADD SI,AX
     ADC DI,DX
     SHL SI,1
     RCL DI,1
-    MOV [_g_objCamXLo],SI
-    MOV [_g_objCamXHi],DI
-    MOV AX,[_g_viewRotMatrix+0Eh]
+    MOV [_objCamXLo],SI
+    MOV [_objCamXHi],DI
+    MOV AX,[_viewRotMatrix+0Eh]
     IMUL BX
     MOV DI,DX
     MOV SI,AX
-    MOV AX,[_g_viewRotMatrix+8]
+    MOV AX,[_viewRotMatrix+8]
     IMUL CX
     ADD SI,AX
     ADC DI,DX
-    MOV AX,[_g_viewRotMatrix+2]
+    MOV AX,[_viewRotMatrix+2]
     IMUL BP
     ADD SI,AX
     ADC DI,DX
     SHL SI,1
     RCL DI,1
-    MOV [_g_camTransXLo],SI
-    MOV [_g_camTransXHi],DI
-    MOV AX,[_g_viewRotMatrix+10h]
+    MOV [_camTransXLo],SI
+    MOV [_camTransXHi],DI
+    MOV AX,[_viewRotMatrix+10h]
     IMUL BX
     MOV DI,DX
     MOV SI,AX
-    MOV AX,[_g_viewRotMatrix+0Ah]
+    MOV AX,[_viewRotMatrix+0Ah]
     IMUL CX
     ADD SI,AX
     ADC DI,DX
-    MOV AX,[_g_viewRotMatrix+4]
+    MOV AX,[_viewRotMatrix+4]
     IMUL BP
     ADD SI,AX
     ADC DI,DX
     SHL SI,1
     RCL DI,1
-    MOV [_g_camTransYLo],SI
-    MOV [_g_camTransYHi],DI
-    CMP DI,[_g_cullDistances]
+    MOV [_camTransYLo],SI
+    MOV [_camTransYHi],DI
+    CMP DI,[_cullDistances]
     JG short loc_0A02
-    MOV BX,[_g_objRenderMode]
+    MOV BX,[_objSizeClass]
     SHL BX,1
     CMP DI,[BX+offset DGROUP:nearClipDistances]
     JL short loc_0A02
-    MOV SI,[_g_drawBoundsX]
-    MOV BP,[_g_viewLimitY]
+    MOV SI,[_curPaddingX]
+    MOV BP,[_curPaddingY]
     ADD SI,BX
     ADD BP,BX
-    MOV CL,[_g_halfScaleRender]
+    MOV CL,[_halfScaleRender]
     XOR CL,1h
     MOV AX,DI
     CWD
@@ -228,7 +228,7 @@ transformAndCullObject proc near
     SAR SI,1
     SAR SI,1
     ADD SI,AX
-    MOV AX,[_g_objCamXHi]
+    MOV AX,[_objCamXHi]
     CWD
     XOR AX,DX
     SUB AX,DX
@@ -239,7 +239,7 @@ transformAndCullObject proc near
     ADD AX,[BP+0h]
     SAR AX,CL
     MOV BX,AX
-    CMP BYTE PTR [_g_hudVisible],0h
+    CMP BYTE PTR [_cockpitVisible],0h
     JZ short loc_09E0
     SAR BX,1
     SAR BX,1
@@ -247,7 +247,7 @@ transformAndCullObject proc near
     ADD BX,AX
     SAR BX,1
 loc_09E0:
-    MOV AX,[_g_camTransXHi]
+    MOV AX,[_camTransXHi]
     CWD
     XOR AX,DX
     SUB AX,DX
@@ -257,8 +257,8 @@ loc_09E0:
     SAR SI,1
     SAR SI,1
     ADD SI,DI
-    MOV [_g_objDistance],SI
-    CMP SI,[_g_cullDistances]
+    MOV [_objDistance],SI
+    CMP SI,[_cullDistances]
     JG short loc_0A02
     SUB AX,AX
     POP SI
@@ -270,37 +270,37 @@ loc_0A02:
     RET
 transformAndCullObject endp
 
-skipDisplayListByLod proc near
+selectLod proc near
     MOV AL,[ES:SI]
     TEST AL,80h
     JZ short loc_0A31
     db 025h, 007h, 000h
     SHL AX,1
     MOV BX,AX
-    MOV AX,[_g_objDistance]
-    MOV CL,[_g_extraScaleShift]
+    MOV AX,[_objDistance]
+    MOV CL,[_extraScaleShift]
     SAR AX,CL
-    CMP AX,[BX+offset DGROUP:_g_lodDistances]
+    CMP AX,[BX+offset DGROUP:_lodDistances]
     JNG short loc_0A2C
     ADD SI,[ES:SI+1h]
-    JMP short skipDisplayListByLod
+    JMP short selectLod
 loc_0A2C:
     ADD SI,BYTE PTR +0x3
-    JMP short skipDisplayListByLod
+    JMP short selectLod
 loc_0A31:
     RET
-skipDisplayListByLod endp
+selectLod endp
 
 sub_202B2:
-    LES SI,DWORD PTR [_g_modelStreamPtr]     ; far entry: load model far ptr, fall through into storeObjTransformByOpcode
+    LES SI,DWORD PTR [_modelStreamPtr]     ; far entry: load model far ptr, fall through into storeObjTransformByOpcode
 storeObjTransformByOpcode proc near
     db 026h
     LODSB
     db 025h, 003h, 000h
     SHL AX,1
     MOV BX,AX
-    MOV AX,[_g_spinAngle]
-    MOV [BX+offset _g_objTransform],AX
+    MOV AX,[_spinAngle]
+    MOV [BX+offset _objTransform],AX
     RET
 storeObjTransformByOpcode endp
 
@@ -319,9 +319,9 @@ transformAndCullObjectFar endp
 
 advanceModelPointerLod proc far
     PUSH SI
-    LES SI,DWORD PTR [_g_modelStreamPtr]
-    CALL skipDisplayListByLod
-    MOV [_g_modelStreamPtr],SI
+    LES SI,DWORD PTR [_modelStreamPtr]
+    CALL selectLod
+    MOV [_modelStreamPtr],SI
     POP SI
     RETF
 advanceModelPointerLod endp
@@ -330,8 +330,8 @@ insertSortedObjectThunk proc near
     PUSH BP
     PUSH SI
     PUSH DI
-    LES SI,DWORD PTR [_g_modelStreamPtr]
-    CALL insertSortedObject
+    LES SI,DWORD PTR [_modelStreamPtr]
+    CALL queueObject
     POP DI
     POP SI
     POP BP
@@ -349,12 +349,12 @@ renderSortedListFar proc far
     RETF
 renderSortedListFar endp
 
-insertSortedObject proc near
-    MOV [_g_modelStreamPtr],SI
-    MOV [_g_modelStreamPtr+2],ES
+queueObject proc near
+    MOV [_modelStreamPtr],SI
+    MOV [_modelStreamPtr+2],ES
     MOV AX,DS
     MOV ES,AX
-    MOV AX,[_g_sortedObjCount]
+    MOV AX,[_sortedObjCount]
     db 03Dh, 023h, 000h
     JL short loc_0AAC
     MOV BX,[sortedObjList]
@@ -364,7 +364,7 @@ insertSortedObject proc near
     REP movsw
     MOV DI,BX
     DEC AX
-    MOV [_g_sortedObjCount],AX
+    MOV [_sortedObjCount],AX
     JMP short loc_0AB5
     NOP
 loc_0AAC:
@@ -373,8 +373,8 @@ loc_0AAC:
     SHL AX,CL
     ADD DI,AX
 loc_0AB5:
-    MOV AX,[_g_camTransYLo]
-    MOV DX,[_g_camTransYHi]
+    MOV AX,[_camTransYLo]
+    MOV DX,[_camTransYHi]
     MOV CX,[_mapDetailLevel]
     MOV BX,CX
     SHL CX,1
@@ -388,7 +388,7 @@ loc_0ACB:
 loc_0AD1:
     CMP BX,BYTE PTR +0x2
     JNZ short loc_0AE0
-    CMP WORD PTR [_g_objRenderMode],BYTE PTR +0x5
+    CMP WORD PTR [_objSizeClass],BYTE PTR +0x5
     JNZ short loc_0AE0
     ADD DX,BYTE PTR +0x20
 loc_0AE0:
@@ -398,37 +398,37 @@ loc_0AE0:
     STOSW
     MOV AX,DX
     STOSW
-    MOV AX,[_g_modelStreamPtr]
+    MOV AX,[_modelStreamPtr]
     STOSW
-    MOV AX,[_g_modelStreamPtr+2]
+    MOV AX,[_modelStreamPtr+2]
     STOSW
-    MOV AX,[_g_objRelX]
+    MOV AX,[_objRelX]
     STOSW
-    MOV AX,[_g_objRelY]
+    MOV AX,[_objRelY]
     STOSW
-    MOV AX,[_g_objTransform]
+    MOV AX,[_objTransform]
     STOSW
-    MOV AX,[_g_objTransform+2]
+    MOV AX,[_objTransform+2]
     STOSW
-    MOV AX,[_g_objTransform+4]
+    MOV AX,[_objTransform+4]
     STOSW
-    MOV AX,[_g_objTransform+6]
+    MOV AX,[_objTransform+6]
     STOSW
-    MOV AX,[_g_objCamXLo]
+    MOV AX,[_objCamXLo]
     STOSW
-    MOV AX,[_g_objCamXHi]
+    MOV AX,[_objCamXHi]
     STOSW
-    MOV AX,[_g_camTransXLo]
+    MOV AX,[_camTransXLo]
     STOSW
-    MOV AX,[_g_camTransXHi]
+    MOV AX,[_camTransXHi]
     STOSW
-    MOV AX,[_g_camTransYLo]
+    MOV AX,[_camTransYLo]
     STOSW
-    MOV AX,[_g_camTransYHi]
+    MOV AX,[_camTransYHi]
     STOSW
     POP DX
     POP AX
-    MOV BX,[_g_sortedObjCount]
+    MOV BX,[_sortedObjCount]
     SHL BX,1
     MOV CX,BX
 loc_0B2A:
@@ -456,12 +456,12 @@ loc_0B3E:
     STI
 loc_0B59:
     MOV [DI],BP
-    INC WORD PTR [_g_sortedObjCount]
+    INC WORD PTR [_sortedObjCount]
     RET
-insertSortedObject endp
+queueObject endp
 
 renderSortedList proc near
-    CMP WORD PTR [_g_sortedObjCount],BYTE PTR +0x0
+    CMP WORD PTR [_sortedObjCount],BYTE PTR +0x0
     JZ short loc_0BBB
     MOV SI,offset sortedObjList-2
 loc_0B6A:
@@ -470,37 +470,37 @@ loc_0B6A:
     MOV SI,[SI]
     ADD SI,BYTE PTR +0x4
     LODSW
-    MOV [_g_modelStreamPtr],AX
+    MOV [_modelStreamPtr],AX
     LODSW
-    MOV [_g_modelStreamPtr+2],AX
+    MOV [_modelStreamPtr+2],AX
     LODSW
-    MOV [_g_objRelX],AX
+    MOV [_objRelX],AX
     LODSW
-    MOV [_g_objRelY],AX
+    MOV [_objRelY],AX
     LODSW
-    MOV [_g_objTransform],AX
+    MOV [_objTransform],AX
     LODSW
-    MOV [_g_objTransform+2],AX
+    MOV [_objTransform+2],AX
     LODSW
-    MOV [_g_objTransform+4],AX
+    MOV [_objTransform+4],AX
     LODSW
-    MOV [_g_objTransform+6],AX
+    MOV [_objTransform+6],AX
     LODSW
-    MOV [_g_objCamXLo],AX
+    MOV [_objCamXLo],AX
     LODSW
-    MOV [_g_objCamXHi],AX
+    MOV [_objCamXHi],AX
     LODSW
-    MOV [_g_camTransXLo],AX
+    MOV [_camTransXLo],AX
     LODSW
-    MOV [_g_camTransXHi],AX
+    MOV [_camTransXHi],AX
     LODSW
-    MOV [_g_camTransYLo],AX
+    MOV [_camTransYLo],AX
     LODSW
-    MOV [_g_camTransYHi],AX
-    LES SI,DWORD PTR [_g_modelStreamPtr]
-    CALL processSceneObject
+    MOV [_camTransYHi],AX
+    LES SI,DWORD PTR [_modelStreamPtr]
+    CALL drawSceneObject
     POP SI
-    DEC WORD PTR [_g_sortedObjCount]
+    DEC WORD PTR [_sortedObjCount]
     JZ short loc_0BBB
     JMP short loc_0B6A
 loc_0BBB:
@@ -511,35 +511,35 @@ processSceneObjectThunk proc near
     PUSH BP
     PUSH SI
     PUSH DI
-    LES SI,DWORD PTR [_g_modelStreamPtr]
-    CALL processSceneObject
+    LES SI,DWORD PTR [_modelStreamPtr]
+    CALL drawSceneObject
     POP DI
     POP SI
     POP BP
     RET
 processSceneObjectThunk endp
 
-rotatePoint3dFar proc far
+findVisiblePlanesFar proc far
     PUSH BP
     PUSH SI
     PUSH DI
-    MOV CX,[_g_objTransform]
-    MOV AX,[_g_objRelY]
-    MOV BP,[_g_objRelX]
-    LES SI,DWORD PTR [_g_modelStreamPtr]
-    CALL rotatePoint3d
-    MOV [_g_modelStreamPtr],SI
+    MOV CX,[_objTransform]
+    MOV AX,[_objRelY]
+    MOV BP,[_objRelX]
+    LES SI,DWORD PTR [_modelStreamPtr]
+    CALL findVisiblePlanes
+    MOV [_modelStreamPtr],SI
     POP DI
     POP SI
     POP BP
     RETF
-rotatePoint3dFar endp
+findVisiblePlanesFar endp
 
-processSceneObject proc near
-    MOV AH,[_g_dacSupported]
+drawSceneObject proc near
+    MOV AH,[_dacSupported]
     OR AH,AH
     JZ short loc_0C16
-MOV AL, byte ptr [_g_camTransYHi + 1]
+MOV AL, byte ptr [_camTransYHi + 1]
     CBW
     NOT AH
     AND AL,AH
@@ -560,7 +560,7 @@ loc_0C0B:
     SHL AH,1
     ADD AH,80h
 loc_0C16:
-    MOV [_g_objShade],AH
+    MOV [_objShade],AH
     MOV AL,[ES:SI]
     AND AL,3Fh
     CMP AL,3Eh
@@ -570,72 +570,72 @@ loc_0C16:
 loc_0C28:
     JMP near ptr drawModelDots
 loc_0C2B:
-    MOV AX,[_g_objTransform+2]
-    OR AX,[_g_objTransform+4]
-    OR AX,[_g_objTransform+6]
+    MOV AX,[_objTransform+2]
+    OR AX,[_objTransform+4]
+    OR AX,[_objTransform+6]
     OR AL,AH
-MOV byte ptr [_g_objHasRotation], AL
+MOV byte ptr [_objHasRotation], AL
     JZ short loc_0C60
     PUSH SI
     MOV DI,offset objRotMatrix
-    MOV CX,[_g_objTransform+2]
-    MOV SI,[_g_objTransform+4]
-    MOV BP,[_g_objTransform+6]
+    MOV CX,[_objTransform+2]
+    MOV SI,[_objTransform+4]
+    MOV BP,[_objTransform+6]
     CALL buildInverseRotationMatrix
     MOV BX,offset objRotMatrix
-    MOV SI,offset _g_viewRotMatrix
+    MOV SI,offset _viewRotMatrix
     MOV DI,offset modelViewMatrix
     CALL multiplyMatrix3x3
     POP SI
     JMP short loc_0C96
     NOP
 loc_0C60:
-    MOV AX,[_g_viewRotMatrix]
+    MOV AX,[_viewRotMatrix]
     MOV [modelViewMatrix],AX
-    MOV AX,[_g_viewRotMatrix+2]
+    MOV AX,[_viewRotMatrix+2]
     MOV [modelViewMatrix+2],AX
-    MOV AX,[_g_viewRotMatrix+4]
+    MOV AX,[_viewRotMatrix+4]
     MOV [modelViewMatrix+4],AX
-    MOV AX,[_g_viewRotMatrix+6]
+    MOV AX,[_viewRotMatrix+6]
     MOV [modelViewMatrix+6],AX
-    MOV AX,[_g_viewRotMatrix+8]
+    MOV AX,[_viewRotMatrix+8]
     MOV [modelViewMatrix+8],AX
-    MOV AX,[_g_viewRotMatrix+0Ah]
+    MOV AX,[_viewRotMatrix+0Ah]
     MOV [modelViewMatrix+10],AX
-    MOV AX,[_g_viewRotMatrix+0Ch]
+    MOV AX,[_viewRotMatrix+0Ch]
     MOV [modelViewMatrix+12],AX
-    MOV AX,[_g_viewRotMatrix+0Eh]
+    MOV AX,[_viewRotMatrix+0Eh]
     MOV [modelViewMatrix+14],AX
-    MOV AX,[_g_viewRotMatrix+10h]
+    MOV AX,[_viewRotMatrix+10h]
     MOV [modelViewMatrix+16],AX
 loc_0C96:
-    MOV CX,[_g_objTransform]
-    MOV AX,[_g_objRelY]
-    MOV BP,[_g_objRelX]
-    CALL rotatePoint3d
+    MOV CX,[_objTransform]
+    MOV AX,[_objRelY]
+    MOV BP,[_objRelX]
+    CALL findVisiblePlanes
     CALL installDivZeroHandler
-    CALL transformVertexList
+    CALL transformVertices
     CALL projectModelEdges
-    CALL renderPrimitiveList
-    CALL installDivZeroVector
+    CALL drawDisplayList
+    CALL restoreDivZeroVector
     RET
-processSceneObject endp
+drawSceneObject endp
 
-rotatePoint3d proc near
+findVisiblePlanes proc near
     NEG BP
     NEG AX
     NEG CX
-    CMP BYTE PTR [_g_objHasRotation],0h
+    CMP BYTE PTR [_objHasRotation],0h
     JNZ short loc_0CCF
-    MOV [_g_objDirX],BP
-    MOV [_g_objDirY],CX
-    MOV [_g_objDirZ],AX
+    MOV [_objDirX],BP
+    MOV [_objDirY],CX
+    MOV [_objDirZ],AX
     JMP near ptr loc_0D5E
 loc_0CCF:
-    MOV [_g_rotInputX],AX
+    MOV [_rotInputX],AX
     CALL transposeOrientationMatrix
     PUSH SI
-    MOV AX,[_g_rotInputX]
+    MOV AX,[_rotInputX]
     IMUL WORD PTR [objRotMatrix+12]
     MOV DI,DX
     MOV SI,AX
@@ -651,8 +651,8 @@ loc_0CCF:
     RCL DI,1
     SHL SI,1
     ADC DI,BYTE PTR +0x0
-    MOV [_g_objDirX],DI
-    MOV AX,[_g_rotInputX]
+    MOV [_objDirX],DI
+    MOV AX,[_rotInputX]
     IMUL WORD PTR [objRotMatrix+14]
     MOV DI,DX
     MOV SI,AX
@@ -668,8 +668,8 @@ loc_0CCF:
     RCL DI,1
     SHL SI,1
     ADC DI,BYTE PTR +0x0
-    MOV [_g_objDirY],DI
-    MOV AX,[_g_rotInputX]
+    MOV [_objDirY],DI
+    MOV AX,[_rotInputX]
     IMUL WORD PTR [objRotMatrix+16]
     MOV DI,DX
     MOV SI,AX
@@ -685,23 +685,23 @@ loc_0CCF:
     RCL DI,1
     SHL SI,1
     ADC DI,BYTE PTR +0x0
-    MOV [_g_objDirZ],DI
+    MOV [_objDirZ],DI
     POP SI
     CALL transposeOrientationMatrix
 loc_0D5E:
     db 026h
     LODSB
     db 025h, 01Fh, 000h
-    MOV [_g_modelEdgeCount],AX
+    MOV [_modelPlaneCount],AX
     MOV CX,AX
     SUB AX,AX
     CMP CX,BYTE PTR +0x10
     JNG short loc_0D70
     INC AX
 loc_0D70:
-MOV byte ptr [_g_modelWideVtxFlag], AL
-    MOV WORD PTR [_g_vtxSignMaskLo],0FFFFh
-    MOV WORD PTR [_g_vtxSignMaskHi],0FFFFh
+MOV byte ptr [_modelWidePlaneMasks], AL
+    MOV WORD PTR [_visiblePlanesLo],0FFFFh
+    MOV WORD PTR [_visiblePlanesHi],0FFFFh
     OR CX,CX
     JZ short loc_0DC7
     MOV BX,1h
@@ -710,17 +710,17 @@ loc_0D88:
     PUSH BX
     db 026h
     LODSW
-    IMUL WORD PTR [_g_objDirX]
+    IMUL WORD PTR [_objDirX]
     MOV BP,AX
     MOV BX,DX
     db 026h
     LODSW
-    IMUL WORD PTR [_g_objDirZ]
+    IMUL WORD PTR [_objDirZ]
     ADD BP,AX
     ADC BX,DX
     db 026h
     LODSW
-    IMUL WORD PTR [_g_objDirY]
+    IMUL WORD PTR [_objDirY]
     ADD BP,AX
     ADC BX,DX
     db 026h
@@ -733,8 +733,8 @@ loc_0D88:
     CMP BP,AX
     JNC short loc_0DBF
 loc_0DB5:
-    XOR [_g_vtxSignMaskLo],BX
-    XOR [_g_vtxSignMaskHi],DI
+    XOR [_visiblePlanesLo],BX
+    XOR [_visiblePlanesHi],DI
     INC CH
 loc_0DBF:
     SHL BX,1
@@ -742,29 +742,29 @@ loc_0DBF:
     DEC CL
     JNZ short loc_0D88
 loc_0DC7:
-MOV AL, byte ptr [_g_modelEdgeCount]
+MOV AL, byte ptr [_modelPlaneCount]
     CMP AL,4h
     JL short loc_0DD6
     CMP AL,CH
     JNZ short loc_0DD6
-    INC WORD PTR [_g_posVisibleFlag]
+    INC WORD PTR [_insideObjectCount]
 loc_0DD6:
     RET
-rotatePoint3d endp
+findVisiblePlanes endp
 
     db 0C3h
 
 seg001 ends
 
 _advanceModelPointerLod equ advanceModelPointerLod
-_insertSortedObject equ insertSortedObject
-_processSceneObject equ processSceneObject
-_projectSceneObject equ projectSceneObject
+_queueObject equ queueObject
+_drawSceneObject equ drawSceneObject
+_drawOrQueueObject equ drawOrQueueObject
 _renderSortedList equ renderSortedList
 _renderSortedListFar equ renderSortedListFar
-_rotatePoint3d equ rotatePoint3d
-_rotatePoint3dFar equ rotatePoint3dFar
-_skipDisplayListByLod equ skipDisplayListByLod
+_findVisiblePlanes equ findVisiblePlanes
+_findVisiblePlanesFar equ findVisiblePlanesFar
+_selectLod equ selectLod
 _storeObjTransformByOpcode equ storeObjTransformByOpcode
 _transformAndCullObject equ transformAndCullObject
 _transformAndCullObjectFar equ transformAndCullObjectFar

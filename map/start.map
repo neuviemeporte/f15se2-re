@@ -12,20 +12,20 @@ cleanup: Code1 NEAR 0511-0543 R0511-0543 complete
 setargv: Code1 NEAR 0544-0546 R0544-0546 ignore
 setenvp: Code1 NEAR 0547-0549 R0547-0549 ignore
 clearKeybuf: Code1 NEAR 054a-0560 R054a-0560 complete
-waitJoyKey: Code1 NEAR 0561-0570 R0561-0570 complete
-joyOrKey: Code1 NEAR 0571-05d4 R0571-05d4 complete
-waitMdaCgaStatus: Code1 NEAR 05d5-0634 R05d5-0634 complete
+waitForKeyOrJoy: Code1 NEAR 0561-0570 R0561-0570 complete
+pollKeyOrJoy: Code1 NEAR 0571-05d4 R0571-05d4 complete
+waitRetraces: Code1 NEAR 05d5-0634 R05d5-0634 complete
 drawLine: Code1 NEAR 0635-0673 R0635-0673 complete
 showPic640: Code1 NEAR 0674-06c6 R0674-06c6 complete
 # !!!
-missionSelect: Code1 NEAR 06c8-090d R06c8-090d complete
-missionMenuSelect: Code1 NEAR 090e-0a9e R090e-0a9e complete
+selectMission: Code1 NEAR 06c8-090d R06c8-090d complete
+selectMissionMenuItem: Code1 NEAR 090e-0a9e R090e-0a9e complete
 animateArm: Code1 NEAR 0a9f-0cda R0a9f-0cda complete
 askRepeatMission: Code1 NEAR 0cdb-0d39 R0cdb-0d39 complete
 checkDiskA: Code1 NEAR 0d3a-0dc9 R0d3a-0dc9 complete
-missionDecode: Code1 NEAR 0dca-0e09 R0dca-0e09 complete
-printMission: Code1 NEAR 0e0a-10aa R0e0a-10aa complete
-pollMenuInput: Code1 NEAR 10ab-1228 R10ab-1228 complete
+showDecodingMessage: Code1 NEAR 0dca-0e09 R0dca-0e09 complete
+showMissionBriefing: Code1 NEAR 0e0a-10aa R0e0a-10aa complete
+readMenuInput: Code1 NEAR 10ab-1228 R10ab-1228 complete
 clearBriefing: Code1 NEAR 1229-1249 R1229-1249 complete
 showSprite: Code1 NEAR 124a-128f R124a-128f complete
 drawStringAtFar: Code1 NEAR 1290-12b7 U1290-12b7 detached
@@ -36,11 +36,11 @@ drawWrappedTextFar: Code1 NEAR 130b-1457 U130b-1457 detached
 drawWrappedText: Code1 NEAR 1458-1576 U1458-1576 detached
 drawStringCentered: Code1 NEAR 1577-15ad R1577-15ad complete
 stringWidth: Code1 NEAR 15ae-15f0 R15ae-15f0 complete
-my_ltoa: Code1 NEAR 15f1-172b R15f1-172b complete
-my_itoa: Code1 NEAR 172c-1805 R172c-1805 complete
+formatLong: Code1 NEAR 15f1-172b R15f1-172b complete
+formatInt: Code1 NEAR 172c-1805 R172c-1805 complete
 timerWait: Code1 NEAR 1806-1823 U1806-1823 detached
 seedRandom: Code1 NEAR 1824-1834 R1824-1834 complete
-randMul: Code1 NEAR 1835-1858 R1835-1858 complete
+randomBelow: Code1 NEAR 1835-1858 R1835-1858 complete
 # !!!
 setTimerIrqHandler: Code1 NEAR 185a-1897 R185a-1897 assembly
 restoreTimerIrqHandler: Code1 NEAR 1898-18b8 R1898-18b8 assembly
@@ -54,23 +54,23 @@ getTimeOfDay: Code1 NEAR 1abe-1ac4 R1abe-1ac4 assembly
 # called from timerIrqHandler
 increaseTimerCounters: Code1 NEAR 1ac5-1ada U1ac5-1ada assembly
 # !!!
-doFcbSearch: Code1 NEAR 1adc-1b02 R1adc-1b02 assembly
+checkDiskALabel: Code1 NEAR 1adc-1b02 R1adc-1b02 assembly
 picBlit: Code1 NEAR 1b03-1b70 R1b03-1b70 assembly
-pilotSelect: Code1 NEAR 1b72-1c06 R1b72-1c06 complete
+selectPilot: Code1 NEAR 1b72-1c06 R1b72-1c06 complete
 updateHallfame: Code1 NEAR 1c08-1d30 R1c08-1c22 U1c23-1c23 R1c24-1c86 U1c87-1c87 R1c88-1cb2 U1cb3-1cb3 R1cb4-1d30 complete
-displayPilots: Code1 NEAR 1d32-1d7f R1d32-1d7f complete
-printPilot: Code1 NEAR 1d80-1f42 R1d80-1dde U1ddf-1ddf R1de0-1ea6 U1ea7-1ea7 R1ea8-1f42 complete
+drawPilotRoster: Code1 NEAR 1d32-1d7f R1d32-1d7f complete
+drawPilotEntry: Code1 NEAR 1d80-1f42 R1d80-1dde U1ddf-1ddf R1de0-1ea6 U1ea7-1ea7 R1ea8-1f42 complete
 # !!!
 processPilotInput: Code1 NEAR 1f44-2109 R1f44-2064 U2065-2065 R2066-207a U207b-207b R207c-20c6 U20c7-20c7 R20c8-2109 complete
 blinkPilot: Code1 NEAR 210a-2181 R210a-2181 complete
 gameDataToPilot: Code1 NEAR 2182-2231 R2182-220c U220d-220d R220e-2231 complete
 pilotToGameData: Code1 NEAR 2232-22ea R2232-22ea complete
-pilotNameInput: Code1 NEAR 22ec-24e3 R22ec-23f5 U23f6-23f7 R23f8-2496 U2497-2497 R2498-24e3 complete
+inputPilotName: Code1 NEAR 22ec-24e3 R22ec-23f5 U23f6-23f7 R23f8-2496 U2497-2497 R2498-24e3 complete
 loadHallfame: Code1 NEAR 24e4-2541 R24e4-2541 complete
 saveHallfame: Code1 NEAR 2542-259f R2542-259f complete
-getJoyKey: Code1 NEAR 25a0-25e2 R25a0-25e2 complete
+isKeyOrJoyPending: Code1 NEAR 25a0-25e2 R25a0-25e2 complete
 # !!!
-readInputKey: Code1 NEAR 25e4-2650 R25e4-261c U261d-261d R261e-2650 complete
+readKeyOrJoy: Code1 NEAR 25e4-2650 R25e4-261c U261d-261d R261e-2650 complete
 # a bunch of unreachable routines
 outportByte: Code1 NEAR 2652-265f U2652-265f detached
 strupr: Code1 NEAR 2660-267f U2660-267f detached
@@ -110,12 +110,12 @@ addClampedColumn: Code1 NEAR 2cf0-2cfe U2cf0-2cfe detached
 addEdge: Code1 NEAR 2cff-2de5 U2cff-2de5 detached
 drawLineFar: Code1 NEAR 2de6-2de9 U2de6-2de9 detached
 # !!!
-drawLineWrapper: Code1 NEAR 2dea-2df5 R2dea-2df5 assembly
+drawClipLine: Code1 NEAR 2dea-2df5 R2dea-2df5 assembly
 clipAndDrawLine: Code1 NEAR 2df6-2f69 R2df6-2e0a U2e0b-2e0b R2e0c-2e51 U2e52-2e52 R2e53-2e56 U2e57-2e57 R2e58-2e64 U2e65-2e65 R2e66-2f69 assembly
 computeOutcode: Code1 NEAR 2f6a-2f8a R2f6a-2f8a assembly
 clipDivideOverflow: Code1 NEAR 2f8b-2fab U2f8b-2fab detached
 installCBreakHandler: Code1 NEAR 2fac-2fce R2fac-2fce assembly
-restoreCbreakHandler: Code1 NEAR 2fcf-2fdf R2fcf-2fdf assembly
+restoreCBreakHandler: Code1 NEAR 2fcf-2fdf R2fcf-2fdf assembly
 getInterruptHandler: Code1 NEAR 2fe0-2feb R2fe0-2feb assembly
 cbreakHandler: Code1 NEAR 2fec-2ffa R2fec-2ffa assembly
 # !!! some missing routines here that IDA found
@@ -161,13 +161,13 @@ freeBuffer: Code1 NEAR 378c-37b3 U378c-37b3 detached
 dos_alloc: Code1 NEAR 37b4-37d9 R37b4-37d9 assembly
 dos_free: Code1 NEAR 37da-37f7 U37da-37f7 detached
 # !!!
-findNearestTerrain: Code1 NEAR 37f8-39e8 R37f8-39dc U39dd-39de R39df-39e8 complete
-scaleCoordByLevel: Code1 NEAR 39e9-3a60 R39e9-3a60 complete
+findNearestTileObject: Code1 NEAR 37f8-39e8 R37f8-39dc U39dd-39de R39df-39e8 complete
+scaleCoordToLod: Code1 NEAR 39e9-3a60 R39e9-3a60 complete
 lookupGridCell: Code1 NEAR 3a61-3b88 R3a61-3b88 complete
-parseGridTerrain: Code1 NEAR 3b8a-3b9d R3b8a-3b9d complete
-parseTerrain: Code1 NEAR 3b9e-3d4a R3b9e-3bfa U3bfb-3bfb R3bfc-3c18 U3c19-3c19 R3c1a-3c56 U3c57-3c57 R3c58-3c64 U3c65-3c65 R3c66-3cfc U3cfd-3cfd R3cfe-3d2a U3d2b-3d2b R3d2c-3d4a complete
+load3DAll: Code1 NEAR 3b8a-3b9d R3b8a-3b9d complete
+load3DT: Code1 NEAR 3b9e-3d4a R3b9e-3bfa U3bfb-3bfb R3bfc-3c18 U3c19-3c19 R3c1a-3c56 U3c57-3c57 R3c58-3c64 U3c65-3c65 R3c66-3cfc U3cfd-3cfd R3cfe-3d2a U3d2b-3d2b R3d2c-3d4a complete
 # !!!
-parseGrid: Code1 NEAR 3d4c-3e8b R3d4c-3de4 U3de5-3de5 R3de6-3e8b complete
+load3DG: Code1 NEAR 3d4c-3e8b R3d4c-3de4 U3de5-3de5 R3de6-3e8b complete
 showMsgWaitKey: Code1 NEAR 3e8c-3ea7 R3e8c-3ea7 complete
 replaceExtension: Code1 NEAR 3ea8-3ed1 R3ea8-3ed1 complete
 # a bunch of unreachable routines
@@ -177,23 +177,23 @@ lzwInitDictionary: Code1 NEAR 3f1e-3f51 R3f1e-3f51 assembly
 lzwGetByte: Code1 NEAR 3f52-3f69 R3f52-3f69 assembly
 lzwDecodeNext: Code1 NEAR 3f6a-4008 R3f6a-4008 assembly
 lzwReadCode: Code1 NEAR 4009-4041 R4009-4041 assembly
-missionGenerate: Code1 NEAR 4042-4092 R4042-4092 complete
-runGenerator: Code1 NEAR 4093-4bb3 R4093-4a19 U4a1a-4a2b R4a2c-4bb3 complete
-findOrPlaceItem: Code1 NEAR 4bb4-4c93 R4bb4-4c93 complete
-itemDistance: Code1 NEAR 4c94-4cc4 R4c94-4cc4 complete
-positionUnit: Code1 NEAR 4cc5-4d95 R4cc5-4d95 complete
-approxDistance: Code1 NEAR 4d96-4e02 R4d96-4e02 complete
-parseWorld: Code1 NEAR 4e03-4f75 R4e03-4f75 complete
+loadWorldAndGenerateMission: Code1 NEAR 4042-4092 R4042-4092 complete
+generateMission: Code1 NEAR 4093-4bb3 R4093-4a19 U4a1a-4a2b R4a2c-4bb3 complete
+findOrPlaceTarget: Code1 NEAR 4bb4-4c93 R4bb4-4c93 complete
+targetDistance: Code1 NEAR 4c94-4cc4 R4c94-4cc4 complete
+placePlaneAtObject: Code1 NEAR 4cc5-4d95 R4cc5-4d95 complete
+rangeApprox: Code1 NEAR 4d96-4e02 R4d96-4e02 complete
+loadWorldFile: Code1 NEAR 4e03-4f75 R4e03-4f75 complete
 exportWorldToComm: Code1 NEAR 4f76-50e7 R4f76-50e7 complete
-doNothing2: Code1 NEAR 50e8-50ea R50e8-50ea ignore
-calcBearing: Code1 NEAR 50eb-5267 R50eb-5267 complete
-setupWorldBufPtr: Code1 NEAR 5268-5284 R5268-5284 complete
+drawMessageStub: Code1 NEAR 50e8-50ea R50e8-50ea ignore
+computeBearing: Code1 NEAR 50eb-5267 R50eb-5267 complete
+openWorldBuf: Code1 NEAR 5268-5284 R5268-5284 complete
 readFromWorldBuf: Code1 NEAR 5285-52ba U5285-52ba detached
 writeToWorldBuf: Code1 NEAR 52bb-52f0 R52bb-52f0 complete
 closeWorldBuf: Code1 NEAR 52f1-52f3 R52f1-52f3 complete
-getItemCoordStr: Code1 NEAR 52f4-531b R52f4-531b complete
+getTargetCoordStr: Code1 NEAR 52f4-531b R52f4-531b complete
 formatGridRef: Code1 NEAR 531c-5471 R531c-53fe U53ff-540c R540d-5471 complete
-clampValue: Code1 NEAR 5472-54a0 R5472-54a0 complete
+clampRange: Code1 NEAR 5472-54a0 R5472-54a0 complete
 buildTargetLabel: Code1 NEAR 54a1-5540 R54a1-5540 complete
 # ========= libc follows
 __astart: Code1 NEAR 5542-55d5 R5542-55d5 external
@@ -262,7 +262,7 @@ pollJoystick: Code2 FAR 002f-0041 R002f-0041 assembly
 readJoyPort: Code2 NEAR 0042-006e R0042-006e assembly
 normalizeJoyAxis: Code2 NEAR 006f-00ca R006f-0082 U0083-0083 R0084-0097 U0098-0098 R0099-00a4 U00a5-00a5 R00a6-00b7 U00b8-00b8 R00b9-00ca assembly
 saveJoystickData: Code2 FAR 00cb-00de U00cb-00de detached
-copyJoystickData: Code2 FAR 00df-00f6 R00df-00f6 assembly
+loadJoystickData: Code2 FAR 00df-00f6 R00df-00f6 assembly
 # segment alignment?
 # ======= data segment callable trampolines into overlay drivers
 gfx_allocPage: Data1 FAR 0ab8-0abc R0ab8-0abc ignore
@@ -312,7 +312,7 @@ gfx_clearVga: Data1 FAR 0b8f-0b93 R0b8f-0b93 ignore
 gfx_dacAnimate: Data1 FAR 0b94-0b98 R0b94-0b98 ignore
 gfx_getDisplayPage: Data1 FAR 0b99-0b9d R0b99-0b9d ignore
 gfx_dacCycle: Data1 FAR 0b9e-0ba2 R0b9e-0ba2 ignore
-gfx_setFont: Data1 FAR 0ba3-0ba7 R0ba3-0ba7 ignore
+gfx_charWidth: Data1 FAR 0ba3-0ba7 R0ba3-0ba7 ignore
 gfx_blitToCurrent: Data1 FAR 0ba8-0bac R0ba8-0bac ignore
 gfx_getAuxBufSize: Data1 FAR 0bad-0bb1 R0bad-0bb1 ignore
 gfx_getFreeMem: Data1 FAR 0bb2-0bb6 R0bb2-0bb6 ignore
@@ -348,11 +348,11 @@ gfx_setDacAnimCount: Data1 FAR 0c43-0c47 R0c43-0c47 ignore
 gfx_commitPage: Data1 FAR 0c48-0c4c R0c48-0c4c ignore
 gfx_nop51: Data1 FAR 0c4d-0c51 R0c4d-0c51 ignore
 gfx_setMonoFlag: Data1 FAR 0c52-0c56 R0c52-0c56 ignore
-gfx_getCurPage: Data1 FAR 0c57-0c5b R0c57-0c5b ignore
+gfx_nop53: Data1 FAR 0c57-0c5b R0c57-0c5b ignore
 misc_checkKeyBuf: Data1 FAR 0c7a-0c7e R0c7a-0c7e ignore
 misc_getKey: Data1 FAR 0c7f-0c83 R0c7f-0c83 ignore
 misc_slot5c: Data1 FAR 0c84-0c88 R0c84-0c88 ignore
-misc_readJoystick: Data1 FAR 0c89-0c8d R0c89-0c8d ignore
+misc_readJoyButton: Data1 FAR 0c89-0c8d R0c89-0c8d ignore
 misc_clearKeyFlags: Data1 FAR 0c8e-0c92 R0c8e-0c92 ignore
 misc_slot5f: Data1 FAR 0c93-0c97 R0c93-0c97 ignore
 audio_setup: Data1 FAR 0cac-0cb0 R0cac-0cb0 ignore
@@ -529,7 +529,7 @@ diskFilePtr: Data1 VAR 15f0
 gameVars: Data1 VAR 15f4
 dat_15f8: Data1 VAR 15f8
 # dat_15f8 is in gameData/grid area
-gridSignature: Data1 VAR 1632
+gridFileSignature: Data1 VAR 1632
 a_3dt: Data1 VAR 163a
 aRb: Data1 VAR 163f
 aOpenErrorOn_3d: Data1 VAR 1642
@@ -591,7 +591,7 @@ dat_34c8: Data1 VAR 34c8
 
 hercMode: Data1 VAR 377c
 
-# findNearestTerrain result struct (dword_1D5D0 through byte_1D5E5)
+# findNearestTileObject result struct (dword_1D5D0 through byte_1D5E5)
 dword_1D5D0: Data1 VAR 3a70
 dword_1D5D0_hi: Data1 VAR 3a72
 word_1D5D4: Data1 VAR 3a74
@@ -605,7 +605,7 @@ byte_1D5E2: Data1 VAR 3a82
 byte_1D5E3: Data1 VAR 3a83
 byte_1D5E4: Data1 VAR 3a84
 byte_1D5E5: Data1 VAR 3a85
-exitCodeByte: Data1 VAR 3a8a
+returnStatus: Data1 VAR 3a8a
 # world data coordinate pair
 dat_3af0: Data1 VAR 3af0
 dat_3af2: Data1 VAR 3af2
@@ -691,7 +691,7 @@ picPageIndex: Data1 VAR 1464
 picRowOffset: Data1 VAR 1466
 picRow: Data1 VAR 146a
 picReadFromFilePtr: Data1 VAR 146c
-terrainSignature: Data1 VAR 14e6
+tileFileSignature: Data1 VAR 14e6
 terrainDirtyFlag: Data1 VAR 1636
 gridValidFlag: Data1 VAR 1638
 missionMidX: Data1 VAR 176a
@@ -704,7 +704,7 @@ missionBase2X: Data1 VAR 1776
 missionBase2Y: Data1 VAR 1778
 difficultySaved: Data1 VAR 1e40
 nightMissionFlag: Data1 VAR 1e44
-regnPlhPtr: Data1 VAR 270c
+regionFileName: Data1 VAR 270c
 armPosition: Data1 VAR 2b06
 prevArmX: Data1 VAR 2b08
 prevArmY: Data1 VAR 2b0a
@@ -756,8 +756,8 @@ freshStart: Data1 VAR 628a
 targetData: Data1 VAR 628e
 escortHomeLocation: Data1 VAR 64ba
 hercMode: Data1 VAR 678c
-homeSpawnX: Data1 VAR 6a80
-foundTile: Data1 VAR 6a84
+playerJetFinePosX: Data1 VAR 6a80
+hitTileObject: Data1 VAR 6a84
 nearestDist: Data1 VAR 6a86
 nearestWorldX: Data1 VAR 6a88
 nearestWorldY: Data1 VAR 6a8c
@@ -766,8 +766,8 @@ nearestLevel: Data1 VAR 6a92
 nearestCellIdx: Data1 VAR 6a93
 nearestGridX: Data1 VAR 6a94
 nearestGridY: Data1 VAR 6a95
-exitCodeByte: Data1 VAR 6a9a
-homeSpawnY: Data1 VAR 6b00
+returnStatus: Data1 VAR 6a9a
+playerJetFinePosY: Data1 VAR 6b00
 mapObjTotal: Data1 VAR 710e
 callRegsSet: Data1 VAR 7176
 routeDistOffset: Data1 VAR 71e8

@@ -6,9 +6,9 @@
 #include "enworld.h"
 
 /* Private helpers for this translation unit. */
-void readWorldData(void);
-int16 setupWorldBufPtr(void);
-void loadWorldData(void *destOffset, int16 size);
+void transferWorldState(void);
+int16 openWorldBuf(void);
+void transferWorldData(void *ptr, int16 size);
 void readFromWorldBuf(void *dest, int16 size, int16 count, FILE *bufHandle);
 void writeToWorldBuf(void *dest, int16 size, int16 count, FILE *bufHandle);
 
@@ -23,50 +23,50 @@ void _setenvp(void) {
 }
 #endif
 
-void loadWorldStrings(void) {
-    int16 pos, strCount;
-    setupWorldBufPtr();
+void loadWorld(void) {
+    int16 nameIdx, i;
+    openWorldBuf();
     worldBufLoaded = 1;
-    readWorldData();
+    transferWorldState();
     placeNames[0] = worldStrBuf;
-    strCount = 1;
-    pos = 0;
-    while (pos < 750) {
-        if (worldStrBuf[pos] == '\0' && strCount < 100) {
-            placeNames[strCount++] = &worldStrBuf[pos + 1];
+    nameIdx = 1;
+    i = 0;
+    while (i < 750) {
+        if (worldStrBuf[i] == '\0' && nameIdx < 100) {
+            placeNames[nameIdx++] = &worldStrBuf[i + 1];
         }
-        pos++;
+        i++;
     }
 }
 
-void readWorldData(void) {
-    loadWorldData(&mapFormatNumber, 2);
-    loadWorldData(&mapObjTotal, 2);
-    loadWorldData(&threatObjCount, 2);
-    loadWorldData(&firstBaseIndex, 2);
-    loadWorldData(targetObjectTable, mapObjTotal << 4);
-    loadWorldData(&mapPlanesNumber, 2);
-    loadWorldData(mapPlaneList, 36 * mapPlanesNumber);
-    loadWorldData(unitSideTable, 100);
-    loadWorldData(worldUnitFlags, 100);
-    loadWorldData(worldStrBuf, 750);
-    loadWorldData(mapCellSides, 0x100);
-    loadWorldData(&routeDistOffset, 2);
-    loadWorldData(&escortAircraftSlot, 2);
-    loadWorldData(&weaponDataBlock, 16);
-    loadWorldData(&targetData, 36);
-    loadWorldData(replayDataBuf, 0x600);
+void transferWorldState(void) {
+    transferWorldData(&mapFormatNumber, 2);
+    transferWorldData(&mapObjTotal, 2);
+    transferWorldData(&threatObjCount, 2);
+    transferWorldData(&firstBaseIndex, 2);
+    transferWorldData(targetObjectTable, mapObjTotal << 4);
+    transferWorldData(&mapPlanesNumber, 2);
+    transferWorldData(mapPlaneList, 36 * mapPlanesNumber);
+    transferWorldData(unitSideTable, 100);
+    transferWorldData(worldUnitFlags, 100);
+    transferWorldData(worldStrBuf, 750);
+    transferWorldData(mapCellSides, 0x100);
+    transferWorldData(&routeDistOffset, 2);
+    transferWorldData(&escortAircraftSlot, 2);
+    transferWorldData(&weaponDataBlock, 16);
+    transferWorldData(&targetData, 36);
+    transferWorldData(replayDataBuf, 0x600);
 }
 
-void loadWorldData(void *destOffset, int16 size) {
+void transferWorldData(void *ptr, int16 size) {
     if (worldBufLoaded != 0) {
-        readFromWorldBuf(destOffset, size, 1, diskFilePtr);
+        readFromWorldBuf(ptr, size, 1, diskFilePtr);
     } else {
-        writeToWorldBuf(destOffset, size, 1, diskFilePtr);
+        writeToWorldBuf(ptr, size, 1, diskFilePtr);
     }
 }
 
-int16 setupWorldBufPtr(void) {
+int16 openWorldBuf(void) {
     worldBuf = (uint8 FAR *)(&commonInfo->worldBuf);
     return 1;
 }

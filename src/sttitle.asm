@@ -14,7 +14,7 @@ EXTRN picPageIndex:WORD
 EXTRN picRowOffset:WORD
 EXTRN picReadFromFilePtr:WORD
 
-PUBLIC _doFcbSearch
+PUBLIC _checkDiskALabel
 PUBLIC _picBlit
 
 .DATA
@@ -29,8 +29,8 @@ titleRow dw 0
 
 .CODE
 
-; int doFcbSearch(void), 0 if the disk has the label of disk A
-_doFcbSearch proc near
+; int checkDiskALabel(void), 0 if the disk has the label of disk A
+_checkDiskALabel proc near
     mov ah, 1Ah
     mov dx, offset diskTransferArea
     int 21h
@@ -50,7 +50,7 @@ searchCompare:
     jz short searchCompare
 searchDone:
     ret
-_doFcbSearch endp
+_checkDiskALabel endp
 
 ; void picBlit(int handle, int page), for the 640x350 title: 700 rows of 40 bytes
 _picBlit proc near

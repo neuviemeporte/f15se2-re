@@ -254,8 +254,8 @@ EGAME_LINKMAP := $(BUILDDIR)/egame.map:link
 # egsys.c egtrig, egsys.c egloop, eghudr.c eghud and eginput.c egkbd.
 EGAME_ASM := egdgtl.asm egclip.asm eghoriz.asm egscene.asm egmodel.asm egtrig.asm egraster.asm egloop.asm eghud.asm \
 	egkbd.asm egline.asm egfarbu2.asm
-# egmain.c split after gfxInit so drawProjectionSphere (egsphere.c) links between
-# gfxInit and updateFrame, matching its early position in map/egame.map.
+# egmain.c split after gfxInit so drawHorizonGradient (egsphere.c) links between
+# gfxInit and updateMission, matching its early position in map/egame.map.
 # The reference build gets byte_228D0/byte_2D6A4 from egfarbu2.asm (two distinct
 # symbols at fixed offsets); the NO_ASM build uses egfarbuf.c (single buffer) instead.
 EGAME_SRC := egmain.c egsphere.c egframe.c eg3dview.c eg3dproj.c eg3dgrid.c eg3dload.c eg3dmap.c eg3dvp.c eg3dcam.c egflight.c egthreat.c egcombat.c egtacmap.c egui.c egtarget.c egmath.c egkeys.c egdata.c egvga.c

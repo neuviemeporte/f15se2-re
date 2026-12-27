@@ -5,9 +5,9 @@
 
 void initGraphics(void);
 void clearKeybuf(void);
-void waitJoyKey(void);
-int16 joyOrKey(void);
-void waitMdaCgaStatus(int16 iter);
+void waitForKeyOrJoy(void);
+int16 pollKeyOrJoy(void);
+void waitRetraces(int16 iter);
 void drawLine(const int16 *pageNum, int16 x1, int16 y1, int16 x2, int16 y2, int16 color);
 void showPic640(const char *filename);
 

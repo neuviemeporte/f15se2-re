@@ -51,13 +51,13 @@ int16 escortHomeLocation;
 struct FlightUnit mapPlaneList[20];
 uint8 hercMode;
 char unusedIntOX[242];
-uint32 homeSpawnX;
-struct NearestTerrain foundTile;
-int32 unusedIntQU;
-uint8 exitCodeByte[2];
+uint32 playerJetFinePosX;
+struct NearestTerrain hitTileObject;
+int32 unusedIntQQ;
+uint8 returnStatus[2];
 /* What kind of target each 3D object is, compared with missionTable */
-char objKinds[100];
-uint32 homeSpawnY;
+char objTargetKind[100];
+uint32 playerJetFinePosY;
 char unusedIntQZ[1546];
 /* How many of targetObjectTable are loaded */
 int16 mapObjTotal;

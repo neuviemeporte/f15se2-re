@@ -43,11 +43,11 @@ int main(void) {
     installCBreakHandler();
     initGraphics();
     if (commonInfo->setupUseJoy == 1) {
-        copyJoystickData(commonInfo->joyData);
+        loadJoystickData(commonInfo->joyData);
     } else {
         joyAxes[0] = joyAxes[1] = JOY_CENTER;
     }
-    loadWorldStrings();
+    loadWorld();
     auxBufSize = gfx_getAuxBufSize();
     spriteSize = gfx_getBufSize();
     auxGfxBufferSegment = allocBuffer(auxBufSize);
@@ -57,41 +57,35 @@ int main(void) {
         vgaBufOffset = 0;
     }
     spriteSheetBufPtr = allocBuffer(spriteSize);
-    flightResult = 3;
-    if (commonInfo->setupDone == 2) {
-        computeMissionResult();
+    endSide = 3;
+    if (commonInfo->landingType == 2) {
+        findEndTerritory();
     }
     clearKeybuf();
-    debriefMainLoop();
+    runDebriefing();
     checkQuitFlag();
     clearKeybuf();
     showPostMissionAwards();
-    restoreCbreakHandler();
+    restoreCBreakHandler();
     exit(EXIT_DEBRIEF);
 }
 
 void checkQuitFlag(void) {
     if (cbreakHit != 0) {
         cleanup();
-        restoreCbreakHandler();
+        restoreCBreakHandler();
         exit(0);
     }
 }
 
 void initGraphics(void) {
-    int16 a, b, c, d, e, f, g, h;
-    (void)a;
-    (void)b;
-    (void)c;
-    (void)d;
-    (void)e;
-    (void)f;
-    (void)g;
-    (void)h;
+    int16 unused[8];
+
+    (void)unused;
     seedRandom();
     gfx_setPageN(0);
     gfx_allocPage(0);
-    gfx_getCurPage(0);
+    gfx_nop53(0);
     gfx_setMonoFlag(commonInfo->setupMono);
     gfx_setDac(1);
     gfx_storeBufPtr(commonInfo->gfxInitResult, 1);
@@ -104,6 +98,6 @@ void cleanup(void) {
     }
     regs.h.ah = 0; // func 0
     regs.h.al = 3; // mode 3 (80x25)
-    intDispatch(IRQ_VIDEO, &regs, &regs);
+    intDispatch(INT_VIDEO, &regs, &regs);
     misc_clearKeyFlags();
 }

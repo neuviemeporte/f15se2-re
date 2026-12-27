@@ -15,21 +15,21 @@
 #include <dos.h>
 
 /* gameMainLoop / runGameLoop (egloop.asm). Each iteration composites a frame
- * into the back buffer (renderFrame = 3D world, renderHudFrame = tac map / 2D
+ * into the back buffer (renderView = 3D world, renderHudFrame = tac map / 2D
  * overlays), draws the dynamic gauges on top (unless a menu key overlay is up),
  * presents the back buffer (gfx_dacAnimate, slot 0x2c), advances the flight
  * model + bookkeeping, and repeats until the mission ends. */
 void gameMainLoop(void) {
     do {
-        renderFrame();
+        renderView();
         renderHudFrame(0);
-        if (g_cameraViewKind == VIEW_COCKPIT)
-            drawInstrumentGaugesFar();
+        if (curViewNo == VIEW_COCKPIT)
+            drawHudTapesFar();
         gfx_dacAnimate();
-        g_frameSyncPending = 1;
+        frameSyncPending = 1;
         stepFlightModel();
-        updateFrame();
-    } while (g_flightOverFlag[0] == 0);
+        updateMission();
+    } while (missionDoneSignal[0] == 0);
 }
 
 void runGameLoop(void) {
@@ -143,7 +143,7 @@ static const uint8 otherDacValues[480] = {
     0x0b, 0x0f, 0x12, 0x1f, 0x20, 0x26, 0x19, 0x1e, 0x19, 0x20, 0x26, 0x26,
     0x20, 0x1a, 0x1a, 0x2a, 0x00, 0x00, 0x26, 0x26, 0x1f, 0x1e, 0x1e, 0x1e};
 /* Replaces 16 colors at dacValues[48], except over water */
-static const uint8 g_dacGroundPaletteSrc[48] = {
+static const uint8 dacGroundPaletteSrc[48] = {
     0x34, 0x34, 0x34, 0x33, 0x31, 0x2f, 0x32, 0x2f, 0x2c, 0x32, 0x2d, 0x28,
     0x31, 0x2a, 0x24, 0x30, 0x28, 0x20, 0x30, 0x26, 0x1d, 0x2f, 0x24, 0x19,
     0x2e, 0x22, 0x16, 0x2e, 0x20, 0x12, 0x2d, 0x1e, 0x0f, 0x2c, 0x1c, 0x0c,
@@ -151,8 +151,8 @@ static const uint8 g_dacGroundPaletteSrc[48] = {
 
 /* setupDac (egtrig.asm) - load the 256-colour palette: dacValues1 →
  * DAC entries 0x10-0x5F, dacValues (otherDacValues at night) → 0x60-0xFF, and
- * unless g_horizonGroundColor==2 the 16-entry ground ramp (g_dacGroundPaletteSrc)
- * is copied over g_dacGroundPalette (= dacValues+0x30) first. */
+ * unless horizonGroundColor==2 the 16-entry ground ramp (dacGroundPaletteSrc)
+ * is copied over dacGroundPalette (= dacValues+0x30) first. */
 void setupDac(void) {
     union REGS r;
     struct SREGS s;
@@ -164,13 +164,13 @@ void setupDac(void) {
     r.x.cx = 0x50;
     r.x.dx = PTR_OFF(dacValues1);
     int86x(0x10, &r, &r, &s);
-    if (g_horizonGroundColor != 2) {
+    if (horizonGroundColor != 2) {
         for (i = 0; i < 0x30; i++)
-            dacValues[0x30 + i] = g_dacGroundPaletteSrc[i];
+            dacValues[0x30 + i] = dacGroundPaletteSrc[i];
     }
     r.x.ax = 0x1012;
     r.x.bx = 0x60;
     r.x.cx = 0xA0;
-    r.x.dx = PTR_OFF(g_nightMode != 0 ? otherDacValues : (const uint8 *)dacValues);
+    r.x.dx = PTR_OFF(nightMode != 0 ? otherDacValues : (const uint8 *)dacValues);
     int86x(0x10, &r, &r, &s);
 }

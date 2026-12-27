@@ -4,9 +4,9 @@
 #include "inttype.h"
 #include <string.h>
 
-void missionGenerate(void);
+void loadWorldAndGenerateMission(void);
 void exportWorldToComm(const char *filename);
-char *getItemCoordStr(int16);
+char *getTargetCoordStr(int16);
 void buildTargetLabel(int16 idx);
 
 #endif /* F15_SE2_STGEN */

@@ -1,13 +1,13 @@
 /*
  * eg3dmath.c - fixed-point math primitives for the egame renderer.
  *
- * Hand-written ASM original: egtrig.asm (sine/cosine/fixedMulQ14).
+ * Hand-written ASM original: egtrig.asm (sine/cosine/fixedMulQ15Round).
  * These were never compiled C, so this is a functionally-equivalent
  * reimplementation rather than a 1:1 reconstruction.
  *
  * Angles are 16-bit: the high byte indexes the 256-entry sine table, the low
  * byte is the fraction used for linear interpolation between adjacent entries.
- * The table (g_angleLut, sin(i*2*pi/256) scaled to +-0x7FFF) is
+ * The table (sineTable, sin(i*2*pi/256) scaled to +-0x7FFF) is
  * shared with the rest of the game.
  */
 #include "egtypes.h"
@@ -16,7 +16,7 @@
 #include "inttype.h"
 
 /* With zeros at the end, so that the entry after the last can be read too */
-extern const int16 g_angleLut[260] = {
+extern const int16 sineTable[260] = {
     0x0000, 0x0324, 0x0648, 0x096B, 0x0C8C, 0x0FAB, 0x12C8, 0x15E2, 0x18F9, 0x1C0C, 0x1F1A, 0x2224,
     0x2528, 0x2827, 0x2B1F, 0x2E11, 0x30FC, 0x33DF, 0x36BA, 0x398D, 0x3C57, 0x3F17, 0x41CE, 0x447B,
     0x471D, 0x49B4, 0x4C40, 0x4EC0, 0x5134, 0x539B, 0x55F6, 0x5843, 0x5A82, 0x5CB4, 0x5ED7, 0x60EC,
@@ -46,8 +46,8 @@ extern const int16 g_angleLut[260] = {
 static int16 sineInterp(uint16 angle) {
     int16 idx = (angle >> 8) & 0xFF;
     int16 frac = angle & 0xFF;
-    int16 v0 = g_angleLut[idx];
-    int16 v1 = g_angleLut[idx + 1];
+    int16 v0 = sineTable[idx];
+    int16 v1 = sineTable[idx + 1];
     int32 step = (int32)(v1 - v0) * frac;
     return v0 + (int16)((step + 0x80) >> 8);
 }
@@ -62,9 +62,9 @@ int16 cosine(int16 angle) {
 }
 
 /* Q15-style fixed multiply: returns round((a*b) >> 15).
- * Replicates the exact shl/rcl/adc sequence of the ASM fixedMulQ14:
+ * Replicates the exact shl/rcl/adc sequence of the ASM fixedMulQ15Round:
  *   P = a*b; result = (P>>15) + (bit14 of P). */
-int16 fixedMulQ14(int16 a, int16 b) {
+int16 fixedMulQ15Round(int16 a, int16 b) {
     int32 p = (int32)a * (int32)b;
     return (int16)((p >> 15) + ((p >> 14) & 1L));
 }

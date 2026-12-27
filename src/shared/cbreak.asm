@@ -3,7 +3,7 @@
 .MODEL SMALL
 
 PUBLIC _installCBreakHandler
-PUBLIC _restoreCbreakHandler
+PUBLIC _restoreCBreakHandler
 PUBLIC getInterruptHandler
 PUBLIC cbreakHandler
 PUBLIC _cbreakHit
@@ -21,7 +21,7 @@ _installCBreakHandler proc near
     push di
     push dx
     push ds
-    mov si, 6Ch    ; IRQ_CBREAK (1Bh) * 4
+    mov si, 6Ch    ; INT_CTRL_BREAK (1Bh) * 4
     call getInterruptHandler
     mov word ptr origCBreakOfs, bx
     mov word ptr origCBreakSeg, ax
@@ -37,7 +37,7 @@ _installCBreakHandler proc near
     ret
 _installCBreakHandler endp
 
-_restoreCbreakHandler proc near
+_restoreCBreakHandler proc near
     push ds
     mov ax, word ptr origCBreakSeg
     mov dx, word ptr origCBreakOfs
@@ -46,7 +46,7 @@ _restoreCbreakHandler proc near
     int 21h        ; DOS - SET INTERRUPT VECTOR
     pop ds
     ret
-_restoreCbreakHandler endp
+_restoreCBreakHandler endp
 
 getInterruptHandler proc near
     push ds

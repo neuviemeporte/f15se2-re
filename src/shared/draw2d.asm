@@ -28,7 +28,7 @@ PUBLIC addRowSpan
 PUBLIC addClampedColumn
 PUBLIC addEdge
 PUBLIC _drawLineFar
-PUBLIC _drawLineWrapper
+PUBLIC _drawClipLine
 PUBLIC clipAndDrawLine
 PUBLIC computeOutcode
 PUBLIC clipDivideOverflow
@@ -407,7 +407,7 @@ _drawLineFar proc far
     ret
 _drawLineFar endp
 
-_drawLineWrapper proc near
+_drawClipLine proc near
     push bp
     push si
     push di
@@ -418,7 +418,7 @@ _drawLineWrapper proc near
     pop si
     pop bp
     ret
-_drawLineWrapper endp
+_drawClipLine endp
 
 clipAndDrawLine proc near
     sub ax, ax

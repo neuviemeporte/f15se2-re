@@ -11,12 +11,12 @@
 /* Line drawing variables */
 extern int16 lineX1, lineY1, lineX2, lineY2;
 
-/* drawLineWrapper - draw a line.
+/* drawClipLine - draw a line.
  * The original does Cohen-Sutherland clipping on the lineX1..lineY2 globals,
  * then passes the (clipped) endpoints to slot 0x1f in registers. The C slot
  * takes them by value, so marshal the globals here. (No clipping yet; the menu
  * lines are already on-screen.) */
-void drawLineWrapper(void) {
+void drawClipLine(void) {
     gfx_drawLine((uint16)lineX1, (uint16)lineY1, (uint16)lineX2, (uint16)lineY2);
 }
 

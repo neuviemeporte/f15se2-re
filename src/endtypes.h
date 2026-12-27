@@ -11,14 +11,14 @@
 #define STATUS_SECONDARY_HIT 0x40 /* secondary target was hit */
 
 /* Flight record event types (status & STATUS_TYPE_MASK) */
-#define EVENT_AIR_KILL 1
-#define EVENT_GROUND_KILL 2
-#define EVENT_SAM_KILL 3
-#define EVENT_BOMB_HIT 5
-#define EVENT_EJECTED 8
+#define EVENT_TARGET_DESTROYED 1
+#define EVENT_OBJECT_DESTROYED 2
+#define EVENT_AIRCRAFT_SHOT_DOWN 3
+#define EVENT_HIT_BY_MISSILE 5
+#define EVENT_MISSION_START_END 8
 #define EVENT_TIMESTAMP 9
-#define EVENT_WAYPOINT 10
-#define EVENT_AIR_KILL2 12
+#define EVENT_RESUPPLIED 10
+#define EVENT_UNARMED_TARGET_DESTROYED 12
 
 /* Map coordinate conversion divisors */
 #define MAP_SCALE_X 0x92 /* horizontal: (coord << 7) / 0x92 */
@@ -97,8 +97,8 @@ typedef struct {
     char unk5;
 } FlightRecord;
 
-/* TargetBlock: the 36-byte (0x24) world target record that readWorldData loads
- * in a single movedata (loadWorldData(&targetData, 36), see enworld.c). The
+/* TargetBlock: the 36-byte (0x24) world target record that transferWorldState loads
+ * in a single movedata (transferWorldData(&targetData, 36), see enworld.c). The
  * original keeps these five fields in one contiguous block at DS:0x4800; the
  * struct guarantees that layout instead of relying on the linker placing five
  * separate communal globals adjacently (which it does not). */

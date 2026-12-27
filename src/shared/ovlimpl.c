@@ -10,7 +10,7 @@
 #include <dos.h>
 #include <conio.h>
 
-static int16 g_keyCalls = 0;
+static int16 keyCalls = 0;
 static void ovldbg(const char *msg) {
     FILE *f = fopen("NOASM.LOG", "a");
     if (f) {
@@ -42,7 +42,7 @@ int16 FAR cdecl misc_getKey(void) { /* Original: GetKey. Blocking BIOS read: sca
     int86(BIOS_KEYBOARD_INT, &biosRegs, &biosRegs);
     return biosRegs.x.ax;
 }
-int16 FAR cdecl misc_readJoystick(int16 param) { return 0; }
+int16 FAR cdecl misc_readJoyButton(int16 param) { return 0; }
 void FAR cdecl misc_clearKeyFlags(void) { ovldbg("clearKeyFlags"); }
 
 /* Audio overlay slots */

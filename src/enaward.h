@@ -4,6 +4,6 @@
 #include "inttype.h"
 
 void showPostMissionAwards(void);
-void computeMissionResult(void);
+void findEndTerritory(void);
 
 #endif /* F15_SE2_ENAWARD */

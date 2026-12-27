@@ -30,11 +30,11 @@ void testComm() {
     ASSERT_EQ(offsetof(struct GameComm, gfxInitResult), COMM_GFXINIT_RESULT_OFFSET);
     ASSERT_EQ(offsetof(struct GameComm, startDone), COMM_STARTDONE_OFFSET);
     ASSERT_EQ(offsetof(struct GameComm, setupMono), COMM_SETUP_MONOCHROME_OFFSET);
-    ASSERT_EQ(offsetof(struct GameComm, setupDone), COMM_SETUP_DONE_OFFSET);
-    ASSERT_EQ(offsetof(struct GameComm, continueFlag), COMM_CONTINUEFLAG_OFFSET);
+    ASSERT_EQ(offsetof(struct GameComm, landingType), COMM_LANDINGTYPE_OFFSET);
+    ASSERT_EQ(offsetof(struct GameComm, missionOutcome), COMM_MISSIONOUTCOME_OFFSET);
     ASSERT_EQ(offsetof(struct GameComm, setup2), COMM_SETUP2_OFFSET);
-    ASSERT_EQ(offsetof(struct GameComm, restartFlag), COMM_RESTARTFLAG_OFFSET);
-    ASSERT_EQ(offsetof(struct GameComm, gfxModeChar), COMM_SETUP_GFXMODE_OFFSET);
+    ASSERT_EQ(offsetof(struct GameComm, enemyMissilesLaunched), COMM_RESTARTFLAG_OFFSET);
+    ASSERT_EQ(offsetof(struct GameComm, trainingFlag), COMM_TRAININGFLAG_OFFSET);
     ASSERT_EQ(offsetof(struct GameComm, setupDetail), COMM_SETUP_DETAIL_OFFSET);
     ASSERT_EQ(offsetof(struct GameComm, bombDamage), COMM_BOMBDAMAGE_OFFSET);
     ASSERT_EQ(offsetof(struct GameComm, gunHits), COMM_GUNHITS_OFFSET);
@@ -57,16 +57,16 @@ void testGame() {
     ASSERT_EQ(offsetof(struct Game, pilotName), GAME_PILOTNAME_OFFSET);
     ASSERT_EQ(offsetof(struct Game, rank), GAME_RANK_OFFSET);
     ASSERT_EQ(offsetof(struct Game, medals), GAME_MEDALS_OFFSET);
-    ASSERT_EQ(offsetof(struct Game, lastScore), GAME_LASTSCORE_OFFSET);
-    ASSERT_EQ(offsetof(struct Game, rankHigh), GAME_RANK_HIGH_OFFSET);
+    ASSERT_EQ(offsetof(struct Game, bestScore), GAME_LASTSCORE_OFFSET);
+    ASSERT_EQ(offsetof(struct Game, timesEjected), GAME_RANK_HIGH_OFFSET);
     ASSERT_EQ(offsetof(struct Game, totalScore), GAME_TOTALSCORE_OFFSET);
     ASSERT_EQ(offsetof(struct Game, theater), GAME_START_THEATER);
     ASSERT_EQ(offsetof(struct Game, isCampaignMission), GAME_IS_CAMPAIGN_MISSION_OFFSET);
     ASSERT_EQ(offsetof(struct Game, missionReady), GAME_MISSION_READY_OFFSET);
     ASSERT_EQ(offsetof(struct Game, difficulty), GAME_START_DIFFICULTY);
     ASSERT_EQ(offsetof(struct Game, rand), GAME_RAND_OFFSET);
-    ASSERT_EQ(offsetof(struct Game, hallOfFameEligible), GAME_HOF_ELIGIBLE_OFFSET);
-    ASSERT_EQ(offsetof(struct Game, campaignProgress), GAME_CAMPAIGN_PROGRESS_OFFSET);
+    ASSERT_EQ(offsetof(struct Game, missionScore), GAME_HOF_ELIGIBLE_OFFSET);
+    ASSERT_EQ(offsetof(struct Game, careerState), GAME_CAMPAIGN_PROGRESS_OFFSET);
     printf("OK\n");
 }
 
@@ -74,11 +74,11 @@ void testStruct() {
     printf("Testing various structs: ");
     ASSERT_EQ(sizeof(struct WorldObject), WORLDOBJECT_SIZE);
     ASSERT_EQ(sizeof(struct FlightUnit), FLIGHTUNIT_SIZE);
-    ASSERT_EQ(sizeof(struct Target), TARGETSIZE);
+    ASSERT_EQ(sizeof(struct Target), TARGET_SIZE);
     ASSERT_EQ(sizeof(struct MissionTableEntry), MISSIONTABLEENTRY_SIZE);
     ASSERT_EQ(sizeof(struct UnitTypeRemap), UNITTYPEREMAP_SIZE);
-    ASSERT_EQ(sizeof(struct Pilot), HALLFAME_RECORDSZ);
-    ASSERT_EQ(sizeof(struct TerrainPtrTable), TERRAINUNKSIZE);
+    ASSERT_EQ(sizeof(struct Pilot), PILOT_SIZE);
+    ASSERT_EQ(sizeof(struct TerrainPtrTable), TERRAINPTRTABLE_SIZE);
     printf("OK\n");
 }
 

@@ -26,9 +26,9 @@ PUBLIC _getTimeOfDay
 PUBLIC increaseTimerCounters
 PUBLIC _timerHandlerInstalled
 IFDEF EGAME
-PUBLIC _g_frameSyncPending
-PUBLIC _g_frameTimingAccum
-PUBLIC _g_timerTickByte
+PUBLIC _frameSyncPending
+PUBLIC _frameTimingAccum
+PUBLIC _timerTickByte
 ELSE
 PUBLIC _timerCounter
 PUBLIC _timerCounter2
@@ -38,7 +38,7 @@ ENDIF
 
 .DATA
 
-_g_frameSyncPending label byte ; only egame.exe uses this, to wait for the next tick
+_frameSyncPending label byte ; only egame.exe uses this, to wait for the next tick
 timerFlag db 0
 _timerHandlerInstalled db 0
 timerCountLo dw 0
@@ -56,8 +56,8 @@ timerTick dw 0
 timerRetrace dw 0
     dw 0 ; not used
 IFDEF EGAME
-_g_frameTimingAccum dw 0 ; ticks since the frame rate was last measured
-_g_timerTickByte db 0 ; ticks, never set back
+_frameTimingAccum dw 0 ; ticks since the frame rate was last measured
+_timerTickByte db 0 ; ticks, never set back
 ELSE
 ; count ticks, whoever uses them sets them back to 0
 _timerCounter db 0
@@ -380,8 +380,8 @@ _getTimeOfDay endp
 
 increaseTimerCounters proc near
 IFDEF EGAME
-    inc _g_frameTimingAccum
-    inc _g_timerTickByte
+    inc _frameTimingAccum
+    inc _timerTickByte
     call far ptr _gfx_dacCycle
     call far ptr _audio_timerTick
     or ax, ax

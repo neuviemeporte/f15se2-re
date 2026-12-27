@@ -7,34 +7,34 @@ DGROUP GROUP NULL, _DATA, _BSS
 NULL SEGMENT WORD PUBLIC 'BEGDATA'
 NULL ENDS
 _DATA SEGMENT WORD PUBLIC 'DATA'
-_g_joyRawX db 0
-_g_joyRawY db 0
-g_kbdActiveScan db 0
-g_kbdLastTick dw 0
-g_kbdPrevScan db 0
-g_kbdLastDirKey db 0
-g_kbdDelayCounter db 0
+_joyRawX db 0
+_joyRawY db 0
+kbdActiveScan db 0
+kbdLastTick dw 0
+kbdPrevScan db 0
+kbdLastDirKey db 0
+kbdDelayCounter db 0
 ; directions of the keys from scan code 29h: 1 left, 2 right, 4 up, 8 down
-g_kbdDirKeyTable db 1, 0, 4, 27 dup(0), 5, 1, 9, 2, 4, 80h, 8, 8, 6, 2, 0Ah
+kbdDirKeyTable db 1, 0, 4, 27 dup(0), 5, 1, 9, 2, 4, 80h, 8, 8, 6, 2, 0Ah
 _DATA ENDS
 _BSS SEGMENT WORD PUBLIC 'BSS'
 _BSS ENDS
 
-; int9Handler writes the keyboard virtual-stick RAW axes to g_joyRawX/g_joyRawY
+; kbdInt9Handler writes the keyboard virtual-stick RAW axes to joyRawX/joyRawY
 ; (DGROUP 0x56e8/0x56e9), which setInt9Handler initializes to center (0x80).
 ; stepFlightModel's keyboard path reads them, scales by the gain (a15flt+0F2h),
 ; and writes the result to joyAxes (0x56e4/0x56e5), which the stick dot
 ; (renderHudFrame/egtacmap) displays. Writing 0x56e4/0x56e5 here directly let
 ; stepFlightModel overwrite the deflection with a centered value -> the stick
-; only reacted intermittently. g_joyRawX=Up/Down (pitch), g_joyRawY=Left/Right.
-PUBLIC _g_joyRawX
-PUBLIC _g_joyRawY
-PUBLIC g_kbdActiveScan
-PUBLIC g_kbdLastTick
-PUBLIC g_kbdPrevScan
-PUBLIC g_kbdLastDirKey
-PUBLIC g_kbdDelayCounter
-PUBLIC g_kbdDirKeyTable
+; only reacted intermittently. joyRawX=Up/Down (pitch), joyRawY=Left/Right.
+PUBLIC _joyRawX
+PUBLIC _joyRawY
+PUBLIC kbdActiveScan
+PUBLIC kbdLastTick
+PUBLIC kbdPrevScan
+PUBLIC kbdLastDirKey
+PUBLIC kbdDelayCounter
+PUBLIC kbdDirKeyTable
 
 seg003 SEGMENT WORD PUBLIC 'CODE'
 ASSUME CS:seg003, DS:DGROUP, SS:DGROUP
@@ -47,13 +47,13 @@ _setInt9Handler proc far
     mov ds, ax
     and byte ptr ds:17h, 0DFh
     xor ax, ax
-    mov ss:g_kbdActiveScan, al
-    mov ss:g_kbdLastTick, ax
-    mov ss:g_kbdPrevScan, al
-    mov ss:g_kbdLastDirKey, al
-    mov ss:g_kbdDelayCounter, al
-    mov byte ptr ss:_g_joyRawX, 80h
-    mov byte ptr ss:_g_joyRawY, 80h
+    mov ss:kbdActiveScan, al
+    mov ss:kbdLastTick, ax
+    mov ss:kbdPrevScan, al
+    mov ss:kbdLastDirKey, al
+    mov ss:kbdDelayCounter, al
+    mov byte ptr ss:_joyRawX, 80h
+    mov byte ptr ss:_joyRawY, 80h
     xor ax, ax
     mov ds, ax
     mov bx, 24h
@@ -61,8 +61,8 @@ _setInt9Handler proc far
     mov dx, [bx+2]
     mov word ptr cs:savedInt9Ofs, ax
     mov word ptr cs:savedInt9Seg, dx
-    ; Install int9Handler into IVT
-    mov ax, offset int9Handler
+    ; Install kbdInt9Handler into IVT
+    mov ax, offset kbdInt9Handler
     mov dx, cs
     cli
     mov [bx], ax
@@ -90,7 +90,7 @@ _restoreInt9Handler proc far
 _restoreInt9Handler endp
 
 ; offset 0x0070
-int9Handler proc near
+kbdInt9Handler proc near
     sti
     pushf
     push ds
@@ -101,17 +101,17 @@ int9Handler proc near
     mov ds, ax
     mov ax, 40h
     mov es, ax
-    mov ah, g_kbdDelayCounter
+    mov ah, kbdDelayCounter
     or ah, ah
     jz short @@checkScan
 @@delayKey:
     dec ah
-    mov g_kbdDelayCounter, ah
+    mov kbdDelayCounter, ah
     jmp @@flushKbd
 @@checkScan:
     in al, 60h
-    cmp g_kbdPrevScan, 0E0h
-    mov g_kbdPrevScan, al
+    cmp kbdPrevScan, 0E0h
+    mov kbdPrevScan, al
     jz short @@processKey
     cmp al, 0E0h
     mov ah, 1
@@ -139,20 +139,20 @@ int9Handler proc near
     ja short @@flushKbd
     sub al, 29h
     jb short @@flushKbd
-    mov bx, offset DGROUP:g_kbdDirKeyTable
+    mov bx, offset DGROUP:kbdDirKeyTable
     xlat
     or al, al
     jz short @@flushKbd
     test ah, 80h
     jnz short @@keyRelease
-    cmp g_kbdActiveScan, 0
+    cmp kbdActiveScan, 0
     jnz short @@flushKbd
-    mov g_kbdActiveScan, al
-    cmp g_kbdLastDirKey, al
-    mov g_kbdLastDirKey, al
+    mov kbdActiveScan, al
+    cmp kbdLastDirKey, al
+    mov kbdLastDirKey, al
     jnz short @@newKey
     mov bx, es:6Ch
-    sub bx, g_kbdLastTick
+    sub bx, kbdLastTick
     cmp bx, 5
     mov bh, 7Fh
     jb short @@setSpeed
@@ -164,29 +164,29 @@ int9Handler proc near
     add bh, 80h
     test al, 1
     jz short @@noLeft
-    mov byte ptr [_g_joyRawY], bl
+    mov byte ptr [_joyRawY], bl
 @@noLeft:
     test al, 2
     jz short @@noRight
-    mov byte ptr [_g_joyRawY], bh
+    mov byte ptr [_joyRawY], bh
 @@noRight:
     test al, 4
     jz short @@noUp
-    mov byte ptr [_g_joyRawX], bl
+    mov byte ptr [_joyRawX], bl
 @@noUp:
     test al, 8
     jz short @@noDown
-    mov byte ptr [_g_joyRawX], bh
+    mov byte ptr [_joyRawX], bh
 @@noDown:
     mov bx, es:6Ch
-    mov g_kbdLastTick, bx
+    mov kbdLastTick, bx
     jmp short @@flushKbd
 @@keyRelease:
-    cmp g_kbdActiveScan, al
+    cmp kbdActiveScan, al
     jnz short @@flushKbd
-    mov g_kbdActiveScan, 0
-    mov byte ptr [_g_joyRawX], 80h
-    mov byte ptr [_g_joyRawY], 80h
+    mov kbdActiveScan, 0
+    mov byte ptr [_joyRawX], 80h
+    mov byte ptr [_joyRawY], 80h
 @@flushKbd:
     mov bx, es:1Ah
     cmp bx, es:1Ch
@@ -214,7 +214,7 @@ int9Handler proc near
     db 0EAh         ; far jump opcode
 savedInt9Ofs dw 0   ; offset 0x0185
 savedInt9Seg dw 0   ; offset 0x0187
-int9Handler endp
+kbdInt9Handler endp
 
 seg003 ENDS
 

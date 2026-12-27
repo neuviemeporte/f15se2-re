@@ -11,27 +11,29 @@
 
 /* Set at the start of a mission from the target slots, but nothing reads it */
 int16 unusedFrameSeed;
-int16 g_scopeLineColor;
+int16 arcLineColor;
 /* For putting texts together */
 char stringBuffer[80];
-int16 rollPitchTrim;
-int16 sphereAngleZ;
-int16 g_radarMiddleX;
+int16 flightPathPitchOffset;
+int16 negSinOfRoll;
+int16 unusedMapAreaExtentX;
 int16 unusedWordT;
-int16 g_scopeMapCenterY;
+int16 unusedMapAreaExtentY;
+/* Never set, so always 0 */
 int16 chaseViewPitch;
 /* The G meter reading, "<g>.<tenths>G" */
-char g_geesLabelBuf[10];
-int16 g_currentGeeLoad;
-int16 g_currentDetailValue;
-int16 abandonedPlaneNoseDown;
+char geeLoadMsg[10];
+int16 totalAccelX16;
+int16 graphicsDetails;
+int16 arrestingWireSnagged;
 int16 missionFrameTick;
-uint8 FAR *g_disketteMotorOffPtr;
+uint8 FAR *bdaDisketteMotorCountdown;
 FILE *diskFilePtr;
 int16 shotFiredFlag;
 int16 playerHitReceivedFlag;
-int16 threatRefHeadNow;
-int16 g_friendlyBaseDistance;
+/* Only written */
+int16 prevHeading;
+int16 nearestBaseRangeFound;
 /* The saved game, shared with start and end */
 struct Game FAR *gameVars;
 int16 unusedIntFY;
@@ -39,22 +41,23 @@ int16 enemyThreatRating;
 int16 tileItemsUsed;
 /* The first entries of targetObjectTable, which can have a SAM or gun */
 int16 threatObjCount;
-int16 landingSizeX;
+/* landingStripHalfSizeX and landingStripHalfSizeY: half the size of the area that counts as the landing base */
+int16 landingStripHalfSizeX;
 /* The map grid at each scale, gridRes0 is the finest. gridResWorld is the whole map in 8 x 8 cells */
 uint8 gridRes0[0x200];
 int16 ownAircraftFlags;
-int16 g_runwayRangeY;
+int16 landingStripHalfSizeY;
 uint8 gridRes1[0x200];
-int16 g_targetVisibleNow;
-int16 g_lockedTargetWasKilled;
-int16 explosionShakeTimer;
+int16 targetPanelShown;
+int16 trackedTargetIsKilled;
+int16 detonationAnimTimer;
 uint8 gridRes2[0x200];
-/* What findNearestTileObject found, points to foundTile */
+/* What findNearestTileObject found, points to hitTileObject */
 struct TileObject *placedTileResult;
 int16 unusedIntIS[40];
 uint8 gridRes3[0x100];
-char previousPositionShown;
-int16 g_samShowTtl;
+char viewInSolidFlag;
+int16 escortsAlertTimerFloor;
 /* The objects of the map tiles */
 uint8 terrainObjBuf[4000];
 uint16 stallSpeedScaled;
@@ -62,11 +65,11 @@ uint8 gridResWorld[64];
 int16 firedMissileSlot;
 int16 unusedIntKV;
 uint16 airspeed;
-int16 g_enemyAircraftCount;
+int16 pursuersNear;
 int16 camOrientMatrix[9];
 /* Where the camera was in the last frames, for the delayed view */
-struct ViewSnapshot g_camSnapshots[16];
-int16 g_flightKnots;
+struct ViewSnapshot oldSnapshotsRing[16];
+int16 currentSpeedKnots;
 /* Ground sites, bases and ships. The first is an extra point on the map */
 struct MapTarget targetObjectTable[75];
 /* The position of the player in the last frame, nothing reads it */
@@ -74,24 +77,26 @@ int16 unusedViewCopyXSnap;
 /* The points of a 3D object, as indexes into the lists of coordinates below */
 uint8 objectPointXSlots[0x96];
 int16 bulletEntryCount;
-int16 g_curThrustVal;
-int16 g_takeoffNorthDir;
+int16 jetThrottleSpeed;
+int16 startYDirection;
 /* See above */
-int16 g_unusedPositionY;
+int16 unusedOldYSnap;
 /* 16 x 16 map cells, bits 0 and 1 are set where vehicles are friendly */
 uint8 mapCellSides[0x100];
-int16 g_dangerWarningFrames;
+/* How long an alert lasts, the start value of alertTimer */
+int16 alertStateFrames;
 uint8 objectPointYSlots[0x96];
 struct TargetSlot targetData[2];
-uint8 shapePoolZIndices[0x96];
-int32 camEyeX;
+uint8 objectPointZSlots[0x96];
+int32 camWorldX;
 /* Aircraft. The first two fly with the player */
 struct SimObject mapPlaneList[20];
-int16 g_missileTonePause;
+int16 autoLockPauseFrames;
 int32 camWorldY;
+/* aimPointX, Y and Z: where alerted enemy aircraft fly to, the last place the player was seen or a decoy */
 int16 aimPointX;
-uint16 g_ourLiftForce;
-int16 g_currentWreckFallVel;
+uint16 trimAngleOfAttack;
+int16 debrisClimbRate;
 int16 camWorldZ;
 int16 aimPointY;
 uint8 hercMode;
@@ -100,122 +105,133 @@ int16 currentViewBank;
 struct DynTileOverride addedTileList[30];
 int16 aimPointZ;
 int16 unusedIntOZ;
-int32 g_playerWorldX;
-uint16 g_lastShotTimeLeft;
+int32 playerJetFinePosX;
+uint16 lastProjectileHitTimeLeft;
 /* Filled by findNearestTileObject */
-struct TileObject foundTile;
-int16 unusedIntQU;
-int32 g_playerPlaneWorldNorth;
+struct TileObject hitTileObject;
+int16 unusedIntQQ;
+int32 playerJetFinePosY;
 /* What happened in the mission, for the debriefing */
-struct ReplayEvent g_missionTracks[256];
+struct ReplayEvent missionTrackRecords[256];
 /* The coordinates the points of 3D objects are made of */
-int16 g_shapeVertValuesX[32];
-int16 g_ejectSequence;
-int16 g_modelCornerYTable[32];
-int16 g_scopeRangeArcDistance;
-uint8 g_modelCornerPoolZ[0x10];
-ViewMode g_cameraViewKind;
-int16 g_waypointAngle;
+int16 pointVertPoolOfX[32];
+int16 ejected;
+int16 pointVertPoolOfY[32];
+int16 scopePingDist;
+uint8 pointVertPoolOfZ[0x10];
+ViewMode curViewNo;
+int16 navBearingAngle;
 int16 lookPitchAngle;
 int16 arcLabelTarget;
 uint8 skyFillNo;
 int16 unusedIntRX;
-int16 g_globeBufferRadii[16];
-int16 ourHitGridX;
+int16 horizonRadiuses[16];
+/* recentBlastSiteXPos, recentBlastSiteYPos and recentBlastSiteZPos: where the last weapon exploded */
+int16 recentBlastSiteXPos;
 int16 surfaceGroundHeight;
-int16 playerPlaneTacmapX;
-uint16 g_shotDownMapX;
+int16 jetCoarsePosX;
+uint16 shotDownPlaneX;
 /* Object numbers of destroyed targets, by what they stood on */
-char waterHitName[4];
-int16 g_lastHitSitePosY;
-int16 g_modelFormatMagic;
-int16 g_startState;
-int16 g_hitSiteAlt;
-int16 playerMapYNow;
+char waterWreckShape[4];
+int16 recentBlastSiteYPos;
+int16 modelsSignatureFound;
+int16 gameStartup;
+int16 recentBlastSiteZPos;
+int16 jetCoarsePosY;
 /* How many of targetObjectTable are loaded */
 int16 mapObjTotal;
 /* 0xFF while something happens. The three are shifted down each frame, but nothing reads them */
-int16 g_unusedFlagHistoryA;
-uint16 g_shotDownMapY;
+int16 unusedEventFrameA;
+uint16 shotDownPlaneY;
 uint8 worldUnitFlags[0x64];
-int16 g_ringScopeBegin;
-int16 g_threatScopeRingEndAngle;
-/* The messages at the top and bottom of the view */
+int16 scopeArcStartEdge;
+int16 scopeArcEndsAt;
+/* The message at the top of the view, set by showTopMessage(). hudMsgShown is the one at the bottom, set by showBottomMessage() */
 char viewMessageText[80];
+/* Hits the player has taken, each one lowers the highest throttle setting */
 int16 gunDamageTally;
 /* For int 10h and 16h */
 union REGS callRegsSet;
-int16 g_unusedEventPrevB;
-int16 shotDownPosAlt;
+int16 unusedEventFramesBeforeB;
+int16 shotDownPlaneHeight;
 /* What each kind of unit is */
-int8 unitSideTable[UNIT_STATE_COUNT];
-int16 g_glidePathSymbolRow;
-int16 g_aamLockOnFlag;
+int8 unitSideTable[OBJECT_KIND_COUNT];
+int16 flightPathCueRow;
+int16 lockHeldFlag;
 int16 routeDistOffset;
 int16 stickRollDemand;
 int16 commWorldFarToNear;
 uint16 lastKeyPress;
-int16 g_unusedEventHistOldest;
-int16 g_pointDepth;
+int16 unusedEventsFlagOldestFrame;
+int16 screenProjectedDist;
 int16 scopeClipBoundXMin;
 int16 scopeClipBoundYMin;
-int32 g_viewTargetX;
+int32 lookTargetWorldX;
 int16 bombTargetIdx;
 int16 unusedAP;
-int32 g_viewTargetY;
-int16 crashViewpointMapX;
-char groundObjectShape[2];
-int16 g_viewTargetZ;
+int32 lookTargetWorldY;
+/* pilotViewXMap, pilotViewYCoord and Z: where the camera stays after the pilot has ejected */
+int16 pilotViewXMap;
+/* Object number of a destroyed target on land, see waterWreckShape */
+char groundWreckageObjectShape[2];
+int16 lookTargetWorldZ;
 int16 viewTargetObj;
 /* For putting numbers into texts */
-char g_numericTextScratch[10];
-int16 g_crashCameraPosY;
+char intStringTmp[10];
+int16 pilotViewYCoord;
 int16 unusedAW;
-int16 g_prevScopeZoom;
-int16 g_crashCameraPosZ;
+/* Never set, so always 0 */
+int16 previousScopeRangeShown;
+int16 pilotViewZMap;
 int16 tacmapZoomShiftBits;
+/* Only written */
 int16 enemyAirTotal;
 int16 mapPlanesNumber;
-int16 g_foeGroundNumber;
+/* Only written */
+int16 enemyGroundTargetTotals;
 char hudMsgShown[80];
-int16 g_leftMfdDisplayPage;
+int16 leftScreenDisplayState;
+/* Only written */
 int16 enemyWarningState;
-int16 g_infoDisplayKind;
-int16 g_deckLandingAngle;
+int16 rightPanelState;
+/* Only written */
+int16 deckCounter;
 /* The strings in worldStrBuf */
 char *placeNames[100];
 int16 landingBaseIndex;
+/* Which of the grid scales the map view is drawn from */
 int16 mapDetailLevel;
 char worldStrBuf[0x2EE];
-int16 g_activeWeaponId;
-int16 g_scopeLimitRight;
+/* WEAPONTYPE_*: the weapon mode, not a weapon */
+int16 curCombatMode;
+int16 scopeClipBoundXMax;
 /* Where the objects of each tile start in terrainObjBuf */
 struct TileSceneObject *terrainTileStarts[5][32];
 /* The page that is not shown */
-char g_currentDrawPage;
-int16 g_lineBoundYMax;
-int16 g_stickPitchUp;
-int16 g_minimumSafeSpeed;
+char currentBufPage;
+int16 scopeLimitBoundYMax;
+int16 joyElevatorDemand;
+int16 slowestLevelAirspeed;
 struct TileSceneObject *nextTileObj;
-int16 g_eyeHeadingAngle;
+int16 lookHeadingAngle;
 struct BulletTrack tracerTrailList[20];
-int16 *g_drawBoundsX;
+int16 *curPaddingX;
 /* The bases follow the other entries of targetObjectTable */
 int16 firstBaseIndex;
-uint8 ladderGeeFlag[1];
-int16 *g_viewLimitY;
-int16 g_seekerCirclePosX;
+uint8 pitchLadderVisible[1];
+int16 *curPaddingY;
+int16 missileSeekerCirclePosX;
 /* The memory that start, egame and end share */
 struct GameComm FAR *commonInfo;
-int16 threatRadarMode;
-int16 airMissileSeekerY;
-int16 g_ticksPerFrame;
-uint8 g_flightOverFlag[2];
-int16 g_viewDirectionOffset;
+int16 siteIsRadar;
+int16 missileSeekerCirclePosY;
+int16 ticksOfFrame;
+uint8 missionDoneSignal[2];
+int16 eyeDirectionDelta;
 int16 gfxBufSeg;
-int16 g_climbDescentRate;
-/* What projectObjects projects, in world coordinates */
-struct Proj3d g_proj3d;
-/* How many offsets g_modelOffsetTable got from the last photo file */
+int16 climbRateY;
+/* What drawTerrainObjects projects, in world coordinates */
+struct Proj3d projectedViewpoint;
+/* How many offsets photoPartOffsets got from the last photo file */
 size_t photoEntries;
 int16 unusedWordA[5];

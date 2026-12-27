@@ -1,31 +1,31 @@
 ; eghoriz.asm - sky and ground, and run-length encoded edges
 .MODEL large
 
-EXTRN _g_clipMaxX:word
-EXTRN _g_clipMaxY:word
-EXTRN _g_currentDetailValue:word
-EXTRN _g_dirtyRectMaxY:word
-EXTRN _g_dirtyRectMinY:word
-EXTRN _g_extraScaleShift:byte
-EXTRN _g_halfScaleRender:byte
-EXTRN _g_lineX1:word
-EXTRN _g_lineX2:word
-EXTRN _g_lineY1:word
-EXTRN _g_lineY2:word
-EXTRN _g_sphereDistZ:word
-EXTRN _g_spherePitch:word
-EXTRN _g_sphereRadius:word
-EXTRN _g_sphereRoll:word
-EXTRN _g_viewCenterX:word
-EXTRN _g_viewCenterY:word
-EXTRN _g_viewPosZ:word
+EXTRN _clipMaxX:word
+EXTRN _clipMaxY:word
+EXTRN _graphicsDetails:word
+EXTRN _dirtyRectMaxY:word
+EXTRN _dirtyRectMinY:word
+EXTRN _extraScaleShift:byte
+EXTRN _halfScaleRender:byte
+EXTRN _lineX1:word
+EXTRN _lineX2:word
+EXTRN _lineY1:word
+EXTRN _lineY2:word
+EXTRN _rotCosPitch:word
+EXTRN _rotSinRoll:word
+EXTRN _rotSinPitch:word
+EXTRN _rotCosRoll:word
+EXTRN _viewCenterX:word
+EXTRN _viewCenterY:word
+EXTRN _viewPosZ:word
 EXTRN _gfx_dirtyRect:far
 EXTRN _gfx_nop22:far
 EXTRN _gfx_setDrawColor:far
-EXTRN g_spanMinX:byte
+EXTRN spanMinX:byte
 EXTRN clipAndRasterizeEdgeImpl:near
 EXTRN resetScanlineSpansImpl:near
-EXTRN clipLineCohenSutherland:near
+EXTRN clipToWindow:near
 EXTRN clampScanlineSpan:near
 
 PUBLIC decodeRleEdgeRow
@@ -34,21 +34,21 @@ PUBLIC renderHorizonSky
 PUBLIC _decodeRleEdgeRow
 PUBLIC _drawFlatHorizon
 PUBLIC _renderHorizonSky
-PUBLIC _g_rleRowBase
-PUBLIC _g_horizonEdgeX
-PUBLIC _g_horizonNegPitch
-PUBLIC _g_horizonSkyColor
-PUBLIC _g_horizonGroundColor
-PUBLIC _g_horizonSideFlag
+PUBLIC _rleRowBase
+PUBLIC _horizonEdgeX
+PUBLIC _horizonNegPitch
+PUBLIC _horizonSkyColor
+PUBLIC _horizonGroundColor
+PUBLIC _horizonSideFlag
 
 .DATA
 
-_g_rleRowBase dw 0
-_g_horizonEdgeX dw 0
-_g_horizonNegPitch dw 0 ; view pitch, negated
-_g_horizonSkyColor db 3
-_g_horizonGroundColor db 6
-_g_horizonSideFlag dw 0 ; which side of the horizon is being filled
+_rleRowBase dw 0
+_horizonEdgeX dw 0
+_horizonNegPitch dw 0 ; view pitch, negated
+_horizonSkyColor db 3
+_horizonGroundColor db 6
+_horizonSideFlag dw 0 ; which side of the horizon is being filled
 
 seg001 segment word public 'CODE'
     assume cs:seg001
@@ -69,14 +69,14 @@ decodeRleEdgeRowThunk:
     POP BP
     RET
 decodeRleEdgeRow proc near
-    MOV [_g_rleRowBase],BX
+    MOV [_rleRowBase],BX
     SUB BP,BP
     MOV AL,[ES:SI]
     INC SI
     SUB AH,AH
     MOV CX,AX
 loc_05EA:
-    MOV BX,[_g_rleRowBase]
+    MOV BX,[_rleRowBase]
     ADD BX,CX
     MOV AL,[BX]
     MOV BX,CX
@@ -156,7 +156,7 @@ drawFlatHorizon proc far
     PUSH BP
     MOV BP,SP
     MOV AL,[BP+6h]
-    MOV [_g_horizonSkyColor],AL
+    MOV [_horizonSkyColor],AL
     PUSH SI
     PUSH DI
     CALL renderHorizonSky
@@ -167,15 +167,15 @@ drawFlatHorizon proc far
 drawFlatHorizon endp
 
 renderHorizonSky proc near
-    MOV AX,[_g_spherePitch]
+    MOV AX,[_rotSinRoll]
     NEG AX
-    MOV [_g_horizonNegPitch],AX
-    MOV AX,[_g_sphereRadius]
+    MOV [_horizonNegPitch],AX
+    MOV AX,[_rotSinPitch]
     CWD
     MOV DL,AH
     MOV AH,AL
     SUB AL,AL
-    MOV CX,[_g_sphereDistZ]
+    MOV CX,[_rotCosPitch]
     CMP CX,1F0Bh
     JG short loc_06A0
     MOV AX,3FFh
@@ -183,9 +183,9 @@ renderHorizonSky proc near
     NOP
 loc_06A0:
     IDIV CX
-    CMP BYTE PTR [_g_currentDetailValue],2h
+    CMP BYTE PTR [_graphicsDetails],2h
     JNZ short loc_06BE
-MOV DL, byte ptr [_g_viewPosZ + 1]
+MOV DL, byte ptr [_viewPosZ + 1]
     SUB DH,DH
     MOV CX,DX
     SHR CX,1
@@ -195,24 +195,24 @@ MOV DL, byte ptr [_g_viewPosZ + 1]
     ADD DX,BYTE PTR +0x4
     SUB AX,DX
 loc_06BE:
-    CMP BYTE PTR [_g_extraScaleShift],0h
+    CMP BYTE PTR [_extraScaleShift],0h
     JZ short loc_06CB
-    MOV CL,[_g_extraScaleShift]
+    MOV CL,[_extraScaleShift]
     SHL AX,CL
 loc_06CB:
-    CMP BYTE PTR [_g_halfScaleRender],0h
+    CMP BYTE PTR [_halfScaleRender],0h
     JZ short loc_06D4
     SAR AX,1
 loc_06D4:
     MOV BP,AX
-    IMUL WORD PTR [_g_horizonNegPitch]
+    IMUL WORD PTR [_horizonNegPitch]
     SHL AX,1
     RCL DX,1
     MOV BX,AX
     MOV CX,DX
-    MOV AX,[_g_viewCenterX]
+    MOV AX,[_viewCenterX]
     SHL AX,1
-    IMUL WORD PTR [_g_sphereRoll]
+    IMUL WORD PTR [_rotCosRoll]
     SHL AX,1
     RCL DX,1
     MOV SI,AX
@@ -220,24 +220,24 @@ loc_06D4:
     SUB AX,BX
     SBB DX,CX
     SHL AX,1
-    ADC DX,[_g_viewCenterX]
-    MOV [_g_lineX1],DX
+    ADC DX,[_viewCenterX]
+    MOV [_lineX1],DX
     ADD BX,SI
     ADC CX,DI
     SHL BX,1
     ADC CX,BYTE PTR +0x0
-    MOV DX,[_g_viewCenterX]
+    MOV DX,[_viewCenterX]
     SUB DX,CX
-    MOV [_g_lineX2],DX
+    MOV [_lineX2],DX
     MOV AX,BP
-    IMUL WORD PTR [_g_sphereRoll]
+    IMUL WORD PTR [_rotCosRoll]
     SHL AX,1
     RCL DX,1
     MOV SI,AX
     MOV DI,DX
-    MOV AX,[_g_viewCenterX]
+    MOV AX,[_viewCenterX]
     SHL AX,1
-    IMUL WORD PTR [_g_horizonNegPitch]
+    IMUL WORD PTR [_horizonNegPitch]
     SHL AX,1
     RCL DX,1
     MOV BX,AX
@@ -250,8 +250,8 @@ loc_06D4:
     SAR AX,1
     SAR AX,1
     SUB DX,AX
-    ADD DX,[_g_viewCenterY]
-    MOV [_g_lineY2],DX
+    ADD DX,[_viewCenterY]
+    MOV [_lineY2],DX
     ADD SI,BX
     ADC DI,CX
     SHL SI,1
@@ -260,102 +260,102 @@ loc_06D4:
     SAR SI,1
     SAR SI,1
     SUB DI,SI
-    MOV DX,[_g_viewCenterY]
+    MOV DX,[_viewCenterY]
     SUB DX,DI
-    MOV [_g_lineY1],DX
-    MOV WORD PTR [_g_horizonSideFlag],0h
-    MOV AH,[_g_horizonSkyColor]
+    MOV [_lineY1],DX
+    MOV WORD PTR [_horizonSideFlag],0h
+    MOV AH,[_horizonSkyColor]
     call far ptr _gfx_setDrawColor
     CALL resetScanlineSpansImpl
-    CALL clipLineCohenSutherland
+    CALL clipToWindow
     JNC short loc_07C2
 loc_077E:
-    CMP WORD PTR [_g_sphereRadius],BYTE PTR +0x0
+    CMP WORD PTR [_rotSinPitch],BYTE PTR +0x0
     JS short loc_0798
-    MOV AH,[_g_horizonGroundColor]
+    MOV AH,[_horizonGroundColor]
     call far ptr _gfx_setDrawColor
-    CMP BYTE PTR [_g_currentDetailValue],2h
+    CMP BYTE PTR [_graphicsDetails],2h
     JNZ short loc_0798
     JMP near ptr loc_087E
 loc_0798:
     SUB SI,SI
     MOV DI,SI
-    MOV DX,[_g_clipMaxY]
+    MOV DX,[_clipMaxY]
     CALL clampScanlineSpan
-    MOV SI,[_g_clipMaxX]
+    MOV SI,[_clipMaxX]
     SUB DI,DI
-    MOV DX,[_g_clipMaxY]
+    MOV DX,[_clipMaxY]
     CALL clampScanlineSpan
-    MOV AX,[_g_dirtyRectMinY]
-    MOV CX,[_g_dirtyRectMaxY]
-    MOV BX,offset g_spanMinX
+    MOV AX,[_dirtyRectMinY]
+    MOV CX,[_dirtyRectMaxY]
+    MOV BX,offset spanMinX
     call far ptr _gfx_dirtyRect
     JMP near ptr loc_087E
 loc_07C2:
-    MOV AX,[_g_lineY1]
-    CMP AX,[_g_lineY2]
+    MOV AX,[_lineY1]
+    CMP AX,[_lineY2]
     JNZ short loc_07D5
     OR AX,AX
     JZ short loc_077E
-    CMP AX,[_g_clipMaxY]
+    CMP AX,[_clipMaxY]
     JZ short loc_077E
 loc_07D5:
-    PUSH WORD PTR [_g_lineX1]
-    PUSH WORD PTR [_g_lineY1]
-    PUSH WORD PTR [_g_lineX2]
-    PUSH WORD PTR [_g_lineY2]
+    PUSH WORD PTR [_lineX1]
+    PUSH WORD PTR [_lineY1]
+    PUSH WORD PTR [_lineX2]
+    PUSH WORD PTR [_lineY2]
     CALL clipAndRasterizeEdgeImpl
-    POP WORD PTR [_g_lineY2]
-    POP WORD PTR [_g_lineX2]
-    POP WORD PTR [_g_lineY1]
-    POP WORD PTR [_g_lineX1]
+    POP WORD PTR [_lineY2]
+    POP WORD PTR [_lineX2]
+    POP WORD PTR [_lineY1]
+    POP WORD PTR [_lineX1]
     SUB AX,AX
-    MOV SI,[_g_horizonSideFlag]
-    XOR SI,[_g_horizonNegPitch]
+    MOV SI,[_horizonSideFlag]
+    XOR SI,[_horizonNegPitch]
     JNS short loc_0807
-    MOV AX,[_g_clipMaxX]
+    MOV AX,[_clipMaxX]
 loc_0807:
-    MOV [_g_horizonEdgeX],AX
+    MOV [_horizonEdgeX],AX
     SUB BX,BX
-    MOV BP,[_g_clipMaxY]
-    MOV SI,[_g_horizonSideFlag]
-    XOR SI,[_g_sphereRoll]
+    MOV BP,[_clipMaxY]
+    MOV SI,[_horizonSideFlag]
+    XOR SI,[_rotCosRoll]
     JNS short loc_081C
     db 087h, 0DDh
 loc_081C:
-    MOV SI,[_g_lineX1]
-    MOV DI,[_g_lineY1]
+    MOV SI,[_lineX1]
+    MOV DI,[_lineY1]
     CMP DI,BX
     JZ short loc_0837
     CMP DI,BP
     JNZ short loc_0832
     MOV DI,BP
-    MOV SI,[_g_horizonEdgeX]
+    MOV SI,[_horizonEdgeX]
 loc_0832:
     MOV DX,BX
     CALL clampScanlineSpan
 loc_0837:
-    MOV SI,[_g_lineX2]
-    MOV DI,[_g_lineY2]
+    MOV SI,[_lineX2]
+    MOV DI,[_lineY2]
     CMP DI,BX
     JZ short loc_0852
     CMP DI,BP
     JNZ short loc_084D
     MOV DI,BP
-    MOV SI,[_g_horizonEdgeX]
+    MOV SI,[_horizonEdgeX]
 loc_084D:
     MOV DX,BX
     CALL clampScanlineSpan
 loc_0852:
-    MOV AX,[_g_dirtyRectMinY]
-    MOV CX,[_g_dirtyRectMaxY]
-    MOV BX,offset g_spanMinX
+    MOV AX,[_dirtyRectMinY]
+    MOV CX,[_dirtyRectMaxY]
+    MOV BX,offset spanMinX
     call far ptr _gfx_dirtyRect
-    CMP BYTE PTR [_g_currentDetailValue],2h
+    CMP BYTE PTR [_graphicsDetails],2h
     JZ short loc_087E
-    XOR WORD PTR [_g_horizonSideFlag],BYTE PTR -0x1
+    XOR WORD PTR [_horizonSideFlag],BYTE PTR -0x1
     JZ short loc_087E
-    MOV AH,[_g_horizonGroundColor]
+    MOV AH,[_horizonGroundColor]
     call far ptr _gfx_setDrawColor
     CALL resetScanlineSpansImpl
     JMP near ptr loc_07D5

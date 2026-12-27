@@ -54,7 +54,7 @@ void FAR CDECL gfx_clearVga();                                                  
 void FAR CDECL gfx_dacAnimate();                                                                                                          /* slot 0x2c: DAC palette animation */
 int16 FAR CDECL gfx_getDisplayPage();                                                                                                     /* slot 0x2d: getDisplayPage */
 void FAR CDECL gfx_dacCycle();                                                                                                            /* slot 0x2e: DAC fire/colour-cycle animation */
-int16 FAR CDECL gfx_setFont(uint16 ch, uint16 fontIdx);                                                                                   /* slot 0x2f: setup font metrics */
+int16 FAR CDECL gfx_charWidth(uint16 ch, uint16 fontIdx);                                                                                 /* slot 0x2f: width of a character */
 void FAR CDECL gfx_blitToCurrent(int16 pagePtr);                                                                                          /* slot 0x30: copy to curPage */
 int16 FAR CDECL gfx_getAuxBufSize();                                                                                                      /* slot 0x31: getAuxBufSize */
 int16 FAR CDECL gfx_getFreeMem();                                                                                                         /* slot 0x32: DOS free-memory probe */
@@ -70,7 +70,7 @@ void FAR CDECL gfx_clearPage();                                                 
 /* dseg:0xbe4 */
 void FAR CDECL gfx_setMode13(int16 monoFlag);      /* slot 0x3c: int16 10h mode 13h */
 void FAR CDECL gfx_setFadeSteps(int16 steps);      /* slot 0x3d: setFadeSteps */
-int16 FAR CDECL gfx_calcRowAddr(int16 y, int16 x); /* slot 0x3e: calcRowAddr */
+int16 FAR CDECL gfx_calcRowAddr(int16 x, int16 y); /* slot 0x3e: calcRowAddr */
 /* dseg:0xbf3 */
 int16 FAR CDECL gfx_getModecode();                /* slot 0x3f: returns 3 (MCGA) */
 void FAR CDECL gfx_setOvlVal1(int16 val);         /* slot 0x40: writes ds:0xcc */
@@ -93,7 +93,7 @@ void FAR CDECL gfx_setDacAnimCount(uint16 count);          /* slot 0x4f: setDacA
 void FAR CDECL gfx_commitPage();                           /* slot 0x50: commitPage */
 void FAR CDECL gfx_nop51();                                /* slot 0x51: retf */
 void FAR CDECL gfx_setMonoFlag(uint16 mono);               /* slot 0x52: setMonoFlag */
-void FAR CDECL gfx_getCurPage(int16 page);                 /* slot 0x53: bare RETF no-op */
+void FAR CDECL gfx_nop53(int16 page);                      /* slot 0x53: bare RETF no-op */
 int16 FAR CDECL gfx_slot54();
 int16 FAR CDECL gfx_slot55();
 int16 FAR CDECL gfx_slot56();
@@ -111,7 +111,7 @@ int16 FAR CDECL misc_getKey(void);
 int16 FAR CDECL misc_slot5c(void);
 
 /* Return the joystick axis value for the requested axis. */
-int16 FAR CDECL misc_readJoystick(int16 axis);
+int16 FAR CDECL misc_readJoyButton(int16 button);
 
 /* Flush the event queue / reset modifier state. */
 void FAR CDECL misc_clearKeyFlags(void);

@@ -39,30 +39,30 @@ extern uint8 timerCounter3;
 extern uint8 timerCounter4;
 extern char selectDone;
 extern uint16 colorStyleTable[][7];
-extern struct SpriteParams *spriteAirBlink;
-extern struct SpriteParams *spriteSamBlink;
-extern struct SpriteParams *spriteGroundBlink;
-extern struct SpriteParams *spriteWaypointBlink;
+extern struct SpriteParams *spriteTargetBlink;
+extern struct SpriteParams *spriteAircraftBlink;
+extern struct SpriteParams *spriteObjectBlink;
+extern struct SpriteParams *spriteDotBlink;
 extern int16 trackReplayPosition;
-extern char ejectedEvent;
+extern char doReplayRestart;
 extern const int16 popupSpriteY[];
 extern const int16 popupSpriteX[];
-extern struct SpriteParams *spriteAir;
-extern struct SpriteParams *spriteSam;
-extern struct SpriteParams *spriteGround;
-extern struct SpriteParams *spriteWaypoint;
+extern struct SpriteParams *spriteTarget;
+extern struct SpriteParams *spriteAircraft;
+extern struct SpriteParams *spriteObject;
+extern struct SpriteParams *spriteDot;
 extern struct SpriteParams spriteMapAreaDef;
 extern struct SpriteParams spriteStatusBarDef;
-extern struct SpriteParams spriteAirDef;
-extern struct SpriteParams spriteAirBlinkDef;
-extern struct SpriteParams spriteSamDef;
-extern struct SpriteParams spriteSamBlinkDef;
-extern struct SpriteParams spriteGroundDef;
-extern struct SpriteParams spriteGroundBlinkDef;
+extern struct SpriteParams spriteTargetDef;
+extern struct SpriteParams spriteTargetBlinkDef;
+extern struct SpriteParams spriteAircraftDef;
+extern struct SpriteParams spriteAircraftBlinkDef;
+extern struct SpriteParams spriteObjectDef;
+extern struct SpriteParams spriteObjectBlinkDef;
 extern struct SpriteParams spriteBombDef;
 extern struct SpriteParams spriteBombBlinkDef;
-extern struct SpriteParams spriteWaypointDef;
-extern struct SpriteParams spriteWaypointBlinkDef;
+extern struct SpriteParams spriteDotDef;
+extern struct SpriteParams spriteDotBlinkDef;
 extern int16 *debriefPage;
 extern int16 *debriefPage2;
 extern struct SpriteParams *spriteMapArea;
@@ -111,11 +111,11 @@ extern const char *medalNames[];
 extern const int32 medalThresholds[];
 extern int16 secondaryGoalBombed;
 extern int16 primaryHits;
-extern int16 friendlyObjectsKilled;
-extern int16 enemyObjectsKilled;
-extern int16 alliedSurfaceLost;
+extern int16 ownTargetBombedTotal;
+extern int16 enemyTargetBombedTotal;
+extern int16 ownStructuresLost;
 extern int16 ownPlanesDowned;
-extern int16 enemySurfaceLost;
+extern int16 enemyStructuresLost;
 extern int16 enemyPlanesDowned;
 extern char unitSideTable[];
 extern char mapCellSides[];
@@ -128,7 +128,7 @@ extern int16 vgaBackSeg;
 extern int16 vgaBackScreenSeg;
 extern int16 vgaBufOffset;
 extern int16 spriteSheetBufPtr;
-extern int16 flightResult;
+extern int16 endSide;
 extern int16 curDebriefItem;
 
 /* Named views into weaponDataBlock[] (offsets documented in endata.c):
@@ -137,7 +137,7 @@ extern int16 curDebriefItem;
  *   nightMission   +0x6DA  int16          — night-mission flag
  */
 #define planeArray ((struct AircraftType *)((uint8 *)&weaponDataBlock + 0x156))
-#define samWeaponTable ((struct Sam *)((uint8 *)&weaponDataBlock + 0x3B6))
+#define samWeaponTable ((struct WeaponSpec *)((uint8 *)&weaponDataBlock + 0x3B6))
 #define nightMission (*(int16 *)((uint8 *)&weaponDataBlock + 0x6DA))
 
 /* Award screen page descriptor views (awardPageDesc defined in endata.c) */

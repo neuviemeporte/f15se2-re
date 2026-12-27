@@ -41,29 +41,29 @@ struct SpriteParams spriteStatusBarDef = {
     0, 0, 0xB2, 0, 0, 0xB2, 0x140, 0x15, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, {0, 0, 0, 0, 0}};
 struct SpriteParams *spriteStatusBar = &spriteStatusBarDef;
 
-struct SpriteParams spriteAirDef = {
+struct SpriteParams spriteTargetDef = {
     0, 0x12D, 0, 0, 0, 0, 5, 5, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, {0, 0, 0, 0, 0}};
-struct SpriteParams *spriteAir = &spriteAirDef;
+struct SpriteParams *spriteTarget = &spriteTargetDef;
 
-struct SpriteParams spriteAirBlinkDef = {
+struct SpriteParams spriteTargetBlinkDef = {
     0, 0x12D, 5, 0, 0, 0, 5, 5, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, {0, 0, 0, 0, 0}};
-struct SpriteParams *spriteAirBlink = &spriteAirBlinkDef;
+struct SpriteParams *spriteTargetBlink = &spriteTargetBlinkDef;
 
-struct SpriteParams spriteSamDef = {
+struct SpriteParams spriteAircraftDef = {
     0, 0x123, 0, 0, 0, 0, 5, 5, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, {0, 0, 0, 0, 0}};
-struct SpriteParams *spriteSam = &spriteSamDef;
+struct SpriteParams *spriteAircraft = &spriteAircraftDef;
 
-struct SpriteParams spriteSamBlinkDef = {
+struct SpriteParams spriteAircraftBlinkDef = {
     0, 0x123, 5, 0, 0, 0, 5, 5, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, {0, 0, 0, 0, 0}};
-struct SpriteParams *spriteSamBlink = &spriteSamBlinkDef;
+struct SpriteParams *spriteAircraftBlink = &spriteAircraftBlinkDef;
 
-struct SpriteParams spriteGroundDef = {
+struct SpriteParams spriteObjectDef = {
     0, 0x117, 0, 0, 0, 0, 5, 5, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, {0, 0, 0, 0, 0}};
-struct SpriteParams *spriteGround = &spriteGroundDef;
+struct SpriteParams *spriteObject = &spriteObjectDef;
 
-struct SpriteParams spriteGroundBlinkDef = {
+struct SpriteParams spriteObjectBlinkDef = {
     0, 0x117, 5, 0, 0, 0, 5, 5, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, {0, 0, 0, 0, 0}};
-struct SpriteParams *spriteGroundBlink = &spriteGroundBlinkDef;
+struct SpriteParams *spriteObjectBlink = &spriteObjectBlinkDef;
 
 struct SpriteParams spriteBombDef = {
     0, 0x11E, 0, 0, 0, 0, 5, 5, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, {0, 0, 0, 0, 0}};
@@ -73,13 +73,13 @@ struct SpriteParams spriteBombBlinkDef = {
     0, 0x11E, 5, 0, 0, 0, 5, 5, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, {0, 0, 0, 0, 0}};
 struct SpriteParams *spriteBombBlink = &spriteBombBlinkDef;
 
-struct SpriteParams spriteWaypointDef = {
+struct SpriteParams spriteDotDef = {
     0, 0x12A, 0, 0, 0, 0, 1, 1, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, {0, 0, 0, 0, 0}};
-struct SpriteParams *spriteWaypoint = &spriteWaypointDef;
+struct SpriteParams *spriteDot = &spriteDotDef;
 
-struct SpriteParams spriteWaypointBlinkDef = {
+struct SpriteParams spriteDotBlinkDef = {
     0, 0x12A, 5, 0, 0, 0, 1, 1, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, {0, 0, 0, 0, 0}};
-struct SpriteParams *spriteWaypointBlink = &spriteWaypointBlinkDef;
+struct SpriteParams *spriteDotBlink = &spriteDotBlinkDef;
 
 MenuItem debriefMenuItems[2] = {
     {
@@ -93,8 +93,8 @@ MenuItem debriefMenuItems[2] = {
         {0x98, 0x08, 0x111, 0x39, 7}, /* labelData1 */
         (int16 *)&pageStruct2,        /* pagePtr */
         {0x1A, 7, 0xFA, 0x3C},        /* labelData2 */
-        &spriteAirDef,                /* spriteNormal */
-        &spriteAirBlinkDef,           /* spriteBlink */
+        &spriteTargetDef,                /* spriteNormal */
+        &spriteTargetBlinkDef,           /* spriteBlink */
         0,                            /* groupId */
         0,                            /* state */
         0x1808                        /* flags */
@@ -110,8 +110,8 @@ MenuItem debriefMenuItems[2] = {
         {0x98, 0x08, 0x111, 0x39, 7}, /* labelData1 */
         (int16 *)&pageStruct2,        /* pagePtr */
         {0x1A, 7, 0xFA, 0x3C},        /* labelData2 */
-        &spriteAirDef,                /* spriteNormal */
-        &spriteAirBlinkDef,           /* spriteBlink */
+        &spriteTargetDef,                /* spriteNormal */
+        &spriteTargetBlinkDef,           /* spriteBlink */
         0,                            /* groupId */
         0,                            /* state */
         0x080F                        /* flags */
@@ -137,24 +137,22 @@ const char *debriefMenuStrings[] = {
     "Review Mission",
     "Exit Debriefing"};
 
-void debriefMainLoop(void) {
-    char p[2];
-    int16 a, b, c;
-    char d[3];
-    int16 e;
-    char f[2];
-    int16 g;
-    char h[2];
+void runDebriefing(void) {
+    char crCode[2];
+    int16 scenarioSeg, keepRunning, entryIdx;
+    char tabNewline[3];
+    int16 entryY, itemNo;
+    char whiteCode[2], lightYellowCode[2];
 
-    p[0] = 0x0d;
-    p[1] = 0;
-    d[0] = 9;
-    d[1] = 0x0a;
-    d[2] = 0;
-    h[0] = 0x8e;
-    h[1] = 0;
-    f[0] = 0x8f;
-    f[1] = 0;
+    crCode[0] = 0x0d;
+    crCode[1] = 0;
+    tabNewline[0] = 9;
+    tabNewline[1] = 0x0a;
+    tabNewline[2] = 0;
+    lightYellowCode[0] = 0x8e;
+    lightYellowCode[1] = 0;
+    whiteCode[0] = 0x8f;
+    whiteCode[1] = 0;
 
     while (!(diskFilePtr = fopen(theaterSprFiles[gameVars->theater], "rb"))) {
         clearRect(debriefPage, 0, 0, 319, 199);
@@ -171,7 +169,7 @@ void debriefMainLoop(void) {
     gfx_setFadeSteps(9);
     spriteSheetBufPtr = allocBuffer(gfx_getBufSize());
     loadPic(theaterSprFiles[gameVars->theater], spriteSheetBufPtr);
-    a = spriteSheetBufPtr;
+    scenarioSeg = spriteSheetBufPtr;
 
     while (!(diskFilePtr = fopen("dbicons.spr", "rb"))) {
         clearRect(debriefPage, 0, 0, 319, 199);
@@ -188,18 +186,18 @@ void debriefMainLoop(void) {
     gfx_setFadeSteps(8);
     openShowPic("dbicons.spr", 1);
 
-    spriteMapAreaDef.bufPtr = a;
-    spriteStatusBarDef.bufPtr = a;
-    spriteAirDef.bufPtr = a;
-    spriteAirBlinkDef.bufPtr = a;
-    spriteSamDef.bufPtr = a;
-    spriteSamBlinkDef.bufPtr = a;
-    spriteGroundDef.bufPtr = a;
-    spriteGroundBlinkDef.bufPtr = a;
-    spriteBombDef.bufPtr = a;
-    spriteBombBlinkDef.bufPtr = a;
-    spriteWaypointDef.bufPtr = a;
-    spriteWaypointBlinkDef.bufPtr = a;
+    spriteMapAreaDef.bufPtr = scenarioSeg;
+    spriteStatusBarDef.bufPtr = scenarioSeg;
+    spriteTargetDef.bufPtr = scenarioSeg;
+    spriteTargetBlinkDef.bufPtr = scenarioSeg;
+    spriteAircraftDef.bufPtr = scenarioSeg;
+    spriteAircraftBlinkDef.bufPtr = scenarioSeg;
+    spriteObjectDef.bufPtr = scenarioSeg;
+    spriteObjectBlinkDef.bufPtr = scenarioSeg;
+    spriteBombDef.bufPtr = scenarioSeg;
+    spriteBombBlinkDef.bufPtr = scenarioSeg;
+    spriteDotDef.bufPtr = scenarioSeg;
+    spriteDotBlinkDef.bufPtr = scenarioSeg;
 
     gfx_waitRetrace();
     clearRect(debriefPage, 0, 0, 319, 199);
@@ -210,70 +208,70 @@ void debriefMainLoop(void) {
     drawStringAt(debriefPage, "  MISSION DEBRIEFING\0", 106, 1);
     debriefPage[2] = 6;
 
-    e = 150;
-    c = 0;
+    entryY = 150;
+    entryIdx = 0;
     do {
-        drawStringAt(debriefPage, debriefMenuStrings[c], 236, e);
-        e += 10;
-        c++;
-    } while (c < 2);
+        drawStringAt(debriefPage, debriefMenuStrings[entryIdx], 236, entryY);
+        entryY += 10;
+        entryIdx++;
+    } while (entryIdx < 2);
 
-    g = 0;
-    ejectedEvent = 1;
+    itemNo = 0;
+    doReplayRestart = 1;
     trackReplayPosition = 0;
     gfx_commitPage();
     gfx_flipPage();
     setTimerIrqHandler();
-    b = 1;
+    keepRunning = 1;
 
     do {
-        debriefMenuItems[g].state = 2;
-        processMenuItems(debriefMenuItems, debriefMenuItemArg, 2, 250, g * 10 + 151, debriefPage2);
-        g = selectMenuItem(debriefMenuItems, debriefMenuItemArg, 2, cursorBoundsPtr, debriefPage2);
+        debriefMenuItems[itemNo].state = 2;
+        initMenu(debriefMenuItems, debriefMenuItemArg, 2, 250, itemNo * 10 + 151, debriefPage2);
+        itemNo = selectMenuItem(debriefMenuItems, debriefMenuItemArg, 2, cursorBoundsPtr, debriefPage2);
 
-        switch (g) {
+        switch (itemNo) {
         case 0:
-            animateFlightPath(debriefPage2);
+            replayToNextEvent(debriefPage2);
             if (animExitRequested == 1) {
-                g = 1;
+                itemNo = 1;
             }
             break;
         case 1:
-            b = 0;
+            keepRunning = 0;
             break;
         }
 
         if (commonInfo->setupUseJoy == 1) {
-            while (misc_readJoystick(0));
+            while (misc_readJoyButton(0));
             timerCounter = 0;
             while (timerCounter <= 5);
-            while (misc_readJoystick(0));
+            while (misc_readJoyButton(0));
         }
-    } while (b);
+    } while (keepRunning);
 
     restoreTimerIrqHandler();
     gfx_waitRetrace();
     totalPoints = calcMissionScore(totalEvents);
 
-    gameVars->hallOfFameEligible = 0;
+    gameVars->missionScore = 0;
 
     /* Training missions don't count for the pilot's record. */
     if (commonInfo->trainingFlag == 0) {
-        gameVars->hallOfFameEligible = totalPoints;
+        gameVars->missionScore = totalPoints;
 
-        if ((uint32)gameVars->lastScore < (uint32)totalPoints) {
-            gameVars->lastScore = totalPoints;
+        if ((uint32)gameVars->bestScore < (uint32)totalPoints) {
+            gameVars->bestScore = totalPoints;
         }
 
         gameVars->totalScore += totalPoints;
 
         if (commonInfo->landingType == 1) {
-            gameVars->campaignProgress = 2;
+            gameVars->careerState = 2;
         }
 
-        if (commonInfo->landingType == 2 && commonInfo->bailoutSurvived == 0) {
-            if (++gameVars->rankHigh >= 3) {
-                gameVars->campaignProgress = 1;
+        if (commonInfo->landingType == 2 && commonInfo->missionOutcome == 0) {
+            if (++gameVars->timesEjected >= 3) {
+                gameVars->careerState = 1;
             }
         }
     }

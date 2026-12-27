@@ -2,14 +2,14 @@
 #define F15_SE2_EGTARGET
 /* public interface of egtarget.c */
 
-void updateTargetLock();
-void drawHudWorldOverlay(void);
-int16 findWaypointEntry(int16 mapX, int16 mapY);
-int16 computeLoftAngle();
-int16 getTargetSymbol(int16 wpIdx);
-void projectWorldToHud(int16 worldX, int16 worldY, int16 worldZ);
+void updateTargetsAndDrawObjects();
+void drawHudAndResolveGunfire(void);
+int16 findOrPlaceTarget(int16 mapX, int16 mapY);
+int16 computeBombFallPitch();
+int16 getTargetShape(int16 targetIdx);
+void projectWorldToHud(int16 mapX, int16 mapY, int16 alt);
 int16 computeMapTargetRange(int16 targetIdx);
-int16 computeSimObjectRange(int16 objIdx);
-int16 computeTargetBearing(int16 targetX, int16 targetY, int16 wantBearing);
+int16 computeAircraftRange(int16 objIdx);
+int16 computePlayerRange(int16 targetX, int16 targetY, int16 wantBearing);
 
 #endif /* F15_SE2_EGTARGET */

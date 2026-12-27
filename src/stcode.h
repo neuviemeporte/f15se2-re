@@ -8,7 +8,7 @@
 
 /* the rest is in shared/common.h */
 void picBlit(int16 handle, int16 page);
-int16 doFcbSearch(void);
-void doNothing2(const char *msg, int16 a, int16 b, int16 c);
+int16 checkDiskALabel(void);
+void drawMessageStub(const char *msg, int16 x, int16 y, int16 color);
 
 #endif /* F15_SE2_STCODE */

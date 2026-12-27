@@ -14,7 +14,7 @@
 #include <stdio.h>
 
 /* Private helpers for this translation unit. */
-uint32 scaleCoordByLevel(int16, uint32);
+uint32 scaleCoordToLod(int16, uint32);
 int16 lookupGridCell(int16, int16, int16);
 
 /* The cell itself and its neighbours */
@@ -22,17 +22,17 @@ extern const int16 dirDeltaX[] = {-1, 1, 1, -1, 0, 1, 0, -1, 0};
 extern const int16 dirDeltaY[] = {1, 1, -1, -1, 1, 0, -1, 0, 0, -8192, -4096};
 extern const int16 gridLevelSize[] = {0, 0x1000, 0x2000, 0x400, 0x100, 0x40, 0x10, 4};
 
-struct NearestTerrain *findNearestTerrain(int32 worldX, int32 worldY) {
+struct NearestTerrain *findNearestTileObject(int32 worldX, int32 worldY) {
     int16 offsetY, dist, stepX, stepY, level, cellX, i, cellY, objNum, distY, terrainX, tileNum;
     uint32 fx;
     int16 offsetX, distX, terrainY;
-    foundTile.dist = 0x7fff;
+    hitTileObject.dist = 0x7fff;
     for (level = 1; level <= 2; level++) {
         for (i = 0; i < 9; i++) {
-            fx = scaleCoordByLevel(level, worldX);
+            fx = scaleCoordToLod(level, worldX);
             terrainX = fx >> 0xc;
             cellX = (int16)fx & 0xfff;
-            fx = scaleCoordByLevel(level, worldY);
+            fx = scaleCoordToLod(level, worldY);
             terrainY = fx >> 0xc;
             cellY = (int16)fx & 0xfff;
             stepX = dirDeltaX[i];
@@ -43,10 +43,10 @@ struct NearestTerrain *findNearestTerrain(int32 worldX, int32 worldY) {
             tileNum = lookupGridCell(level, terrainX += stepX, terrainY);
             if (tileNum != -1) {
                 nextTileObj = terrainTileStarts[level].entries[tileNum];
-                for (objNum = 0; terrainTileCounts[level].entries[tileNum] > objNum; objNum++) {
-                    if (objKinds[nextTileObj->idx] != 0) {
-                        distX = nextTileObj->buf3 + offsetX;
-                        distY = nextTileObj->buf4 + offsetY;
+                for (objNum = 0; tileObjectCounts[level].entries[tileNum] > objNum; objNum++) {
+                    if (objTargetKind[nextTileObj->shape] != 0) {
+                        distX = nextTileObj->x + offsetX;
+                        distY = nextTileObj->y + offsetY;
                         dist = abs(distX) + abs(distY);
                         if (level == 1) {
                             dist >>= 2;
@@ -54,16 +54,16 @@ struct NearestTerrain *findNearestTerrain(int32 worldX, int32 worldY) {
                             distX <<= 2;
                             distY <<= 2;
                         }
-                        if (dist < foundTile.dist) {
-                            foundTile.level = (int8)level;
-                            foundTile.cellIdx = (int8)objNum;
-                            foundTile.gridX = (int8)terrainX;
-                            foundTile.gridY = (int8)terrainY;
-                            foundTile.tilePtr = nextTileObj;
-                            foundTile.objectType = foundTile.tilePtr->idx;
-                            foundTile.dist = dist;
-                            foundTile.worldX = distX + worldX;
-                            foundTile.worldY = distY + worldY;
+                        if (dist < hitTileObject.dist) {
+                            hitTileObject.level = (int8)level;
+                            hitTileObject.cellIdx = (int8)objNum;
+                            hitTileObject.gridX = (int8)terrainX;
+                            hitTileObject.gridY = (int8)terrainY;
+                            hitTileObject.tilePtr = nextTileObj;
+                            hitTileObject.objectType = hitTileObject.tilePtr->shape;
+                            hitTileObject.dist = dist;
+                            hitTileObject.worldX = distX + worldX;
+                            hitTileObject.worldY = distY + worldY;
                         }
                     }
                     nextTileObj++;
@@ -71,13 +71,13 @@ struct NearestTerrain *findNearestTerrain(int32 worldX, int32 worldY) {
             }
         }
     }
-    if (foundTile.dist != 0x7fff) {
-        return &foundTile;
+    if (hitTileObject.dist != 0x7fff) {
+        return &hitTileObject;
     } else
         return NULL;
 }
 
-uint32 scaleCoordByLevel(int16 level, uint32 coord) {
+uint32 scaleCoordToLod(int16 level, uint32 coord) {
     switch (level) {
     case 4:
         return coord >> 6;

@@ -68,7 +68,7 @@ _DATA segment
     SLOT gfx_dacAnimate             ; 2c
     SLOT gfx_getDisplayPage         ; 2d
     SLOT gfx_dacCycle               ; 2e
-    SLOT gfx_setFont                ; 2f
+    SLOT gfx_charWidth                ; 2f
     SLOT gfx_blitToCurrent          ; 30
     SLOT gfx_getAuxBufSize          ; 31
     SLOT gfx_getFreeMem             ; 32
@@ -104,7 +104,7 @@ _DATA segment
     SLOT gfx_commitPage             ; 50
     SLOT gfx_nop51                  ; 51
     SLOT gfx_setMonoFlag            ; 52
-    SLOT gfx_getCurPage             ; 53
+    SLOT gfx_nop53             ; 53
 
 ; slots 54-59, not used
     db 30 dup(0)
@@ -113,7 +113,7 @@ _DATA segment
     SLOT misc_checkKeyBuf           ; 5a
     SLOT misc_getKey                ; 5b
     SLOT misc_slot5c                ; 5c
-    SLOT misc_readJoystick          ; 5d
+    SLOT misc_readJoyButton          ; 5d
     SLOT misc_clearKeyFlags         ; 5e
     SLOT misc_slot5f                ; 5f
 

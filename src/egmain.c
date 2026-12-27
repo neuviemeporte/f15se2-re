@@ -19,18 +19,18 @@
 #include <stdlib.h>
 #include <string.h>
 
-uint8 g_dacSupported = 0;
+uint8 dacSupported = 0;
 uint8 exitCode = 0x81;
 int16 gfxModeUnset = 0;
-uint16 f15DgtlResult = 0;
+uint16 voiceDataSize = 0;
 /* The world's files. egame copies the name of the theater's over the first. */
-char *regnStr = (char *)"regn.xxx";
-const char *scenarioPlh[8] = {
+char *regionFileName = (char *)"regn.xxx";
+const char *theaterFiles[8] = {
     "lb.xxx", "pg.xxx", "vn.xxx", "me.xxx",
     "nc.xxx", "ce.xxx", "jp.xxx", "na.xxx"};
 
 /* Private helpers for this translation unit. */
-void drawCockpit();
+void loadFlightAssets();
 void runGameSession();
 void gfxInit();
 
@@ -70,7 +70,7 @@ int main(void) {
     gfxModeUnset = commonInfo->gfxModeNum == 0;
     installCBreakHandler();
     if (commonInfo->setupUseJoy == 1) {
-        copyJoystickData(commonInfo->joyData);
+        loadJoystickData(commonInfo->joyData);
     } else {
         joyAxes[0] = joyAxes[1] = 0x80;
     }
@@ -83,31 +83,31 @@ int main(void) {
         gfx_setFadeSteps(16);
     }
     gfxBufSeg = commonInfo->gfxInitResult;
-    setupInstrumentLayoutFar();
-    drawCockpit();
+    setupHudLayoutFar();
+    loadFlightAssets();
     runGameSession();
     if (commonInfo->setupUseJoy == 1) {
         saveJoystickData(commonInfo->joyData);
     }
-    restoreCbreakHandler();
+    restoreCBreakHandler();
     if (exitCode == 0) {
         callRegsSet.h.ah = 0;
         callRegsSet.h.al = 3;
-        int86(IRQ_VIDEO, &callRegsSet, &callRegsSet);
+        int86(INT_VIDEO, &callRegsSet, &callRegsSet);
     }
     LogInfo(("main: EXITING with code %d, tick=%d", exitCode, frameTick));
     exit(exitCode);
 }
 
 // ==== seg000:0x147 ====
-void drawCockpit() {
-    initMissionStrings();
-    load15Flt3d3();
-    strcpy(regnStr, scenarioPlh[gameVars->theater]);
+void loadFlightAssets() {
+    loadMissionWorld();
+    loadAircraftModels();
+    strcpy(regionFileName, theaterFiles[gameVars->theater]);
     loadRegion3D();
-    f15DgtlResult = loadF15DgtlBin();
-    g_horizonGroundColor = g_world3dData[47];
-    if ((g_dacSupported = gfx_getModeFlag()) != 0) {
+    voiceDataSize = loadF15DgtlBin();
+    horizonGroundColor = world3dData[47];
+    if ((dacSupported = gfx_getModeFlag()) != 0) {
         setupDac();
     }
     gfx_setDac(1);
@@ -123,30 +123,30 @@ void drawCockpit() {
 
 // ==== seg000:0x211 ====
 void runGameSession() {
-    FP_OFF(g_disketteMotorOffPtr) = OFF_BDA_FLOPPYMOTOR; // floppy motor runtime in bda???
-    FP_SEG(g_disketteMotorOffPtr) = 0;
-    if (*g_disketteMotorOffPtr > 1) {
-        *g_disketteMotorOffPtr = 1;
+    FP_OFF(bdaDisketteMotorCountdown) = OFF_BDA_FLOPPYMOTOR; // floppy motor runtime in bda???
+    FP_SEG(bdaDisketteMotorCountdown) = 0;
+    if (*bdaDisketteMotorCountdown > 1) {
+        *bdaDisketteMotorCountdown = 1;
     }
     audio_shutdown();
-    audio_setup(*(int16 FAR *)(OFF_IACA_UNK), f15DgtlResult);
+    audio_setup(*(int16 FAR *)(OFF_IACA_UNK), voiceDataSize);
 #ifdef NO_ASM
     /* The shared C timer ISR has no built-in per-tick game work; register
-     * egAdvanceFrameTick (frame-pacing tick + DAC colour-cycle) before
+     * advanceTimerTick (frame-pacing tick + DAC colour-cycle) before
      * installing it. shared/timer.asm does this inline, so verify-only. */
-    setTimerTickHook(egAdvanceFrameTick);
+    setTimerTickHook(advanceTimerTick);
 #endif
     setTimerIrqHandler();
     if (commonInfo->setupUseJoy == 0) {
         setInt9Handler();
     }
     runGameLoop();
-    moveDataFar();
+    saveMissionWorld();
     if (commonInfo->setupUseJoy == 0) {
         restoreInt9Handler();
     }
     gfx_setDacAnimCount(1);
-    waitFrameSync(2);
+    waitTimerTicks(2);
     restoreTimerIrqHandler();
     audio_shutdown();
 }
@@ -164,9 +164,9 @@ void _setenvp(void) {
 
 // ==== seg000:0x29a ====
 void gfxInit() {
-    int16 var_2;
+    int16 pageSeg;
     gfx_allocPage(0);
-    var_2 = gfx_allocPage(1);
-    gfx_storeBufPtr(var_2, 1);
+    pageSeg = gfx_allocPage(1);
+    gfx_storeBufPtr(pageSeg, 1);
     gfx_storeBufPtr(commonInfo->gfxInitResult, 2);
 }

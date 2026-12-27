@@ -82,7 +82,7 @@ int main(void) {
     audio_setup(0, 0);
 #ifndef DEBUG_AUTOSTART
     if (*freshStart == 1) {
-        gameVars->campaignProgress = 1;
+        gameVars->careerState = 1;
         gameVars->difficulty = 0xffff;
         gameVars->theater = 0xffff;
         gfx_setFadeSteps(5);
@@ -125,7 +125,7 @@ int main(void) {
             gfx_commitPage();
             gfx_setDac(commonInfo->gfxModeNum >= GFX_MODE_VGA ? 4 : 3);
         }
-        waitMdaCgaStatus(4);
+        waitRetraces(4);
         isPcSpeaker = commonInfo->sndOvlName[0] == 'I' || commonInfo->sndOvlName[0] == 'i';
         if (isPcSpeaker != 0) restoreTimerIrqHandler();
         audio_playIntro();
@@ -152,18 +152,18 @@ int main(void) {
     gameVars->theater = THEATER_LIBYA;
     gameVars->missionReady = 1;
     gameVars->isCampaignMission = 0;
-    gameVars->campaignProgress = 0;
+    gameVars->careerState = 0;
     gameVars->rand = 12345;
     commonInfo->startDone = 1;
     joyAxes[0] = joyAxes[1] = JOY_CENTER;
     srand(gameVars->rand);
-    missionGenerate();
+    loadWorldAndGenerateMission();
 #else
     initialDifficulty = gameVars->difficulty;
     initialTheater = gameVars->theater;
     /* A flown mission moves the pilot on to the next theater. After the last one the tour starts over
        at a higher difficulty. */
-    if (commonInfo->trainingFlag == 0 && gameVars->campaignProgress == 0 && gameVars->theater < NUM_THEATERS &&
+    if (commonInfo->trainingFlag == 0 && gameVars->careerState == 0 && gameVars->theater < NUM_THEATERS &&
         ++(gameVars->theater) == NUM_THEATERS) {
         gameVars->theater = THEATER_LIBYA;
         if (gameVars->difficulty < MAX_DIFFICULTY) {
@@ -176,18 +176,18 @@ int main(void) {
         /*
             This data of length 0x14 is copied in su.exe at seg0001(683):d1 from dseg(692):eb4 to COMM:48, then later this copies it from there onto the stack (???)
             1CC2:0CDE     6D 01 6D 01 00 00 00 00 73 01 73 01 00 00 00 00  m.m.....s.s.....\n            1CC2:0CEE     6E 01 6E 01 00 00 00 00 01 00 01 00 00 00 00 00  n.n.............\n        */
-        copyJoystickData(commonInfo->joyData);
+        loadJoystickData(commonInfo->joyData);
     } else {
         joyAxes[0] = joyAxes[1] = JOY_CENTER;
     }
     joyReadyDone[0] = 1;
     spritesSize = gfx_getBufSize();
     menuSpritesSeg = allocBuffer(spritesSize);
-    pilotSelect(*freshStart);
-    missionSelect();
+    selectPilot(*freshStart);
+    selectMission();
     gameVars->missionReady = 1;
     gameVars->isCampaignMission = 1;
-    gameVars->campaignProgress = 0;
+    gameVars->careerState = 0;
     commonInfo->startDone = 1;
     /* Check if same diff and thea picked as last time */
     if (gameVars->difficulty == initialDifficulty && gameVars->theater == initialTheater && missionPick == -1 && askRepeatMission() != 0)
@@ -195,17 +195,17 @@ int main(void) {
     gameVars->rand = rand();
 doSrand:
     srand(gameVars->rand);
-    missionDecode();
-    missionGenerate();
+    showDecodingMessage();
+    loadWorldAndGenerateMission();
 #endif
 #ifdef DEBUG_AUTOSTART
-    /* Auto-start: skip ONLY the interactive screens (printMission briefing and
+    /* Auto-start: skip ONLY the interactive screens (showMissionBriefing briefing and
        the checkDiskA disk prompt). Everything else must run exactly as the
        normal path below -- in particular the f15.spr sprite-sheet load into
        commonInfo->gfxInitResult, which egame reads as gfxBufPtr for the radar /
        tactical-map / HUD sprites. */
-    exitCodeByte[0] = 12;
-    restoreCbreakHandler();
+    returnStatus[0] = 12;
+    restoreCBreakHandler();
     *freshStart = 0;
     gfx_setFadeSteps(8);
     if (gfx_getVal() == 0) {
@@ -214,9 +214,9 @@ doSrand:
         loadPic("f15.spr", commonInfo->gfxInitResult);
     }
     exportWorldToComm("temp.wld");
-    commonInfo->setupDone = 3;
-    commonInfo->continueFlag = 0;
-    commonInfo->restartFlag = 0;
+    commonInfo->landingType = 3;
+    commonInfo->missionOutcome = 0;
+    commonInfo->enemyMissilesLaunched = 0;
     if (gameVars->missionReady > 1) {
         commonInfo->trainingFlag = 1;
     } else {
@@ -224,19 +224,19 @@ doSrand:
     }
     misc_clearKeyFlags();
     clearRect(bufPtr, 0, 0, SCREEN_MAXX, SCREEN_MAXY);
-    gfx_getCurPage(0);
-    Log(("DEBUG_AUTOSTART - exiting with code %hd", exitCodeByte[0]));
+    gfx_nop53(0);
+    Log(("DEBUG_AUTOSTART - exiting with code %hd", returnStatus[0]));
 #ifdef DEBUG
     log_close();
 #endif
-    exit(exitCodeByte[0]);
+    exit(returnStatus[0]);
 #else
     if (gameVars->difficulty != DIFFICULTY_DEMO) {
-        printMission();
+        showMissionBriefing();
     }
     checkDiskA();
-    exitCodeByte[0] = 12;
-    restoreCbreakHandler();
+    returnStatus[0] = 12;
+    restoreCBreakHandler();
     *freshStart = 0;
     gfx_setFadeSteps(8);
     if (gfx_getVal() == 0) {
@@ -245,9 +245,9 @@ doSrand:
         loadPic("f15.spr", commonInfo->gfxInitResult);
     }
     exportWorldToComm("temp.wld");
-    commonInfo->setupDone = 3;
-    commonInfo->continueFlag = 0;
-    commonInfo->restartFlag = 0;
+    commonInfo->landingType = 3;
+    commonInfo->missionOutcome = 0;
+    commonInfo->enemyMissilesLaunched = 0;
     if (gameVars->missionReady > 1) {
         commonInfo->trainingFlag = 1;
     } else {
@@ -255,12 +255,12 @@ doSrand:
     }
     misc_clearKeyFlags();
     clearRect(bufPtr, 0, 0, SCREEN_MAXX, SCREEN_MAXY);
-    gfx_getCurPage(0);
-    Log(("exiting with code %hd", exitCodeByte[0]));
+    gfx_nop53(0);
+    Log(("exiting with code %hd", returnStatus[0]));
 #ifdef DEBUG
     log_close();
 #endif
-    exit(exitCodeByte[0]);
+    exit(returnStatus[0]);
 #endif /* !DEBUG_AUTOSTART */
 }
 
@@ -269,7 +269,7 @@ doSrand:
 void checkQuitFlag(void) {
     if (cbreakHit != 0) {
         cleanup();
-        restoreCbreakHandler();
+        restoreCBreakHandler();
         exit(0);
     }
 }
@@ -300,7 +300,7 @@ void cleanup(void) {
     }
     regs.h.ah = 0; // func 0
     regs.h.al = 3; // mode 3 (80x25)
-    intDispatch(IRQ_VIDEO, &regs, &regs);
+    intDispatch(INT_VIDEO, &regs, &regs);
     misc_clearKeyFlags();
 }
 
@@ -319,19 +319,19 @@ void clearKeybuf() {
     }
 }
 
-void waitJoyKey(void) {
-    while (joyOrKey() == 0) {}
+void waitForKeyOrJoy(void) {
+    while (pollKeyOrJoy() == 0) {}
 }
 
-int16 joyOrKey() {
+int16 pollKeyOrJoy() {
     if (commonInfo->setupUseJoy == 1) {
-        if (misc_readJoystick(0) != 0) {
+        if (misc_readJoyButton(0) != 0) {
             return 1;
         }
     }
     if (cbreakHit != 0) {
         cleanup();
-        restoreCbreakHandler();
+        restoreCBreakHandler();
         exit(0);
     }
     if (misc_checkKeyBuf() != 0) {
@@ -345,7 +345,7 @@ int16 joyOrKey() {
     return 1;
 }
 
-void waitMdaCgaStatus(int16 iter) {
+void waitRetraces(int16 iter) {
     while (iter-- != 0) {
         if (commonInfo->setupMono != 0) {
             while ((inp(PORT_MDA_STATUS) & MDA_STATUS_RETRACE) == 0) {}
@@ -364,7 +364,7 @@ void drawLine(const int16 *pageNum, int16 x1, int16 y1, int16 x2, int16 y2, int1
     lineY1 = y1;
     lineX2 = x2;
     lineY2 = y2;
-    drawLineWrapper();
+    drawClipLine();
     gfx_nop23();
 }
 
@@ -372,7 +372,7 @@ void showPic640(const char *filename) {
     int16 fileHandle;
     callRegsSet.h.ah = INT_VID_MODESET;
     callRegsSet.h.al = MODE_640_350;
-    intDispatch(IRQ_VIDEO, &callRegsSet, &callRegsSet);
+    intDispatch(INT_VIDEO, &callRegsSet, &callRegsSet);
     gfx_setDac(4);
     fileHandle = openFileWrapper(filename, 0);
     picBlit(fileHandle, 0);

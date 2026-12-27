@@ -64,7 +64,7 @@ void drawWrappedTextFar(int16 *page, char FAR *str, uint16 maxWidth, int16 x, in
         }
         lineWidth = charCount = 0;
         while (lineWidth < maxWidth && *scanPos != '\0' && *scanPos != '\r' && *scanPos != '\n') {
-            lineWidth += gfx_setFont(*scanPos++, fontId);
+            lineWidth += gfx_charWidth(*scanPos++, fontId);
             charCount++;
         }
         if (lineWidth >= maxWidth) {
@@ -132,7 +132,7 @@ void drawWrappedText(int16 *page, char *str, uint16 maxWidth, int16 x, int16 y, 
         }
         lineWidth = charCount = 0;
         while (lineWidth < maxWidth && *scanPos != '\0' && *scanPos != '\r' && *scanPos != '\n') {
-            lineWidth += gfx_setFont(*scanPos++, fontId);
+            lineWidth += gfx_charWidth(*scanPos++, fontId);
             charCount++;
         }
         if (lineWidth >= maxWidth) {
@@ -173,24 +173,24 @@ void drawStringCentered(int16 *page, const char *str, int16 startx, int16 y, int
 }
 
 int16 stringWidth(int16 *page, const char *str) {
-    int16 n;
+    int16 strWidth;
 #ifdef BUGFIX
-    const char *l; // clang errors due to wrong type but char does change the binary
+    const char *ptr; // clang errors due to wrong type but char does change the binary
 #else
-    const uint8 *l;
+    const uint8 *ptr;
 #endif
-    int16 j;
-    l = str;
-    j = page[6];
-    n = 0;
-    while (*l != '\0') {
-        n += gfx_setFont(*(l++), j);
+    int16 fontId;
+    ptr = str;
+    fontId = page[6];
+    strWidth = 0;
+    while (*ptr != '\0') {
+        strWidth += gfx_charWidth(*(ptr++), fontId);
     }
-    return n;
+    return strWidth;
 }
 
-void my_ltoa(int32 value, char *buf) {
-    int8 i, k;
+void formatLong(int32 value, char *buf) {
+    int8 hasDigit, digitNo;
 #ifdef BUGFIX
     char *out;
 #else
@@ -214,25 +214,25 @@ void my_ltoa(int32 value, char *buf) {
     digits[4] = value % 0xa;
     value /= 0xa;
     digits[5] = value % 0xa;
-    i = 0;
-    for (k = 5; k > 0; k--) {
-        if (digits[k] != 0) break;
+    hasDigit = 0;
+    for (digitNo = 5; digitNo > 0; digitNo--) {
+        if (digits[digitNo] != 0) break;
     }
     do {
-        if (k == 2 && i == 1) {
+        if (digitNo == 2 && hasDigit == 1) {
             *out = ',';
             out++;
         }
-        *out = digits[k] + '0';
-        i = 1;
+        *out = digits[digitNo] + '0';
+        hasDigit = 1;
         out++;
-    } while (--k >= 0);
+    } while (--digitNo >= 0);
     *out = '\0';
 }
 
-void my_itoa(int16 value, char *buf) {
+void formatInt(int16 value, char *buf) {
     int8 digits[6];
-    int8 i, k;
+    int8 hasDigit, digitNo;
     char *out;
     out = buf;
     if (value < 0) {
@@ -251,19 +251,19 @@ void my_itoa(int16 value, char *buf) {
     digits[4] = value % 0xa;
     value /= 0xa;
     digits[5] = value % 0xa;
-    i = 0;
-    for (k = 5; k > 0; k--) {
-        if (digits[k] != 0) break;
+    hasDigit = 0;
+    for (digitNo = 5; digitNo > 0; digitNo--) {
+        if (digits[digitNo] != 0) break;
     }
     do {
-        if (k == 2 && i == 1) {
+        if (digitNo == 2 && hasDigit == 1) {
             *out = 0x2c;
             out++;
         }
-        *out = digits[k] + 0x30;
-        i = 1;
+        *out = digits[digitNo] + 0x30;
+        hasDigit = 1;
         out++;
-    } while (--k >= 0);
+    } while (--digitNo >= 0);
     *out = 0;
 }
 
@@ -280,6 +280,6 @@ void seedRandom(void) {
 }
 
 /* A random number from 0 to limit - 1 */
-int16 randMul(uint16 limit) {
+int16 randomBelow(uint16 limit) {
     return (rand() * (int32)limit) >> 0xf;
 }

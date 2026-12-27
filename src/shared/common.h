@@ -17,11 +17,11 @@ void drawStringAt(int16 *page, const char *str, int16 x, int16 y);
 void drawWrappedText(int16 *page, char *str, uint16 maxWidth, int16 x, int16 y, int16 lineHeight);
 void drawStringCentered(int16 *page, const char *str, int16 startx, int16 y, int16 endx);
 int16 stringWidth(int16 *page, const char *str);
-void my_ltoa(int32 value, char *buf);
-void my_itoa(int16 value, char *buf);
+void formatLong(int32 value, char *buf);
+void formatInt(int16 value, char *buf);
 void timerWait(uint16 ticks);
 void seedRandom(void);
-int16 randMul(uint16 limit);
+int16 randomBelow(uint16 limit);
 
 /* strings and memory - strmem.asm */
 void strcpyFromFar(char *dst, const char FAR *src);
@@ -35,17 +35,17 @@ void setupOverlaySlots(uint16 segment);
 
 /* rectangles and lines - draw2d.asm */
 void clearRect(int16 *page, int16 x1, int16 y1, int16 x2, int16 y2);
-void drawLineWrapper(void);
+void drawClipLine(void);
 
 /* joystick - joystick.asm */
 void FAR centerJoystick(void);
 void FAR pollJoystick(void);
 void FAR saveJoystickData(uint8 FAR *data);
-void FAR copyJoystickData(uint8 FAR *data);
+void FAR loadJoystickData(uint8 FAR *data);
 
 /* Ctrl+Break - cbreak.asm */
 void installCBreakHandler(void);
-void restoreCbreakHandler(void);
+void restoreCBreakHandler(void);
 
 /* files - files.c, fileio.asm */
 int16 openFileWrapper(const char *filename, int16 mode);

@@ -23,35 +23,28 @@ struct GameComm {
     int16 gfxInitResult;
     int16 startDone;
     int16 setupMono;
-    int16 setupDone;    /* in end.exe: landingType (1=crashed, 2=ejected, 3=landed) */
-    int16 continueFlag; /* in end.exe: bailoutSurvived (0=survived) */
+    int16 landingType;    /* in end.exe: landingType (1=crashed, 2=ejected, 3=landed) */
+    int16 missionOutcome; /* in end.exe: how the flight ended (0=survived) */
     int16 setup2;
-    int16 restartFlag;
+    int16 enemyMissilesLaunched;
     int16 unk4;        /* not used by start, egame or end */
-    int16 gfxModeChar; /* setup writes the gfx driver letter; start/end use it as trainingFlag (nonzero if training mission) */
+    int16 trainingFlag; /* setup writes the gfx driver letter; start/end use it as trainingFlag (nonzero if training mission) */
     int16 setupDetail;
     int16 bombDamage;     /* egame writes mission bomb-damage result here for the debrief */
     int16 gunHits;        /* egame writes mission gun-hit count here for the debrief */
-    uint16 weaponType[4]; /* weapon type indices into missiles[] (0=Sidewinder,1=AMRAAM,etc) */
+    uint16 weaponType[4]; /* weapon type indices into playerWeapons[] (0=Sidewinder,1=AMRAAM,etc) */
     int16 weaponCount[4]; /* weapon quantities per slot */
     uint8 joyData[20];
     uint8 pad2[20];
     int16 setupT;
     int16 setupUseJoy;
-    uint16 worldX;
-    uint16 worldY;
+    uint16 mapX;
+    uint16 mapY;
     uint16 gfxModeNum;
     uint16 worldBuf;
 };
 #pragma pack()
 STATIC_ASSERT(sizeof(struct GameComm) == 124);
-
-/* Aliases for fields whose name reflects their setup-time origin but which carry a
- * different meaning once gameplay/debrief reuses the same slot. Use the meaningful
- * name at the relevant call sites. */
-#define landingType setupDone        /* end.exe debrief: 1=crashed, 2=ejected, 3=landed */
-#define bailoutSurvived continueFlag /* end.exe debrief: 0=survived */
-#define trainingFlag gfxModeChar     /* start/end: nonzero if the mission is a training mission */
 
 #define COMM_GFXOVL_NAME_OFFSET 0x0
 #define COMM_SNDOVL_NAME_OFFSET 0xd
@@ -61,11 +54,11 @@ STATIC_ASSERT(sizeof(struct GameComm) == 124);
 #define COMM_GFXINIT_RESULT_OFFSET 0x20
 #define COMM_STARTDONE_OFFSET 0x22        /* set to 1 when start module finishes pilot/mission selection */
 #define COMM_SETUP_MONOCHROME_OFFSET 0x24 /* set to 1 when hercules? */
-#define COMM_SETUP_DONE_OFFSET 0x26       /* set to 1 before SU exits; in end.exe: landing type (1=crashed, 2=ejected, 3=landed) */
-#define COMM_CONTINUEFLAG_OFFSET 0x28     /* set to 0 in start after f15.spr; in end.exe: bailout survival (0=survived) */
+#define COMM_LANDINGTYPE_OFFSET 0x26       /* set to 1 before SU exits; in end.exe: landing type (1=crashed, 2=ejected, 3=landed) */
+#define COMM_MISSIONOUTCOME_OFFSET 0x28     /* set to 0 in start after f15.spr; in end.exe: bailout survival (0=survived) */
 #define COMM_SETUP2_OFFSET 0x2a           /* unknown purpose */
 #define COMM_RESTARTFLAG_OFFSET 0x2c      /* set to 0 in start after f15.spr */
-#define COMM_SETUP_GFXMODE_OFFSET 0x30    /* letter of the gfx driver, e.g. 'M' for Mgraphic.exe; in end.exe: training mission flag */
+#define COMM_TRAININGFLAG_OFFSET 0x30    /* letter of the gfx driver, e.g. 'M' for Mgraphic.exe; in end.exe: training mission flag */
 #define COMM_SETUP_DETAIL_OFFSET 0x32     /* 3 == max, default 0xffff */
 #define COMM_BOMBDAMAGE_OFFSET 0x34       /* egame mission bomb-damage result */
 #define COMM_GUNHITS_OFFSET 0x36          /* egame mission gun-hit count */
@@ -93,8 +86,8 @@ struct Game {
     uint16 rank;
     uint16 medals;
     uint8 pad5[10];
-    uint16 lastScore;
-    uint16 rankHigh;
+    uint16 bestScore;
+    uint16 timesEjected;
     int32 totalScore;
     uint8 pad2[2];
     uint16 theater;
@@ -106,9 +99,9 @@ struct Game {
      * 2: stalls drop the nose faster, brakes are weaker, no automatic pull-up near the ground. */
     uint16 flightRealism;
     int16 rand;
-    int16 hallOfFameEligible; // desk job?
+    int16 missionScore; // desk job?
     uint8 pad4[8];
-    int16 campaignProgress;
+    int16 careerState;
 };
 #pragma pack()
 STATIC_ASSERT(sizeof(struct Game) == 80);

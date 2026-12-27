@@ -1,23 +1,23 @@
 ; egloop.asm - main loop
 .8086
-EXTRN _drawInstrumentGaugesFar:FAR
+EXTRN _drawHudTapesFar:FAR
 EXTRN _gfx_dacAnimate:FAR
 
 _DATA segment word public 'DATA'
-EXTRN _g_cameraViewKind:WORD
-EXTRN _g_hudBottomY:WORD
-EXTRN _g_frameSyncPending:BYTE
-EXTRN _g_flightOverFlag:BYTE
+EXTRN _curViewNo:WORD
+EXTRN _hudBottomY:WORD
+EXTRN _frameSyncPending:BYTE
+EXTRN _missionDoneSignal:BYTE
 _DATA ends
 DGROUP group _DATA
 
 _TEXT segment byte public 'CODE'
     assume cs:_TEXT, ds:DGROUP
 
-EXTRN _renderFrame:NEAR
+EXTRN _renderView:NEAR
 EXTRN _renderHudFrame:NEAR
 EXTRN _stepFlightModel:NEAR
-EXTRN _updateFrame:NEAR
+EXTRN _updateMission:NEAR
 
 PUBLIC _runGameLoop
 PUBLIC gameMainLoop
@@ -37,19 +37,19 @@ _runGameLoop proc near
 _runGameLoop endp
 ; ==== seg000:0x3c47 ====
 gameMainLoop proc near
-    call _renderFrame
+    call _renderView
     call _renderHudFrame
-    cmp _g_cameraViewKind, 0
+    cmp _curViewNo, 0
     jnz short loc_13C59
-    call far ptr _drawInstrumentGaugesFar
+    call far ptr _drawHudTapesFar
 loc_13C59:
     mov bx, 0
-    mov ax, _g_hudBottomY
+    mov ax, _hudBottomY
     call far ptr _gfx_dacAnimate
-    mov _g_frameSyncPending, 1
+    mov _frameSyncPending, 1
     call _stepFlightModel
-    call _updateFrame
-    cmp _g_flightOverFlag, 0
+    call _updateMission
+    cmp _missionDoneSignal, 0
     jz short gameMainLoop
     retn
 gameMainLoop endp

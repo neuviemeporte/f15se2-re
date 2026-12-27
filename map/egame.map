@@ -7,73 +7,73 @@ Data3 DATA 128d
 Data1 DATA 228b default
 padding: seg000 NEAR 0000-000f R0000-000f detached
 main: seg000 NEAR 0010-0146 R0010-0146 complete
-drawCockpit: seg000 NEAR 0147-0210 R0147-0210 complete
+loadFlightAssets: seg000 NEAR 0147-0210 R0147-0210 complete
 runGameSession: seg000 NEAR 0211-0293 R0211-0293 complete
 _setargv: seg000 NEAR 0294-0296 U0294-0296 detached
 _setenvp: seg000 NEAR 0297-0299 U0297-0299 detached
 gfxInit: seg000 NEAR 029a-02e0 R029a-02e0 complete
 loadF15DgtlBin: seg000 NEAR 02e2-0333 R02e2-0333 assembly
-drawProjectionSphere: seg000 NEAR 0334-0684 R0334-0684 complete
+drawHorizonGradient: seg000 NEAR 0334-0684 R0334-0684 complete
 setupOverlaySlots: seg000 NEAR 0688-06e0 R0688-06e0 assembly
 freeOverlay: seg000 NEAR 06e1-071f U06e1-071f detached
-updateFrame: seg000 NEAR 0720-14e7 R0720-14e7 complete
-dispatchKeyScancode: seg000 NEAR 14e8-14fb R14e8-14fb complete
-countermeasures: seg000 NEAR 14fc-1635 R14fc-15a8 U15a9-15aa R15ab-1635 complete
-tickMessageTimers: seg000 NEAR 1636-1675 R1636-1675 complete
+updateMission: seg000 NEAR 0720-14e7 R0720-14e7 complete
+handleLastKey: seg000 NEAR 14e8-14fb R14e8-14fb complete
+releaseDecoy: seg000 NEAR 14fc-1635 R14fc-15a8 U15a9-15aa R15ab-1635 complete
+tickDecoyTimers: seg000 NEAR 1636-1675 R1636-1675 complete
 updateBulletsAndFire: seg000 NEAR 1676-1840 R1676-1840 complete
-updateTracerParticles: seg000 NEAR 1841-18d4 R1841-18d4 complete
-applyGravityFall: seg000 NEAR 18d5-18f5 R18d5-18f5 complete
-initFrameRandom: seg000 NEAR 18f6-1970 R18f6-1970 complete
-resetSimObjectLocks: seg000 NEAR 1971-19a2 R1971-19a2 complete
-initWeaponLoadout: seg000 NEAR 19a3-1a17 R19a3-1a17 complete
+updateSmoke: seg000 NEAR 1841-18d4 R1841-18d4 complete
+updateWreckFall: seg000 NEAR 18d5-18f5 R18d5-18f5 complete
+initMissionRandom: seg000 NEAR 18f6-1970 R18f6-1970 complete
+resetAircraftTerrainColors: seg000 NEAR 1971-19a2 R1971-19a2 complete
+resupplyAircraft: seg000 NEAR 19a3-1a17 R19a3-1a17 complete
 drawWeaponAmmo: seg000 NEAR 1a18-1a87 R1a18-1a87 complete
 drawWeaponSelectMarker: seg000 NEAR 1a88-1b36 R1a88-1b36 complete
 finalizeMission: seg000 NEAR 1b37-1bc2 R1b37-1bc2 complete
-scheduleEventCheck: seg000 NEAR 1bc3-1bfc R1bc3-1bfc complete
-scheduleTimedEvent: seg000 NEAR 1bfd-1c20 R1bfd-1c20 complete
-generateRandomRadioMessage: seg000 NEAR 1c21-1d0f R1c21-1cf3 U1cf4-1cf5 R1cf6-1d0f complete
-appendMapEvent: seg000 NEAR 1d10-1d6d R1d10-1d6d complete
-placeString: seg000 NEAR 1d6e-1e0d R1d6e-1e0d complete
-initMissionStrings: seg000 NEAR 1e0e-1f3d R1e0e-1f3d complete
-findWaypointFeatures: seg000 NEAR 1f3e-2048 R1f3e-2048 complete
-moveDataFar: seg000 NEAR 2049-206c R2049-206c complete
-moveStuff: seg000 NEAR 206d-215b R206d-215b complete
-moveNearFar: seg000 NEAR 215c-21a8 R215c-21a8 complete
-setCommWorldbufPtr: seg000 NEAR 21a9-21c4 R21a9-21c4 complete
+directorViewObject: seg000 NEAR 1bc3-1bfc R1bc3-1bfc complete
+setDirectorView: seg000 NEAR 1bfd-1c20 R1bfd-1c20 complete
+pickDemoView: seg000 NEAR 1c21-1d0f R1c21-1cf3 U1cf4-1cf5 R1cf6-1d0f complete
+logMissionEvent: seg000 NEAR 1d10-1d6d R1d10-1d6d complete
+buildTargetLabel: seg000 NEAR 1d6e-1e0d R1d6e-1e0d complete
+loadMissionWorld: seg000 NEAR 1e0e-1f3d R1e0e-1f3d complete
+installTargetPhotoModels: seg000 NEAR 1f3e-2048 R1f3e-2048 complete
+saveMissionWorld: seg000 NEAR 2049-206c R2049-206c complete
+transferWorldState: seg000 NEAR 206d-215b R206d-215b complete
+transferWorldData: seg000 NEAR 215c-21a8 R215c-21a8 complete
+openWorldBuf: seg000 NEAR 21a9-21c4 R21a9-21c4 complete
 loadRegion3D: seg000 NEAR 21c6-21c9 R21c6-21c9 complete
 render3DView: seg000 NEAR 21ca-2277 R21ca-2277 complete
-waitFrameSync: seg000 NEAR 2278-2299 R2278-2299 complete
-loadColorPalette: seg000 NEAR 229a-22b7 R229a-22b7 complete
-projectObjects: seg000 NEAR 22b8-26b3 R22b8-26b3 complete
+waitTimerTicks: seg000 NEAR 2278-2299 R2278-2299 complete
+selectColorLut: seg000 NEAR 229a-22b7 R229a-22b7 complete
+drawTerrainObjects: seg000 NEAR 22b8-26b3 R22b8-26b3 complete
 scaleCoordToLod: seg000 NEAR 26b4-273d R26b4-271d U271e-271f R2720-273d complete
-process3dg: seg000 NEAR 273e-2873 R273e-2848 U2849-284a R284b-2873 complete
+lookupGridCell: seg000 NEAR 273e-2873 R273e-2848 U2849-284a R284b-2873 complete
 load3DAll: seg000 NEAR 2874-2897 R2874-2897 complete
 load3D3: seg000 NEAR 2898-2c81 R2898-2c81 complete
 load3DT: seg000 NEAR 2c82-2e53 R2c82-2e53 complete
 load3DG: seg000 NEAR 2e54-2f8b R2e54-2f8b complete
-printError: seg000 NEAR 2f8c-2fae R2f8c-2fae complete
-strcpyFromDot: seg000 NEAR 2faf-2fd9 R2faf-2fd9 complete
+showLoadError: seg000 NEAR 2f8c-2fae R2f8c-2fae complete
+replaceExtension: seg000 NEAR 2faf-2fd9 R2faf-2fd9 complete
 findNearestTileObject: seg000 NEAR 2fda-3223 R2fda-3223 complete
-addTileEntry: seg000 NEAR 3224-3265 R3224-3265 complete
-lookupTileEntry: seg000 NEAR 3266-32b9 R3266-32b9 complete
-drawNearestTileObject: seg000 NEAR 32ba-345d R32ba-345d complete
+replaceTileObject: seg000 NEAR 3224-3265 R3224-3265 complete
+findReplacedTileObject: seg000 NEAR 3266-32b9 R3266-32b9 complete
+testInsideNearestObject: seg000 NEAR 32ba-345d R32ba-345d complete
 renderMapTerrain: seg000 NEAR 345e-34aa R345e-34aa complete
 drawMapTiles: seg000 NEAR 34ac-3637 R34ac-3637 complete
 computeTileBounds: seg000 NEAR 3638-3693 R3638-3693 complete
-worldToTileIndex: seg000 NEAR 3694-36d1 R3694-36d1 complete
+screenToTileIndex: seg000 NEAR 3694-36d1 R3694-36d1 complete
 drawMapTileObject: seg000 NEAR 36d2-3749 R36d2-3749 complete
 drawModelPoint: seg000 NEAR 374a-378d R374a-378d complete
-buildVertexSignMask: seg000 NEAR 378e-3815 R378e-3815 complete
+findPlanesFacingUp: seg000 NEAR 378e-3815 R378e-3815 complete
 projectModelVertices: seg000 NEAR 3816-3921 R3816-3921 complete
 aspectScaleY: seg000 NEAR 3922-3931 R3922-3931 complete
-setup3DTransform: seg000 NEAR 3932-39a9 R3932-39a9 complete
-rasterize3DWorld: seg000 NEAR 39aa-39bf R39aa-39bf complete
+beginScene: seg000 NEAR 3932-39a9 R3932-39a9 complete
+drawQueuedObjects: seg000 NEAR 39aa-39bf R39aa-39bf complete
 setupViewport: seg000 NEAR 39c0-3a6b R39c0-3a6b complete
 setViewRotation: seg000 NEAR 3a6c-3a8f R3a6c-3a8f complete
 setViewPosition: seg000 NEAR 3a90-3aa6 R3a90-3aa6 complete
 isModelPartVisible: seg000 NEAR 3aa8-3aed U3aa8-3aed detached
 setupDac: seg000 NEAR 3aee-3b2e R3aee-3b2e assembly
-fixedMulQ14: seg000 NEAR 3b2f-3b44 R3b2f-3b44 assembly
+fixedMulQ15Round: seg000 NEAR 3b2f-3b44 R3b2f-3b44 assembly
 fixedMulQ15: seg000 NEAR 3b45-3b53 U3b45-3b53 detached
 divideQ8: seg000 NEAR 3b54-3b85 U3b54-3b85 detached
 cosine: seg000 NEAR 3b86-3b95 R3b86-3b95 assembly
@@ -84,7 +84,7 @@ lookupCosineFar: seg000 FAR 3bc5-3bc8 R3bc5-3bc8 external
 lookupCosine: seg000 NEAR 3bc9-3bcc R3bc9-3bcc external
 lookupSine: seg000 NEAR 3bcd-3beb R3bcd-3beb external
 installCBreakHandler: seg000 NEAR 3bec-3c0e R3bec-3c0e assembly
-restoreCbreakHandler: seg000 NEAR 3c0f-3c1f R3c0f-3c1f assembly
+restoreCBreakHandler: seg000 NEAR 3c0f-3c1f R3c0f-3c1f assembly
 getInterruptHandler: seg000 NEAR 3c20-3c2b R3c20-3c2b assembly
 cbreakHandler: seg000 FAR 3c2c-3c3a R3c2c-3c3a assembly
 runGameLoop: seg000 NEAR 3c3b-3c46 R3c3b-3c46 assembly
@@ -105,32 +105,32 @@ stepFlightModel: seg000 NEAR 3f72-51f8 R3f72-41e8 U41e9-41ea R41eb-51f8 complete
 applyRotationDelta: seg000 NEAR 51f9-5236 R51f9-5236 complete
 computeAttitudeAngles: seg000 NEAR 5237-5410 R5237-5410 complete
 rebuildOrientation: seg000 NEAR 5411-543a R5411-543a complete
-signedRatio16: seg000 NEAR 543b-54b6 R543b-54b6 complete
-valueToAngle: seg000 NEAR 54b7-553f R54b7-553f complete
-complementAngle: seg000 NEAR 5540-5556 R5540-5556 complete
+divideQ15: seg000 NEAR 543b-54b6 R543b-54b6 complete
+arcsine: seg000 NEAR 54b7-553f R54b7-553f complete
+arccosine: seg000 NEAR 5540-5556 R5540-5556 complete
 isqrt: seg000 NEAR 5557-55aa R5557-55aa complete
-renderFrame: seg000 NEAR 55ab-5fda R55ab-5c22 U5c23-5c32 R5c33-5fda complete
-UpdateThrottleState: seg000 NEAR 5fdb-606b R5fdb-606b complete
+renderView: seg000 NEAR 55ab-5fda R55ab-5c22 U5c23-5c32 R5c33-5fda complete
+drawThrottleGauge: seg000 NEAR 5fdb-606b R5fdb-606b complete
 drawFuelGauge: seg000 NEAR 606c-60d2 R606c-60d2 complete
 drawVectorShape: seg000 NEAR 60d3-613a R60d3-613a complete
-waitForKeyPress: seg000 NEAR 613b-6171 R613b-6171 complete
+pauseUntilKey: seg000 NEAR 613b-6171 R613b-6171 complete
 updateThreatSites: seg000 NEAR 6172-6345 R6172-6345 complete
-fireGroundThreat: seg000 NEAR 6346-660d R6346-660d complete
-computeThreatRangeBearing: seg000 NEAR 660e-66bd R660e-66bd complete
-updateThreatAlert: seg000 NEAR 66be-6741 R66be-6741 complete
+updateSiteTracking: seg000 NEAR 6346-660d R6346-660d complete
+computeDetectionRange: seg000 NEAR 660e-66bd R660e-66bd complete
+raiseAlert: seg000 NEAR 66be-6741 R66be-6741 complete
 computeThreatScore: seg000 NEAR 6742-67b3 R6742-67b3 complete
-updateObjects: seg000 NEAR 67b4-7593 R67b4-7593 complete
-fireAirThreat: seg000 NEAR 7594-7839 R7594-7839 complete
-spawnEnemyAircraft: seg000 NEAR 783a-79ed R783a-79ed complete
-updateThreatTargeting: seg000 NEAR 79ee-85bd R79ee-85bd complete
-samCanAcquireTarget: seg000 NEAR 85be-86f7 R85be-86f7 complete
+updateAircraft: seg000 NEAR 67b4-7593 R67b4-7593 complete
+updateAircraftTracking: seg000 NEAR 7594-7839 R7594-7839 complete
+launchAircraft: seg000 NEAR 783a-79ed R783a-79ed complete
+updateProjectiles: seg000 NEAR 79ee-85bd R79ee-85bd complete
+projectileCanTrack: seg000 NEAR 85be-86f7 R85be-86f7 complete
 destroyAircraft: seg000 NEAR 86f8-87e9 R86f8-87e9 complete
 destroyGroundTarget: seg000 NEAR 87ea-89a9 R87ea-89a9 complete
-markTargetReached: seg000 NEAR 89aa-8a43 R89aa-8a43 complete
-bombTarget: seg000 NEAR 8a44-8aa4 R8a44-8aa4 complete
-fireMissile: seg000 NEAR 8aa6-8df3 R8aa6-8df3 complete
-testWorldPosVisible: seg000 NEAR 8df4-8e37 R8df4-8e37 complete
-clearStatusPanel: seg000 NEAR 8e38-8e4f R8e38-8e4f complete
+markObjectiveDone: seg000 NEAR 89aa-8a43 R89aa-8a43 complete
+damagePlayer: seg000 NEAR 8a44-8aa4 R8a44-8aa4 complete
+fireWeapon: seg000 NEAR 8aa6-8df3 R8aa6-8df3 complete
+testInsideObject: seg000 NEAR 8df4-8e37 R8df4-8e37 complete
+clearRadarPanel: seg000 NEAR 8e38-8e4f R8e38-8e4f complete
 renderHudFrame: seg000 NEAR 8e50-9484 R8e50-9484 complete
 setMapMode: seg000 NEAR 9485-94cf U9485-94cf detached
 setActivePanel: seg000 NEAR 94d0-9579 R94d0-9538 U9539-953a R953b-9563 U9564-9565 R9566-9579 complete
@@ -146,7 +146,7 @@ objectToScreen: seg000 NEAR 99ec-9a4c R99ec-9a41 U9a42-9a43 R9a44-9a4c complete
 readMapPixelColor: seg000 NEAR 9a4d-9ada R9a4d-9ada complete
 drawMapRangeArc: seg000 NEAR 9adb-9b97 R9adb-9b97 complete
 drawMapLine: seg000 NEAR 9b98-9be0 R9b98-9be0 complete
-drawFullscreenLine: seg000 NEAR 9be1-9c0b R9be1-9c0b complete
+drawScreenLineBothPages: seg000 NEAR 9be1-9c0b R9be1-9c0b complete
 drawViewportLine: seg000 NEAR 9c0c-9c83 R9c0c-9c83 complete
 drawClippedLineRegion: seg000 NEAR 9c84-9d85 R9c84-9d85 complete
 drawScreenLineOnePage: seg000 NEAR 9d86-9daf R9d86-9daf complete
@@ -161,36 +161,36 @@ fillPanelBox: seg000 NEAR 9fcc-a02f R9fcc-a02f complete
 drawCenteredLabelBox: seg000 NEAR a030-a0ca Ra030-a038 Ua039-a0c6 Ra0c7-a0ca assembly
 drawStringBothPages: seg000 NEAR a0cb-a0fd Ra0cb-a0fd complete
 drawStringActivePage: seg000 NEAR a0fe-a139 Ra0fe-a139 complete
-drawStringCentered: seg000 NEAR a13a-a182 Ra13a-a182 complete
+drawStringOnPage: seg000 NEAR a13a-a182 Ra13a-a182 complete
 drawNumber: seg000 NEAR a183-a1b0 Ra183-a1b0 complete
 readScreenPixel: seg000 NEAR a1b1-a1e3 Ra1b1-a1e3 complete
-hudMessage: seg000 NEAR a1e4-a203 Ra1e4-a203 complete
-setTimedMessage: seg000 NEAR a204-a223 Ra204-a223 complete
-missileTargetCompat: seg000 NEAR a224-a25a Ra224-a25a complete
-drawTacticalMap: seg000 NEAR a25c-a73f Ra25c-a73f complete
-drawMapMarkerBox: seg000 NEAR a740-a7c3 Ra740-a7c3 complete
-projectMapPoint: seg000 NEAR a7c4-a871 Ra7c4-a870 complete
-blitGaugeSprite: seg000 NEAR a872-a8c7 Ra872-a8c7 complete
+showTopMessage: seg000 NEAR a1e4-a203 Ra1e4-a203 complete
+showBottomMessage: seg000 NEAR a204-a223 Ra204-a223 complete
+weaponEffectOnTarget: seg000 NEAR a224-a25a Ra224-a25a complete
+drawRadarScope: seg000 NEAR a25c-a73f Ra25c-a73f complete
+drawScopeMarkerBox: seg000 NEAR a740-a7c3 Ra740-a7c3 complete
+projectScopePoint: seg000 NEAR a7c4-a871 Ra7c4-a870 complete
+blitScopeSymbol: seg000 NEAR a872-a8c7 Ra872-a8c7 complete
 blitSprite: seg000 NEAR a8c8-a933 Ra8c8-a933 complete
-cacheScopePanel: seg000 NEAR a934-a961 Ra934-a961 complete
-restoreScopePanel: seg000 NEAR a962-a9bb Ra962-a9bb complete
-captureScopePanel: seg000 NEAR a9bc-a9f7 Ra9bc-a9f7 complete
-updateTargetLock: seg000 NEAR a9f8-b146 Ra9f8-b146 complete
-drawHudWorldOverlay: seg000 NEAR b147-c1b8 Rb147-c1b8 complete
+saveMapPanel: seg000 NEAR a934-a961 Ra934-a961 complete
+restoreMapPanelBothPages: seg000 NEAR a962-a9bb Ra962-a9bb complete
+restoreMapPanelActivePage: seg000 NEAR a9bc-a9f7 Ra9bc-a9f7 complete
+updateTargetsAndDrawObjects: seg000 NEAR a9f8-b146 Ra9f8-b146 complete
+drawHudAndResolveGunfire: seg000 NEAR b147-c1b8 Rb147-c1b8 complete
 drawTargetBox: seg000 NEAR c1b9-c2f7 Rc1b9-c2f7 complete
 drawMissileLock: seg000 NEAR c2f8-c370 Rc2f8-c370 complete
 drawTargetLabel: seg000 NEAR c371-c40a Rc371-c40a complete
 buildRangeString: seg000 NEAR c40b-c487 Rc40b-c487 complete
 projectWorldToHud: seg000 NEAR c488-c660 Rc488-c660 complete
 rotateVectorComponent: seg000 NEAR c661-c6bd Rc661-c6bd complete
-findWaypointEntry: seg000 NEAR c6be-c7a1 Rc6be-c795 Uc796-c797 Rc798-c7a1 complete
+findOrPlaceTarget: seg000 NEAR c6be-c7a1 Rc6be-c795 Uc796-c797 Rc798-c7a1 complete
 computeMapTargetRange: seg000 NEAR c7a2-c7c5 Rc7a2-c7c5 complete
-computeSimObjectRange: seg000 NEAR c7c6-c7e9 Rc7c6-c7e9 complete
-computeTargetBearing: seg000 NEAR c7ea-c82c Rc7ea-c82c complete
-computeLoftAngle: seg000 NEAR c82d-c863 Rc82d-c863 complete
-getTargetSymbol: seg000 NEAR c864-c8a3 Rc864-c890 Uc891-c892 Rc893-c8a3 complete
+computeAircraftRange: seg000 NEAR c7c6-c7e9 Rc7c6-c7e9 complete
+computePlayerRange: seg000 NEAR c7ea-c82c Rc7ea-c82c complete
+computeBombFallPitch: seg000 NEAR c82d-c863 Rc82d-c863 complete
+getTargetShape: seg000 NEAR c864-c8a3 Rc864-c890 Uc891-c892 Rc893-c8a3 complete
 isTargetOverWater: seg000 NEAR c8a4-c8dd Rc8a4-c8dd complete
-load15Flt3d3: seg000 NEAR c8de-c9d1 Rc8de-c9d1 complete
+loadAircraftModels: seg000 NEAR c8de-c9d1 Rc8de-c9d1 complete
 drawWorldObject: seg000 NEAR c9d2-cb41 Rc9d2-cb41 complete
 drawTargetView: seg000 NEAR cb42-cf31 Rcb42-cf31 complete
 shapeDataOffset: seg000 NEAR cf32-cf63 Rcf32-cf63 complete
@@ -204,9 +204,9 @@ signExtendByte: seg000 NEAR d1a6-d1c7 Ud1a6-d1c7 detached
 signOf: seg000 NEAR d1c8-d1e7 Rd1c8-d1e7 complete
 seedRng: seg000 NEAR d1e8-d1ff Rd1e8-d1ff complete
 randomRange: seg000 NEAR d200-d21d Rd200-d21d complete
-readAxisInput: seg000 NEAR d21e-d25f Rd21e-d25f complete
-keyDispatch: seg000 NEAR d260-d9da Rd260-d2c9 Ud2ca-d2cb Rd2cc-d523 Ud524-d529 Rd52a-d5ee Ud5ef-d5f0 Rd5f1-d743 Ud744-d746 Rd747-d927 Ud928-d929 Rd92a-d9da complete
-selectMissile: seg000 NEAR d9db-da34 Rd9db-da34 complete
+readButton: seg000 NEAR d21e-d25f Rd21e-d25f complete
+handleControls: seg000 NEAR d260-d9da Rd260-d2c9 Ud2ca-d2cb Rd2cc-d523 Ud524-d529 Rd52a-d5ee Ud5ef-d5f0 Rd5f1-d743 Ud744-d746 Rd747-d927 Ud928-d929 Rd92a-d9da complete
+showSelectedWeapon: seg000 NEAR d9db-da34 Rd9db-da34 complete
 makeSound: seg000 NEAR da35-da5e Rda35-da5e complete
 playVoiceCue: seg000 NEAR da5f-da8c Rda5f-da8c complete
 updateEngineSound: seg000 NEAR da8d-daad Rda8d-daad complete
@@ -214,7 +214,7 @@ recalcTimeScale: seg000 NEAR daae-db2a Rdaae-db2a complete
 setupLodDistances: seg000 NEAR db2b-db9b Rdb2b-db9b complete
 exitTimeAccel: seg000 NEAR db9c-dbb6 Rdb9c-dbb6 complete
 setWaypointToTarget: seg000 NEAR dbb7-dbdf Udbb7-dbdf detached
-disableTextBlink: seg000 NEAR dbe0-dbff Rdbe0-dbff complete
+resetVideoMode: seg000 NEAR dbe0-dbff Rdbe0-dbff complete
 drawLineTo: seg000 NEAR dc00-dc5f Udc00-dc5f detached
 drawPixelAtPos: seg000 NEAR dc60-dca5 Udc60-dca5 detached
 loadFile: seg000 NEAR dca6-dcda Udca6-dcda detached
@@ -323,10 +323,10 @@ __amlink: seg000 NEAR f77c-f79d Rf77c-f79d external
 __amallocbrk: seg000 NEAR f79e-f7bc Rf79e-f7bc external
 _brkctl: seg000 NEAR f7be-f881 Rf7be-f881 external
 # ================ libc end ===========================
-drawPolygonOutline: seg001 FAR 0002-0064 R0002-0064 assembly
+fillPolygon: seg001 FAR 0002-0064 R0002-0064 assembly
 projectVertexToScreen: seg001 NEAR 0078-00fa R0078-00fa assembly
 installDivZeroHandler: seg001 NEAR 0113-0136 R0113-0136 assembly
-installDivZeroVector: seg001 NEAR 0137-014b R0137-014b assembly
+restoreDivZeroVector: seg001 NEAR 0137-014b R0137-014b assembly
 clipLineSegment: seg001 NEAR 015d-023e R015d-023e assembly
 clipLineSubdivP1Outside: seg001 NEAR 023f-029c R023f-029c assembly
 writeClippedStart: seg001 NEAR 029d-02d1 R029d-02d1 assembly
@@ -342,24 +342,24 @@ computeClipOutcode: seg001 NEAR 052d-054f R052d-054f assembly
 decodeRleEdgeRow: seg001 NEAR 05dc-066b R05dc-066b assembly
 drawFlatHorizon: seg001 FAR 066c-067d R066c-067d assembly
 renderHorizonSky: seg001 NEAR 067e-0883 R067e-0883 assembly
-projectSceneObject: seg001 FAR 0884-0907 R0884-0907 assembly
+drawOrQueueObject: seg001 FAR 0884-0907 R0884-0907 assembly
 transformAndCullObject: seg001 NEAR 0908-0a08 R0908-0a08 assembly
-skipDisplayListByLod: seg001 NEAR 0a09-0a31 R0a09-0a31 assembly
+selectLod: seg001 NEAR 0a09-0a31 R0a09-0a31 assembly
 storeObjTransformByOpcode: seg001 NEAR 0a36-0a46 R0a36-0a46 assembly
 transformAndCullObjectFar: seg001 FAR 0a47-0a59 R0a47-0a59 assembly
 advanceModelPointerLod: seg001 FAR 0a5a-0a67 R0a5a-0a67 assembly
 renderSortedListFar: seg001 FAR 0a76-0a7f R0a76-0a7f assembly
-insertSortedObject: seg001 NEAR 0a80-0b5f R0a80-0b5f assembly
+queueObject: seg001 NEAR 0a80-0b5f R0a80-0b5f assembly
 renderSortedList: seg001 NEAR 0b60-0bbb R0b60-0bbb assembly
-rotatePoint3dFar: seg001 FAR 0bca-0be6 R0bca-0be6 assembly
-processSceneObject: seg001 NEAR 0be7-0cb3 R0be7-0cb3 R198a-1ba1 assembly
-rotatePoint3d: seg001 NEAR 0cb4-0dd6 R0cb4-0dd6 assembly
-transformModelVerticesFar: seg001 FAR 0dd8-0de1 R0dd8-0de1 assembly
-transformModelVertices: seg001 NEAR 0df4-0f77 R0df4-0f77 assembly
-transformVertexList: seg001 NEAR 10f0-11c4 R0f78-10ef R10f0-11c4 assembly
+findVisiblePlanesFar: seg001 FAR 0bca-0be6 R0bca-0be6 assembly
+drawSceneObject: seg001 NEAR 0be7-0cb3 R0be7-0cb3 R198a-1ba1 assembly
+findVisiblePlanes: seg001 NEAR 0cb4-0dd6 R0cb4-0dd6 assembly
+rotateSharedVerticesFar: seg001 FAR 0dd8-0de1 R0dd8-0de1 assembly
+rotateSharedVertices: seg001 NEAR 0df4-0f77 R0df4-0f77 assembly
+transformVertices: seg001 NEAR 10f0-11c4 R0f78-10ef R10f0-11c4 assembly
 projectModelEdgesFar: seg001 FAR 11c6-11d7 R11c6-11d7 assembly
 projectModelEdges: seg001 NEAR 11d8-1281 R11d8-1281 assembly
-clipEdgeNearPlane: seg001 NEAR 1282-132c R1282-132c assembly
+cutAtNearPlane: seg001 NEAR 1282-132c R1282-132c assembly
 buildRotationMatrixFar: seg001 FAR 132e-1345 R132e-1345 assembly
 buildRotationMatrix: seg001 NEAR 135f-147a R135f-147a assembly
 buildInverseRotationMatrix: seg001 NEAR 147b-1598 R147b-1598 assembly
@@ -367,34 +367,34 @@ transposeOrientationMatrix: seg001 NEAR 1599-15b7 R1599-15b7 assembly
 multiplyMatrix3x3Far: seg001 FAR 15b8-15cc R15b8-15cc assembly
 multiplyMatrix3x3: seg001 NEAR 15cd-175b R15cd-175b assembly
 drawModelDisplayList: seg001 FAR 175c-1769 R175c-1769 assembly
-renderPrimitiveList: seg001 NEAR 176a-17f4 R176a-17f4 assembly
+drawDisplayList: seg001 NEAR 176a-17f4 R176a-17f4 assembly
 renderPrimitiveCommand: seg001 NEAR 17f5-1939 R17f5-1939 assembly
 drawPrimitiveEdges: seg001 NEAR 193a-1989 R193a-1989 assembly
 testVisibilityMask: seg001 NEAR 1ba2-1bc2 R1ba2-1bc2 assembly
 fillSpanRect: seg001 FAR 1bc4-1c34 R1bc4-1c34 assembly
 clipLineFar: seg001 FAR 1ca6-1ca9 R1ca6-1ca9 assembly
 drawClipLineGlobal: seg001 FAR 1caa-1cb5 R1caa-1cb5 assembly
-clipLineCohenSutherland: seg001 NEAR 1cb6-1e41 R1cb6-1e41 assembly
-computeLineOutcode: seg001 NEAR 1e42-1e62 R1e42-1e62 assembly
-flushSpanDirtyRect: seg001 FAR 1e84-1e99 R1e84-1e99 assembly
+clipToWindow: seg001 NEAR 1cb6-1e41 R1cb6-1e41 assembly
+windowOutcode: seg001 NEAR 1e42-1e62 R1e42-1e62 assembly
+fillScanlineSpans: seg001 FAR 1e84-1e99 R1e84-1e99 assembly
 resetScanlineSpans: seg001 FAR 1e9a-1e9f R1e9a-1e9f assembly
 resetScanlineSpansImpl: seg001 NEAR 1ea0-1ed5 R1ea0-1ed5 assembly
 clampScanlineSpan: seg001 NEAR 1ed6-1f24 R1ed6-1f24 assembly
-rasterizeEdgeSpan: seg001 NEAR 1f34-201a R1f34-201a assembly
+rasterizeEdge: seg001 NEAR 1f34-201a R1f34-201a assembly
 clipAndRasterizeEdge: seg001 FAR 201c-2027 R201c-2027 assembly
 clipAndRasterizeEdgeImpl: seg001 NEAR 2028-21d7 R1f25-1f33 R2028-21d7 assembly
-drawInstrumentGaugesFar: seg002 FAR 000a-000d R000a-000d assembly
-setupInstrumentLayoutFar: seg002 FAR 000e-0011 R000e-0011 assembly
-updateInstrumentLayoutFar: seg002 FAR 0012-0015 U0012-0015 detached
-drawInstrumentGauges: seg002 NEAR 0016-09a0 R0016-09a0 assembly
-setupInstrumentLayout: seg002 NEAR 09a1-0bea R09a1-0bea assembly
+drawHudTapesFar: seg002 FAR 000a-000d R000a-000d assembly
+setupHudLayoutFar: seg002 FAR 000e-0011 R000e-0011 assembly
+updateHudLayoutFar: seg002 FAR 0012-0015 U0012-0015 detached
+drawHudTapes: seg002 NEAR 0016-09a0 R0016-09a0 assembly
+setupHudLayout: seg002 NEAR 09a1-0bea R09a1-0bea assembly
 centerJoystick: seg002 FAR 0beb-0bfa R0beb-0bfa assembly
 resetJoyAxis: seg002 NEAR 0bfb-0c0d U0bfb-0c0d detached
 pollJoystick: seg002 FAR 0c0e-0c20 R0c0e-0c20 assembly
 readJoyPort: seg002 NEAR 0c21-0c4d U0c21-0c4d detached
 normalizeJoyAxis: seg002 NEAR 0c4e-0ca9 U0c4e-0ca9 detached
 saveJoystickData: seg002 FAR 0caa-0cbd R0caa-0cbd assembly
-copyJoystickData: seg002 FAR 0cbe-0cd5 R0cbe-0cd5 assembly
+loadJoystickData: seg002 FAR 0cbe-0cd5 R0cbe-0cd5 assembly
 setInt9Handler: seg003 FAR 0006-0055 R0006-0055 assembly
 restoreInt9Handler: seg003 FAR 0056-006f R0056-006f assembly
 # ======= data segment callable trampolines into overlay drivers
@@ -445,7 +445,7 @@ gfx_clearVga: Data1 FAR 0f95-0f99 R0f95-0f99 ignore
 gfx_dacAnimate: Data1 FAR 0f9a-0f9e R0f9a-0f9e ignore
 gfx_getDisplayPage: Data1 FAR 0f9f-0fa3 R0f9f-0fa3 ignore
 gfx_dacCycle: Data1 FAR 0fa4-0fa8 R0fa4-0fa8 ignore
-gfx_setFont: Data1 FAR 0fa9-0fad R0fa9-0fad ignore
+gfx_charWidth: Data1 FAR 0fa9-0fad R0fa9-0fad ignore
 gfx_blitToCurrent: Data1 FAR 0fae-0fb2 R0fae-0fb2 ignore
 gfx_getAuxBufSize: Data1 FAR 0fb3-0fb7 R0fb3-0fb7 ignore
 gfx_getFreeMem: Data1 FAR 0fb8-0fbc R0fb8-0fbc ignore
@@ -481,11 +481,11 @@ gfx_setDacAnimCount: Data1 FAR 1049-104d R1049-104d ignore
 gfx_commitPage: Data1 FAR 104e-1052 R104e-1052 ignore
 gfx_nop51: Data1 FAR 1053-1057 R1053-1057 ignore
 gfx_setMonoFlag: Data1 FAR 1058-105c R1058-105c ignore
-gfx_getCurPage: Data1 FAR 105d-1061 R105d-1061 ignore
+gfx_nop53: Data1 FAR 105d-1061 R105d-1061 ignore
 misc_checkKeyBuf: Data1 FAR 1080-1084 R1080-1084 ignore
 misc_getKey: Data1 FAR 1085-1089 R1085-1089 ignore
 misc_slot5c: Data1 FAR 108a-108e R108a-108e ignore
-misc_readJoystick: Data1 FAR 108f-1093 R108f-1093 ignore
+misc_readJoyButton: Data1 FAR 108f-1093 R108f-1093 ignore
 misc_clearKeyFlags: Data1 FAR 1094-1098 R1094-1098 ignore
 misc_slot5f: Data1 FAR 1099-109d R1099-109d ignore
 audio_setup: Data1 FAR 10b2-10b6 R10b2-10b6 ignore
@@ -528,23 +528,23 @@ var_26: Data1 VAR 0018
 var_27: Data1 VAR 001a
 var_28: Data1 VAR 001c
 var_29: Data1 VAR 0020
-g_dacSupported: Data1 VAR 0083
+dacSupported: Data1 VAR 0083
 exitCode: Data1 VAR 0084
 gfxModeUnset: Data1 VAR 0086
-f15DgtlResult: Data1 VAR 0088
-regnStr: Data1 VAR 008a
-scenarioPlh: Data1 VAR 008c
+voiceDataSize: Data1 VAR 0088
+regionFileName: Data1 VAR 008a
+theaterFiles: Data1 VAR 008c
 f15dgtlAddr: Data1 VAR 00c0
 allocSize: Data1 VAR 00c2
-g_sphereColor: Data1 VAR 00da
-g_viewCenterX: Data1 VAR 00dc
-g_viewCenterY: Data1 VAR 00de
-g_sphereRingTable: Data1 VAR 00e0
+horizonFillColor: Data1 VAR 00da
+viewCenterX: Data1 VAR 00dc
+viewCenterY: Data1 VAR 00de
+horizonSkyRadiuses: Data1 VAR 00e0
 var_42: Data1 VAR 00fb
 ovlInsaneFlag: Data1 VAR 0104
 waypoints: Data1 VAR 0172
 var_45: Data1 VAR 0174
-g_threatTypes: Data1 VAR 0176
+threatTypes: Data1 VAR 0176
 var_47: Data1 VAR 0178
 var_48: Data1 VAR 017e
 var_49: Data1 VAR 0180
@@ -564,35 +564,35 @@ var_62: Data1 VAR 0532
 var_63: Data1 VAR 0534
 var_64: Data1 VAR 0536
 var_65: Data1 VAR 0538
-g_bombDamageMask: Data1 VAR 07e6
-g_fuelRemaining: Data1 VAR 07e8
-g_decoyCount: Data1 VAR 07ea
+playerDamageMask: Data1 VAR 07e6
+fuelRemaining: Data1 VAR 07e8
+decoyCount: Data1 VAR 07ea
 word_3309C: Data1 VAR 07ec
 word_3309E: Data1 VAR 07ee
-missileSpecIndex: Data1 VAR 07f2
-missileSpecIndex: Data1 VAR 0802
-g_gunAmmo: Data1 VAR 0804
-g_autopilotAltitude: Data1 VAR 0806
-g_difficulty: Data1 VAR 0808
-g_difficultyTier: Data1 VAR 080a
-g_nightMode: Data1 VAR 080c
-g_inputDisabled: Data1 VAR 080e
-g_hudVisible: Data1 VAR 0812
-g_frameRateScaling: Data1 VAR 0814
+weaponSlotIndex: Data1 VAR 07f2
+weaponSlotIndex: Data1 VAR 0802
+gunAmmo: Data1 VAR 0804
+autopilotAltitude: Data1 VAR 0806
+difficulty: Data1 VAR 0808
+difficultyTier: Data1 VAR 080a
+nightMode: Data1 VAR 080c
+inputDisabled: Data1 VAR 080e
+cockpitVisible: Data1 VAR 0812
+framesPerSecond: Data1 VAR 0814
 var_82: Data1 VAR 082c
-g_targetCompatTable: Data1 VAR 0a1e
-mapEvents: Data1 VAR 0b22
+targetCompatTable: Data1 VAR 0a1e
+decoys: Data1 VAR 0b22
 word_333D4: Data1 VAR 0b24
 word_333D8: Data1 VAR 0b28
 word_333DA: Data1 VAR 0b2a
-g_particles: Data1 VAR 0b52
+particles: Data1 VAR 0b52
 var_89: Data1 VAR 0b54
 var_90: Data1 VAR 0b56
 var_91: Data1 VAR 0b58
 var_92: Data1 VAR 0b59
-g_smokeParticleSlot: Data1 VAR 0b92
-g_maneuverTable: Data1 VAR 0b94
-g_projectiles: Data1 VAR 0d14
+smokeParticleSlot: Data1 VAR 0b92
+maneuverTable: Data1 VAR 0b94
+projectiles: Data1 VAR 0d14
 var_96: Data1 VAR 0d16
 var_97: Data1 VAR 0d18
 var_98: Data1 VAR 0d1a
@@ -604,128 +604,128 @@ var_103: Data1 VAR 0d24
 var_104: Data1 VAR 0d26
 var_105: Data1 VAR 0d28
 var_106: Data1 VAR 0d2a
-g_threatScopeRange: Data1 VAR 0e34
-g_trackedEnemyIdx: Data1 VAR 0e36
+threatScopeRange: Data1 VAR 0e34
+unusedTrackedEnemyIdx: Data1 VAR 0e36
 frameTick: Data1 VAR 0e38
-g_autopilotEngaged: Data1 VAR 0e3a
-g_gearDownArmed: Data1 VAR 0e3c
-g_destroyedCueDeadline: Data1 VAR 0e3e
-g_threatActiveTimer: Data1 VAR 0e40
-g_airTargetLock: Data1 VAR 0e42
-g_groundTargetLock: Data1 VAR 0e44
-g_smokeSourceIdx: Data1 VAR 0e46
-g_scopeSweepTimer: Data1 VAR 0e48
-g_threatToneLevel: Data1 VAR 0e4a
-g_padlockAircraft: Data1 VAR 0e4c
-g_externalCamDist: Data1 VAR 0e4e
-g_prevThreatIndex: Data1 VAR 0e50
-g_inLandingCorridor: Data1 VAR 0e52
-g_render3DTiles: Data1 VAR 0e54
-g_landingDoneFlag: Data1 VAR 0e56
-g_frameRateAccum: Data1 VAR 0e58
+demoMode: Data1 VAR 0e3a
+gearAutoRaiseArmed: Data1 VAR 0e3c
+destroyedCueDeadline: Data1 VAR 0e3e
+alertTimer: Data1 VAR 0e40
+airTargetLock: Data1 VAR 0e42
+groundTargetLock: Data1 VAR 0e44
+smokeSourceIdx: Data1 VAR 0e46
+scopeSweepTimer: Data1 VAR 0e48
+radarPingColor: Data1 VAR 0e4a
+escortAircraftSlot: Data1 VAR 0e4c
+externalCamDist: Data1 VAR 0e4e
+prevLandingBaseIndex: Data1 VAR 0e50
+inLandingCorridor: Data1 VAR 0e52
+render3DTiles: Data1 VAR 0e54
+landingDoneFlag: Data1 VAR 0e56
+frameRateAccum: Data1 VAR 0e58
 word_3370A: Data1 VAR 0e5a
 word_3370C: Data1 VAR 0e5c
-g_directorMode: Data1 VAR 0e5e
-g_resupplyCount: Data1 VAR 0e60
-g_autoLandingActive: Data1 VAR 0e62
-g_landingTimer: Data1 VAR 0e64
-g_weaponMarkerBoxX: Data1 VAR 0e94
-g_weaponMarkerSel: Data1 VAR 0e9a
-g_viewParams: Data1 VAR 1100
-g_renderPageToggle: Data1 VAR 1102
-g_dirGridOffsets: Data1 VAR 1144
-g_neighborSampling: Data1 VAR 12c4
+directorMode: Data1 VAR 0e5e
+resupplyCount: Data1 VAR 0e60
+autoLandingActive: Data1 VAR 0e62
+landingTimer: Data1 VAR 0e64
+weaponMarkerBoxX: Data1 VAR 0e94
+weaponMarkerSel: Data1 VAR 0e9a
+viewParams: Data1 VAR 1100
+unusedRenderToggle: Data1 VAR 1102
+dirGridOffsets: Data1 VAR 1144
+neighborSampling: Data1 VAR 12c4
 word_33B86: Data1 VAR 12d6
 word_33B9C: Data1 VAR 12ec
-g_lodObjectCount: Data1 VAR 12f2
-g_objColorBase: Data1 VAR 12fc
-g_lodGridDim: Data1 VAR 12fe
-size3d3: Data1 VAR 1308
-buf3d3: Data1 VAR 130a
+lodEnabled: Data1 VAR 12f2
+objColorBase: Data1 VAR 12fc
+lodGridDim: Data1 VAR 12fe
+regionShapeCount: Data1 VAR 1308
+regionShapeOffsets: Data1 VAR 130a
 var_145: Data1 VAR 130c
-size3d3_2: Data1 VAR 13d2
-sign3dt: Data1 VAR 13d4
-sizes3dt: Data1 VAR 13d6
-matrix3dt: Data1 VAR 13e0
-g_modelOffsetTable: Data1 VAR 1520
+shapeDataSize: Data1 VAR 13d2
+tileFileSignature: Data1 VAR 13d4
+tileCounts: Data1 VAR 13d6
+tileObjectCounts: Data1 VAR 13e0
+photoPartOffsets: Data1 VAR 1520
 var_151: Data1 VAR 1522
-size3d3_4: Data1 VAR 1560
-size3d3_5: Data1 VAR 1562
-size3d3_6: Data1 VAR 1564
-size3d3_3: Data1 VAR 1566
-sign3dg: Data1 VAR 1568
-g_unusedLoadDoneFlag: Data1 VAR 176a
-g_savedDivZeroVecOff: Data1 VAR 18a0
-g_savedDivZeroVecSeg: Data1 VAR 18a2
-g_clipP1xLo: Data1 VAR 18a6
-g_clipP1xHi: Data1 VAR 18a8
-g_clipP1yLo: Data1 VAR 18aa
-g_clipP1yHi: Data1 VAR 18ac
-g_clipP2xLo: Data1 VAR 18ae
-g_clipP2xHi: Data1 VAR 18b0
-g_clipP2yLo: Data1 VAR 18b2
-g_clipP2yHi: Data1 VAR 18b4
-g_clipMidxLo: Data1 VAR 18b6
-g_clipMidxHi: Data1 VAR 18b8
-g_clipMidyLo: Data1 VAR 18ba
-g_clipMidyHi: Data1 VAR 18bc
-g_clipOutcode1: Data1 VAR 18be
-g_clipOutcode2: Data1 VAR 18bf
-g_clipNeedsSubdiv: Data1 VAR 18c0
-g_clipSavedxLo: Data1 VAR 18c1
-g_clipSavedxHi: Data1 VAR 18c3
-g_clipSavedyLo: Data1 VAR 18c5
-g_clipSavedyHi: Data1 VAR 18c7
-g_clipSaved2xLo: Data1 VAR 18c9
-g_clipSaved2xHi: Data1 VAR 18cb
-g_clipSaved2yLo: Data1 VAR 18cd
-g_clipSaved2yHi: Data1 VAR 18cf
-g_mapTileLodTable: Data1 VAR 18d6
-g_rleRowBase: Data1 VAR 18e0
-g_horizonEdgeX: Data1 VAR 18e2
-g_horizonNegPitch: Data1 VAR 18e4
-g_horizonSkyColor: Data1 VAR 18e6
-g_horizonGroundColor: Data1 VAR 18e7
-g_horizonSideFlag: Data1 VAR 18e8
-g_objShade: Data1 VAR 18ea
+coordCountX: Data1 VAR 1560
+coordCountY: Data1 VAR 1562
+coordCountZ: Data1 VAR 1564
+sharedVertexCount: Data1 VAR 1566
+gridFileSignature: Data1 VAR 1568
+unusedLoadDoneFlag: Data1 VAR 176a
+savedDivZeroVecOff: Data1 VAR 18a0
+savedDivZeroVecSeg: Data1 VAR 18a2
+clipP1xLo: Data1 VAR 18a6
+clipP1xHi: Data1 VAR 18a8
+clipP1yLo: Data1 VAR 18aa
+clipP1yHi: Data1 VAR 18ac
+clipP2xLo: Data1 VAR 18ae
+clipP2xHi: Data1 VAR 18b0
+clipP2yLo: Data1 VAR 18b2
+clipP2yHi: Data1 VAR 18b4
+clipMidxLo: Data1 VAR 18b6
+clipMidxHi: Data1 VAR 18b8
+clipMidyLo: Data1 VAR 18ba
+clipMidyHi: Data1 VAR 18bc
+clipOutcode1: Data1 VAR 18be
+clipOutcode2: Data1 VAR 18bf
+clipNeedsSubdiv: Data1 VAR 18c0
+clipSavedxLo: Data1 VAR 18c1
+clipSavedxHi: Data1 VAR 18c3
+clipSavedyLo: Data1 VAR 18c5
+clipSavedyHi: Data1 VAR 18c7
+clipSaved2xLo: Data1 VAR 18c9
+clipSaved2xHi: Data1 VAR 18cb
+clipSaved2yLo: Data1 VAR 18cd
+clipSaved2yHi: Data1 VAR 18cf
+mapTileLodTable: Data1 VAR 18d6
+rleRowBase: Data1 VAR 18e0
+horizonEdgeX: Data1 VAR 18e2
+horizonNegPitch: Data1 VAR 18e4
+horizonSkyColor: Data1 VAR 18e6
+horizonGroundColor: Data1 VAR 18e7
+horizonSideFlag: Data1 VAR 18e8
+objShade: Data1 VAR 18ea
 colorLut: Data1 VAR 18ec
 byte_3419A: Data1 VAR 18ef
 var_193: Data1 VAR 18fc
-g_lodDistBase: Data1 VAR 1904
-g_lodDistScale: Data1 VAR 1906
-g_lodDistNear: Data1 VAR 1908
-g_lodDistFar: Data1 VAR 190a
+lodDistBase: Data1 VAR 1904
+lodDistScale: Data1 VAR 1906
+lodDistNear: Data1 VAR 1908
+lodDistFar: Data1 VAR 190a
 var_198: Data1 VAR 190c
 var_199: Data1 VAR 191c
-g_modelStreamPtr: Data1 VAR 198c
+modelStreamPtr: Data1 VAR 198c
 var_201: Data1 VAR 198e
-g_objRelX: Data1 VAR 1990
-g_objRelY: Data1 VAR 1992
-g_objTransform: Data1 VAR 1994
+objRelX: Data1 VAR 1990
+objRelY: Data1 VAR 1992
+objTransform: Data1 VAR 1994
 var_205: Data1 VAR 1996
 var_206: Data1 VAR 1998
 var_207: Data1 VAR 199a
 vtxScratch: Data1 VAR 199c
 var_209: Data1 VAR 199e
-g_camTransXLo: Data1 VAR 19a0
-g_camTransXHi: Data1 VAR 19a2
-g_camTransYLo: Data1 VAR 19a4
-g_camTransYHi: Data1 VAR 19a6
+camTransXLo: Data1 VAR 19a0
+camTransXHi: Data1 VAR 19a2
+camTransYLo: Data1 VAR 19a4
+camTransYHi: Data1 VAR 19a6
 var_214: Data1 VAR 19a7
-g_objHasRotation: Data1 VAR 19a8
-g_objDistance: Data1 VAR 19b0
-g_objRenderMode: Data1 VAR 19b2
-g_viewPosX: Data1 VAR 19b4
-g_viewPosY: Data1 VAR 19b6
-g_viewPosZ: Data1 VAR 19b8
+objHasRotation: Data1 VAR 19a8
+objDistance: Data1 VAR 19b0
+objSizeClass: Data1 VAR 19b2
+viewPosX: Data1 VAR 19b4
+viewPosY: Data1 VAR 19b6
+viewPosZ: Data1 VAR 19b8
 var_221: Data1 VAR 19b9
-g_rotSinYaw: Data1 VAR 19ba
-g_rotCosYaw: Data1 VAR 19bc
-g_sphereRadius: Data1 VAR 19be
-g_sphereDistZ: Data1 VAR 19c0
-g_spherePitch: Data1 VAR 19c2
-g_sphereRoll: Data1 VAR 19c4
-g_viewRotMatrix: Data1 VAR 19c6
+rotSinYaw: Data1 VAR 19ba
+rotCosYaw: Data1 VAR 19bc
+rotSinPitch: Data1 VAR 19be
+rotCosPitch: Data1 VAR 19c0
+rotSinRoll: Data1 VAR 19c2
+rotCosRoll: Data1 VAR 19c4
+viewRotMatrix: Data1 VAR 19c6
 var_229: Data1 VAR 19c8
 var_230: Data1 VAR 19ca
 var_231: Data1 VAR 19cc
@@ -752,13 +752,13 @@ var_251: Data1 VAR 19f4
 var_252: Data1 VAR 19f6
 var_253: Data1 VAR 19f8
 var_254: Data1 VAR 19fa
-g_sortedObjCount: Data1 VAR 19fc
-g_modelVtxCount: Data1 VAR 19fe
-g_modelEdgeCount: Data1 VAR 1a00
-g_modelWideVtxFlag: Data1 VAR 1a04
-g_vtxSignMaskLo: Data1 VAR 1a06
-g_vtxSignMaskHi: Data1 VAR 1a08
-g_spinAngle: Data1 VAR 1a0a
+sortedObjCount: Data1 VAR 19fc
+modelVtxCount: Data1 VAR 19fe
+modelPlaneCount: Data1 VAR 1a00
+modelWidePlaneMasks: Data1 VAR 1a04
+visiblePlanesLo: Data1 VAR 1a06
+visiblePlanesHi: Data1 VAR 1a08
+spinAngle: Data1 VAR 1a0a
 var_262: Data1 VAR 1a0c
 var_263: Data1 VAR 1a0d
 var_264: Data1 VAR 1a0e
@@ -808,67 +808,67 @@ var_307: Data1 VAR 2cea
 var_308: Data1 VAR 2d68
 var_309: Data1 VAR 2d6a
 var_310: Data1 VAR 3248
-g_objDirX: Data1 VAR 42ce
-g_objDirY: Data1 VAR 42d0
-g_objDirZ: Data1 VAR 42d2
-g_rotInputX: Data1 VAR 42d4
-g_posVisibleFlag: Data1 VAR 42d6
-g_offscreenRender: Data1 VAR 42d8
-g_vtxLoopEnd: Data1 VAR 42d9
-g_vtxScale: Data1 VAR 42db
+objDirX: Data1 VAR 42ce
+objDirY: Data1 VAR 42d0
+objDirZ: Data1 VAR 42d2
+rotInputX: Data1 VAR 42d4
+insideObjectCount: Data1 VAR 42d6
+skipSharedVertices: Data1 VAR 42d8
+vtxLoopEnd: Data1 VAR 42d9
+vtxScale: Data1 VAR 42db
 var_319: Data1 VAR 42de
 var_320: Data1 VAR 42fe
-g_primCoordPtr: Data1 VAR 4360
-g_primCountPtr: Data1 VAR 4362
-g_primDataBase: Data1 VAR 4364
-g_primRunCount: Data1 VAR 4366
-g_faceVtxCount: Data1 VAR 4367
-g_vtxSlotPhase: Data1 VAR 4368
-g_clipVtxA0: Data1 VAR 4369
-g_clipVtxA1: Data1 VAR 436b
-g_clipVtxA2: Data1 VAR 436d
-g_clipVtxA3: Data1 VAR 436f
-g_clipVtxB0: Data1 VAR 4371
-g_clipVtxB1: Data1 VAR 4373
-g_clipVtxB2: Data1 VAR 4375
-g_clipVtxB3: Data1 VAR 4377
-g_unusedClipFlag: Data1 VAR 4381
+primCoordPtr: Data1 VAR 4360
+primCountPtr: Data1 VAR 4362
+primDataBase: Data1 VAR 4364
+primRunCount: Data1 VAR 4366
+faceVtxCount: Data1 VAR 4367
+vtxSlotPhase: Data1 VAR 4368
+clipVtxA0: Data1 VAR 4369
+clipVtxA1: Data1 VAR 436b
+clipVtxA2: Data1 VAR 436d
+clipVtxA3: Data1 VAR 436f
+clipVtxB0: Data1 VAR 4371
+clipVtxB1: Data1 VAR 4373
+clipVtxB2: Data1 VAR 4375
+clipVtxB3: Data1 VAR 4377
+unusedClipFlag: Data1 VAR 4381
 var_336: Data1 VAR 4382
 var_337: Data1 VAR 4383
 var_338: Data1 VAR 4896
 var_339: Data1 VAR 4898
-g_angleLut: Data1 VAR 4a98
+sineTable: Data1 VAR 4a98
 word_3734A: Data1 VAR 4a9a
-g_clipSwapFlag: Data1 VAR 4c9e
-g_clipDeltaX: Data1 VAR 4c9f
+clipSwapFlag: Data1 VAR 4c9e
+clipDeltaX: Data1 VAR 4c9f
 var_344: Data1 VAR 4ca0
-g_clipDeltaY: Data1 VAR 4ca1
+clipDeltaY: Data1 VAR 4ca1
 var_346: Data1 VAR 4ca2
-g_clipHalfDeltaX: Data1 VAR 4ca3
-g_clipHalfDeltaY: Data1 VAR 4ca5
-g_clipMaxX: Data1 VAR 4ca7
-g_clipMaxY: Data1 VAR 4ca9
-g_lineX1: Data1 VAR 4cad
-g_lineX2: Data1 VAR 4caf
-g_lineY1: Data1 VAR 4cb1
-g_lineY2: Data1 VAR 4cb3
-g_spanMinX: Data1 VAR 4cb5
-g_spanMaxX: Data1 VAR 4e6d
-g_rasterDeltaX: Data1 VAR 5025
-g_rasterDeltaY: Data1 VAR 5027
-g_dirtyRectMinY: Data1 VAR 5029
-g_dirtyRectMaxY: Data1 VAR 502b
-g_rasterClipFlags: Data1 VAR 502e
-g_clipDivisorX: Data1 VAR 502f
+clipHalfDeltaX: Data1 VAR 4ca3
+clipHalfDeltaY: Data1 VAR 4ca5
+clipMaxX: Data1 VAR 4ca7
+clipMaxY: Data1 VAR 4ca9
+lineX1: Data1 VAR 4cad
+lineX2: Data1 VAR 4caf
+lineY1: Data1 VAR 4cb1
+lineY2: Data1 VAR 4cb3
+spanMinX: Data1 VAR 4cb5
+spanMaxX: Data1 VAR 4e6d
+rasterDeltaX: Data1 VAR 5025
+rasterDeltaY: Data1 VAR 5027
+dirtyRectMinY: Data1 VAR 5029
+dirtyRectMaxY: Data1 VAR 502b
+rasterClipFlags: Data1 VAR 502e
+clipDivisorX: Data1 VAR 502f
 var_363: Data1 VAR 5030
-g_clipDivisorY: Data1 VAR 5031
+clipDivisorY: Data1 VAR 5031
 var_365: Data1 VAR 5032
-g_clipMidpointX: Data1 VAR 5033
-g_clipMidpointY: Data1 VAR 5035
+clipMidpointX: Data1 VAR 5033
+clipMidpointY: Data1 VAR 5035
 cbreakHit: Data1 VAR 5038
 origCBreakSeg: Data1 VAR 5039
 origCBreakOfs: Data1 VAR 503b
-g_frameSyncPending: Data1 VAR 503e
+frameSyncPending: Data1 VAR 503e
 timerHandlerInstalled: Data1 VAR 503f
 timerCountLo: Data1 VAR 5040
 timerCountHi: Data1 VAR 5042
@@ -883,40 +883,40 @@ timerCalSumHi: Data1 VAR 5051
 timerSyncRetrace: Data1 VAR 5053
 timerTick: Data1 VAR 5054
 timerRetrace: Data1 VAR 5056
-g_frameTimingAccum: Data1 VAR 505a
-g_timerTickByte: Data1 VAR 505c
-g_rungLabelOffsets: Data1 VAR 5076
-g_tapeText0: Data1 VAR 5276
+frameTimingAccum: Data1 VAR 505a
+timerTickByte: Data1 VAR 505c
+rungLabelOffsets: Data1 VAR 5076
+tapeText0: Data1 VAR 5276
 var_390: Data1 VAR 527e
 var_391: Data1 VAR 5280
 var_392: Data1 VAR 5282
 var_393: Data1 VAR 5284
 var_394: Data1 VAR 5286
-g_tapeText1: Data1 VAR 528c
+tapeText1: Data1 VAR 528c
 var_396: Data1 VAR 5294
 var_397: Data1 VAR 5296
 var_398: Data1 VAR 5298
 var_399: Data1 VAR 529e
 var_400: Data1 VAR 52a0
-g_tapeText2: Data1 VAR 52a2
+tapeText2: Data1 VAR 52a2
 var_402: Data1 VAR 52aa
 var_403: Data1 VAR 52ac
 var_404: Data1 VAR 52ae
 var_405: Data1 VAR 52b0
 var_406: Data1 VAR 52b4
 var_407: Data1 VAR 52b6
-g_tapeText3: Data1 VAR 52b8
+tapeText3: Data1 VAR 52b8
 var_409: Data1 VAR 52c0
 var_410: Data1 VAR 52c2
 var_411: Data1 VAR 52c4
-g_tapeSprite0: Data1 VAR 52ce
+tapeSprite0: Data1 VAR 52ce
 var_413: Data1 VAR 52d2
 var_414: Data1 VAR 52d4
 var_415: Data1 VAR 52d6
 var_416: Data1 VAR 52d8
 var_417: Data1 VAR 52da
 var_418: Data1 VAR 52dc
-g_tapeSprite1: Data1 VAR 52ec
+tapeSprite1: Data1 VAR 52ec
 var_420: Data1 VAR 52ee
 var_421: Data1 VAR 52f0
 var_422: Data1 VAR 52f2
@@ -924,48 +924,48 @@ var_423: Data1 VAR 52f4
 var_424: Data1 VAR 52f6
 var_425: Data1 VAR 52f8
 var_426: Data1 VAR 52fa
-g_tapeSprite2: Data1 VAR 530a
+tapeSprite2: Data1 VAR 530a
 var_428: Data1 VAR 5310
-g_tapeSprite3: Data1 VAR 5328
+tapeSprite3: Data1 VAR 5328
 var_430: Data1 VAR 532e
-g_headingBase: Data1 VAR 5346
-g_tapeOriginX: Data1 VAR 5347
-g_tapeCursorBackShift: Data1 VAR 5349
-g_tapeTickPitch: Data1 VAR 534a
-g_tapeScaleShift: Data1 VAR 534c
-g_speedTapeTickStep: Data1 VAR 534d
-g_altTapeTickStep: Data1 VAR 534f
-g_headingPixPerDeg: Data1 VAR 5351
-g_compassWrapLimit: Data1 VAR 5353
-g_headingModulus: Data1 VAR 5355
-g_headingWrapOffset: Data1 VAR 5357
-g_pitchVtxX0: Data1 VAR 5359
-g_pitchVtxX1: Data1 VAR 535b
-g_pitchVtxX2: Data1 VAR 535d
-g_pitchVtxX3: Data1 VAR 535f
-g_pitchRungVStep: Data1 VAR 5361
-g_pitchCenterY: Data1 VAR 5363
-g_pitchDrawX: Data1 VAR 5364
-g_pitchDrawY: Data1 VAR 5366
-g_pitchLabelY: Data1 VAR 5368
-g_pitchLabelX: Data1 VAR 536a
-g_pitchBlitOfs: Data1 VAR 536c
-g_pitchClipMaxX: Data1 VAR 536e
-g_pitchClipMaxY: Data1 VAR 5370
-g_geeReadoutX: Data1 VAR 5372
-g_halfScaleRender: Data1 VAR 5374
-g_altRemainder: Data1 VAR 5375
-g_compassScrollIdx: Data1 VAR 5377
-g_compassDrawX: Data1 VAR 5379
-g_tapeRenderX: Data1 VAR 537b
-g_compassMarkerPhase: Data1 VAR 537d
-g_tapePageCounter: Data1 VAR 537e
-g_hudDrawnFlag: Data1 VAR 537f
-g_speedLabelBuf: Data1 VAR 5380
+headingBase: Data1 VAR 5346
+tapeOriginX: Data1 VAR 5347
+tapeCursorBackShift: Data1 VAR 5349
+tapeTickPitch: Data1 VAR 534a
+tapeScaleShift: Data1 VAR 534c
+speedTapeTickStep: Data1 VAR 534d
+altTapeTickStep: Data1 VAR 534f
+headingPixPerDeg: Data1 VAR 5351
+compassWrapLimit: Data1 VAR 5353
+headingModulus: Data1 VAR 5355
+headingWrapOffset: Data1 VAR 5357
+pitchVtxX0: Data1 VAR 5359
+pitchVtxX1: Data1 VAR 535b
+pitchVtxX2: Data1 VAR 535d
+pitchVtxX3: Data1 VAR 535f
+pitchRungVStep: Data1 VAR 5361
+pitchCenterY: Data1 VAR 5363
+pitchDrawX: Data1 VAR 5364
+pitchDrawY: Data1 VAR 5366
+pitchLabelY: Data1 VAR 5368
+pitchLabelX: Data1 VAR 536a
+pitchBlitOfs: Data1 VAR 536c
+pitchClipMaxX: Data1 VAR 536e
+pitchClipMaxY: Data1 VAR 5370
+geeReadoutX: Data1 VAR 5372
+halfScaleRender: Data1 VAR 5374
+altRemainder: Data1 VAR 5375
+compassScrollIdx: Data1 VAR 5377
+compassDrawX: Data1 VAR 5379
+tapeRenderX: Data1 VAR 537b
+compassMarkerPhase: Data1 VAR 537d
+tapePageCounter: Data1 VAR 537e
+hudDrawnFlag: Data1 VAR 537f
+speedLabelBuf: Data1 VAR 5380
 var_465: Data1 VAR 5382
-g_tapeRenderMode: Data1 VAR 5385
-g_altLabelBuf: Data1 VAR 5386
-g_tapeDigitStrip: Data1 VAR 538a
+tapeRenderMode: Data1 VAR 5385
+altLabelBuf: Data1 VAR 5386
+tapeDigitStrip: Data1 VAR 538a
 var_469: Data1 VAR 5392
 var_470: Data1 VAR 53e2
 var_471: Data1 VAR 5432
@@ -988,22 +988,22 @@ var_487: Data1 VAR 5606
 var_488: Data1 VAR 5607
 var_489: Data1 VAR 5622
 var_490: Data1 VAR 5623
-g_tapeColumn: Data1 VAR 563e
-g_tapeChar: Data1 VAR 563f
-g_tapeCursorX: Data1 VAR 5640
-g_tapeSegmentCount: Data1 VAR 5642
-g_pitchLabelTable: Data1 VAR 5644
+tapeColumn: Data1 VAR 563e
+tapeChar: Data1 VAR 563f
+tapeCursorX: Data1 VAR 5640
+tapeSegmentCount: Data1 VAR 5642
+pitchLabelTable: Data1 VAR 5644
 var_496: Data1 VAR 5646
-g_tapeDrawStr: Data1 VAR 56a0
+tapeDrawStr: Data1 VAR 56a0
 var_498: Data1 VAR 56a2
-g_tapeRollOfsB0: Data1 VAR 56a4
-g_tapeRollOfsB1: Data1 VAR 56a6
-g_tapeRollOfsB2: Data1 VAR 56a8
-g_tapeRollOfsB3: Data1 VAR 56aa
-g_tapeRollOfsA0: Data1 VAR 56ac
-g_tapeRollOfsA1: Data1 VAR 56ae
-g_tapeRollOfsA2: Data1 VAR 56b0
-g_tapeRollOfsA3: Data1 VAR 56b2
+tapeRollOfsB0: Data1 VAR 56a4
+tapeRollOfsB1: Data1 VAR 56a6
+tapeRollOfsB2: Data1 VAR 56a8
+tapeRollOfsB3: Data1 VAR 56aa
+tapeRollOfsA0: Data1 VAR 56ac
+tapeRollOfsA1: Data1 VAR 56ae
+tapeRollOfsA2: Data1 VAR 56b0
+tapeRollOfsA3: Data1 VAR 56b2
 joyData: Data1 VAR 56b4
 var_508: Data1 VAR 56bc
 var_509: Data1 VAR 56c4
@@ -1020,7 +1020,7 @@ var_519: Data1 VAR 56eb
 var_520: Data1 VAR 56ed
 var_521: Data1 VAR 56ee
 var_522: Data1 VAR 56ef
-g_rollGeeTable: Data1 VAR 573c
+rollGeeTable: Data1 VAR 573c
 var_524: Data1 VAR 57c0
 var_525: Data1 VAR 57c2
 var_526: Data1 VAR 57c4
@@ -1039,30 +1039,30 @@ var_538: Data1 VAR 57f4
 var_539: Data1 VAR 57f6
 var_540: Data1 VAR 57fa
 var_541: Data1 VAR 57fc
-g_ourHead: Data1 VAR 5818
+ourHeading: Data1 VAR 5818
 var_543: Data1 VAR 5819
-g_ourPitch: Data1 VAR 581a
-g_ourRoll: Data1 VAR 581c
-g_ourHead: Data1 VAR 581d
-g_playerViewAlt: Data1 VAR 581e
-g_altitude: Data1 VAR 5820
-g_rotationCounter: Data1 VAR 5828
-g_rollWasNonzero: Data1 VAR 582a
-g_orientationDirty: Data1 VAR 582d
-g_setThrust: Data1 VAR 5830
-g_joyCalibTimer: Data1 VAR 5832
-g_hudBottomY: Data1 VAR 5876
-g_lastViewKey: Data1 VAR 58a2
-g_lastSpawnTick: Data1 VAR 58ae
+ourPitch: Data1 VAR 581a
+ourRoll: Data1 VAR 581c
+ourHeading: Data1 VAR 581d
+scaledAltitude: Data1 VAR 581e
+altitude: Data1 VAR 5820
+rotationCounter: Data1 VAR 5828
+rollWasNonzero: Data1 VAR 582a
+orientationDirty: Data1 VAR 582d
+throttle: Data1 VAR 5830
+joyCalibTimer: Data1 VAR 5832
+hudBottomY: Data1 VAR 5876
+prevCameraViewKind: Data1 VAR 58a2
+lastSpawnTick: Data1 VAR 58ae
 aA: Data1 VAR 5920
-g_ammoCountX: Data1 VAR 5952
-g_tacmapIndicators: Data1 VAR 5958
+ammoCountX: Data1 VAR 5952
+panelIndicators: Data1 VAR 5958
 unusedIndicatorWords: Data1 VAR 5a20
-g_pageFront: Data1 VAR 5a84
-g_pageBack: Data1 VAR 5a9c
-g_pageOffscreen: Data1 VAR 5ab4
-g_mapTerrainMode: Data1 VAR 5acc
-g_targetViewParams: Data1 VAR 5afc
+pageFront: Data1 VAR 5a84
+pageBack: Data1 VAR 5a9c
+pageOffscreen: Data1 VAR 5ab4
+mapViewParams: Data1 VAR 5acc
+targetViewParams: Data1 VAR 5afc
 gaugeSpriteParams: Data1 VAR 5afe
 var_570: Data1 VAR 5b00
 var_571: Data1 VAR 5b02
@@ -1081,29 +1081,29 @@ var_583: Data1 VAR 5b28
 var_584: Data1 VAR 5b2a
 var_585: Data1 VAR 5b34
 var_586: Data1 VAR 5b35
-g_mapZoomLevel: Data1 VAR 5b3a
-g_radarScopeRange: Data1 VAR 5b3c
-g_mapCenterX: Data1 VAR 5b3e
-g_mapCenterY: Data1 VAR 5b40
-g_hudMsgTimer: Data1 VAR 5b42
-g_dirMsgTimer: Data1 VAR 5b44
-g_unusedHudFlag: Data1 VAR 5bb0
-g_extraScaleShift: Data1 VAR 5c5e
-g_frameSyncWait: Data1 VAR 5d50
-g_kbdSensitivity: Data1 VAR 5d52
-g_fireCooldown: Data1 VAR 5d54
-g_axisInputAccum: Data1 VAR 5d56
+mapZoomLevel: Data1 VAR 5b3a
+radarScopeRange: Data1 VAR 5b3c
+mapCenterX: Data1 VAR 5b3e
+mapCenterY: Data1 VAR 5b40
+topMessageTimer: Data1 VAR 5b42
+bottomMessageTimer: Data1 VAR 5b44
+unusedHudFlag: Data1 VAR 5bb0
+extraScaleShift: Data1 VAR 5c5e
+frameSyncWait: Data1 VAR 5d50
+kbdSensitivity: Data1 VAR 5d52
+fireCooldown: Data1 VAR 5d54
+buttonKeys: Data1 VAR 5d56
 var_599: Data1 VAR 5d58
-var_600: Data1 VAR 5d5a
+soundReduction: Data1 VAR 5d5a
 var_601: Data1 VAR 5d74
 var_602: Data1 VAR 5d7a
 var_603: Data1 VAR 5d7b
 fileReadPos: Data1 VAR 5fe4
 tmpFileHandle: Data1 VAR 5fe6
-g_picBlitBytesRemaining: Data1 VAR 6128
+picBlitBytesRemaining: Data1 VAR 6128
 tmpPageIndex: Data1 VAR 612a
 rowOffset: Data1 VAR 612c
-g_picBlitCurrentRow: Data1 VAR 6130
+picBlitCurrentRow: Data1 VAR 6130
 readFromFilePtr: Data1 VAR 6132
 var_611: Data1 VAR 6134
 var_612: Data1 VAR 6136
@@ -1148,39 +1148,39 @@ var_650: Data1 VAR 633c
 var_651: Data1 VAR 6342
 var_652: Data1 VAR 6344
 var_653: Data1 VAR 6346
-g_eventLogCount: Data1 VAR 6422
-farPointer: Data1 VAR 6424
+eventCount: Data1 VAR 6422
+worldBuf: Data1 VAR 6424
 var_656: Data1 VAR 6426
-g_objLocalX: Data1 VAR 6428
-g_objLocalY: Data1 VAR 642a
-g_objLocalZ: Data1 VAR 642c
-g_tileEntryIdx: Data1 VAR 642e
+objLocalX: Data1 VAR 6428
+objLocalY: Data1 VAR 642a
+objLocalZ: Data1 VAR 642c
+addedTileIdx: Data1 VAR 642e
 tileSize: Data1 VAR 6430
-g_gridMapDim: Data1 VAR 6432
-g_mapOriginX: Data1 VAR 6434
-g_mapOriginY: Data1 VAR 6436
-g_modelOddBit: Data1 VAR 6438
-g_mapLodIndex: Data1 VAR 643a
-g_threatSpec: Data1 VAR 643c
-g_activeThreatCount: Data1 VAR 643e
+tilesPerSide: Data1 VAR 6432
+mapPixelX: Data1 VAR 6434
+mapPixelY: Data1 VAR 6436
+lodBit: Data1 VAR 6438
+passNo: Data1 VAR 643a
+planeSpec: Data1 VAR 643c
+pursuerCount: Data1 VAR 643e
 acqRange: Data1 VAR 6440
-g_acqAimY: Data1 VAR 6442
-g_lockToneFlag: Data1 VAR 644a
+seekerTargetBearing: Data1 VAR 6442
+hasLock: Data1 VAR 644a
 targetRange: Data1 VAR 644c
-g_projX: Data1 VAR 644e
-g_targetBearing: Data1 VAR 6450
-g_prevKillMarker: Data1 VAR 6452
-g_leadDist: Data1 VAR 6454
-g_axisStickInput1: Data1 VAR 6456
-flt15Offsets: Data1 VAR 645a
+projX: Data1 VAR 644e
+targetDir: Data1 VAR 6450
+targetPanelWasShown: Data1 VAR 6452
+leadOffset: Data1 VAR 6454
+buttonPressed: Data1 VAR 6456
+sharedShapeOffsets: Data1 VAR 645a
 offsetCount: Data1 VAR 649a
 trkRange: Data1 VAR 649c
-g_trkBearing: Data1 VAR 649e
-g_trkSizeNow: Data1 VAR 64a0
-g_trkZoomNow: Data1 VAR 64a2
-trkPitchAngle: Data1 VAR 64a4
-g_trkRoll: Data1 VAR 64a6
-g_rngSeedWord: Data1 VAR 64a8
+trackBearing: Data1 VAR 649e
+trackSize: Data1 VAR 64a0
+trackZoom: Data1 VAR 64a2
+trackCamPitch: Data1 VAR 64a4
+trackCamRollAngle: Data1 VAR 64a6
+seedNumber: Data1 VAR 64a8
 var_687: Data1 VAR 64aa
 var_688: Data1 VAR 64ac
 var_689: Data1 VAR 64ae
@@ -1196,55 +1196,55 @@ var_698: Data1 VAR 64bb
 var_699: Data1 VAR 64bc
 var_700: Data1 VAR 64be
 unusedFrameSeed: Data1 VAR 66c0
-g_scopeLineColor: Data1 VAR 66c2
+arcLineColor: Data1 VAR 66c2
 byte_38F8D: Data1 VAR 66dd
-rollPitchTrim: Data1 VAR 6714
-sphereAngleZ: Data1 VAR 6716
-g_radarMiddleX: Data1 VAR 6718
-g_scopeMapCenterY: Data1 VAR 671c
+flightPathPitchOffset: Data1 VAR 6714
+negSinOfRoll: Data1 VAR 6716
+unusedMapAreaExtentX: Data1 VAR 6718
+unusedMapAreaExtentY: Data1 VAR 671c
 chaseViewPitch: Data1 VAR 671e
-g_currentGeeLoad: Data1 VAR 672a
-g_currentDetailValue: Data1 VAR 672c
-abandonedPlaneNoseDown: Data1 VAR 672e
+totalAccelX16: Data1 VAR 672a
+graphicsDetails: Data1 VAR 672c
+arrestingWireSnagged: Data1 VAR 672e
 missionFrameTick: Data1 VAR 6730
-g_disketteMotorOffPtr: Data1 VAR 6732
+bdaDisketteMotorCountdown: Data1 VAR 6732
 var_715: Data1 VAR 6734
 diskFilePtr: Data1 VAR 6736
 shotFiredFlag: Data1 VAR 6738
 playerHitReceivedFlag: Data1 VAR 673a
-threatRefHeadNow: Data1 VAR 673c
-g_friendlyBaseDistance: Data1 VAR 673e
+prevHeading: Data1 VAR 673c
+nearestBaseRangeFound: Data1 VAR 673e
 gameVars: Data1 VAR 6740
 var_722: Data1 VAR 6742
 enemyThreatRating: Data1 VAR 6746
 tileItemsUsed: Data1 VAR 6748
 threatObjCount: Data1 VAR 674a
-landingSizeX: Data1 VAR 674c
+landingStripHalfSizeX: Data1 VAR 674c
 word_38FFC: Data1 VAR 674d
 gridRes0: Data1 VAR 674e
 ownAircraftFlags: Data1 VAR 694e
 var_730: Data1 VAR 694f
-g_runwayRangeY: Data1 VAR 6950
+landingStripHalfSizeY: Data1 VAR 6950
 word_39200: Data1 VAR 6951
 gridRes1: Data1 VAR 6952
-g_targetVisibleNow: Data1 VAR 6b52
-g_lockedTargetWasKilled: Data1 VAR 6d54
-explosionShakeTimer: Data1 VAR 6d56
+targetPanelShown: Data1 VAR 6b52
+trackedTargetIsKilled: Data1 VAR 6d54
+detonationAnimTimer: Data1 VAR 6d56
 gridRes2: Data1 VAR 6d58
 placedTileResult: Data1 VAR 6f58
 gridRes3: Data1 VAR 6faa
-previousPositionShown: Data1 VAR 70aa
-g_samShowTtl: Data1 VAR 70ac
+viewInSolidFlag: Data1 VAR 70aa
+escortsAlertTimerFloor: Data1 VAR 70ac
 val_3dt: Data1 VAR 70b4
 stallSpeedScaled: Data1 VAR 804e
 gridResWorld: Data1 VAR 8050
 firedMissileSlot: Data1 VAR 8090
 airspeed: Data1 VAR 8094
-g_enemyAircraftCount: Data1 VAR 8096
+pursuersNear: Data1 VAR 8096
 camOrientMatrix: Data1 VAR 8098
 var_749: Data1 VAR 809e
 var_750: Data1 VAR 80a4
-g_camSnapshots: Data1 VAR 80aa
+oldSnapshotsRing: Data1 VAR 80aa
 var_752: Data1 VAR 80ac
 var_753: Data1 VAR 80ae
 var_754: Data1 VAR 80b0
@@ -1252,7 +1252,7 @@ var_755: Data1 VAR 80b2
 var_756: Data1 VAR 80b4
 var_757: Data1 VAR 80b6
 var_758: Data1 VAR 80b8
-g_flightKnots: Data1 VAR 81aa
+currentSpeedKnots: Data1 VAR 81aa
 targetObjectTable: Data1 VAR 81ac
 var_762: Data1 VAR 81b0
 var_763: Data1 VAR 81b2
@@ -1263,22 +1263,22 @@ var_767: Data1 VAR 81ba
 var_768: Data1 VAR 865c
 objectPointXSlots: Data1 VAR 865e
 bulletEntryCount: Data1 VAR 86f4
-g_curThrustVal: Data1 VAR 86f6
-g_takeoffNorthDir: Data1 VAR 86f8
+jetThrottleSpeed: Data1 VAR 86f6
+startYDirection: Data1 VAR 86f8
 var_773: Data1 VAR 86fa
 mapCellSides: Data1 VAR 86fc
-g_dangerWarningFrames: Data1 VAR 87fc
+alertStateFrames: Data1 VAR 87fc
 objectPointYSlots: Data1 VAR 87fe
 targetData: Data1 VAR 8894
 word_3B146: Data1 VAR 8896
-g_playerTargetIndex: Data1 VAR 8898
+playerTargetIndex: Data1 VAR 8898
 word_3B14A: Data1 VAR 889a
 word_3B14C: Data1 VAR 889c
 word_3B158: Data1 VAR 88a8
 word_3B15A: Data1 VAR 88aa
 word_3B15E: Data1 VAR 88ae
-shapePoolZIndices: Data1 VAR 88b8
-camEyeX: Data1 VAR 894e
+objectPointZSlots: Data1 VAR 88b8
+camWorldX: Data1 VAR 894e
 var_787: Data1 VAR 8950
 mapPlaneList: Data1 VAR 8952
 var_789: Data1 VAR 8954
@@ -1309,12 +1309,12 @@ word_3B234: Data1 VAR 8984
 var_817: Data1 VAR 8986
 byte_3B23E: Data1 VAR 898e
 var_819: Data1 VAR 8990
-g_missileTonePause: Data1 VAR 8c22
+autoLockPauseFrames: Data1 VAR 8c22
 camWorldY: Data1 VAR 8c24
 var_822: Data1 VAR 8c26
 aimPointX: Data1 VAR 8c28
-g_ourLiftForce: Data1 VAR 8c2a
-g_currentWreckFallVel: Data1 VAR 8c2c
+trimAngleOfAttack: Data1 VAR 8c2a
+debrisClimbRate: Data1 VAR 8c2c
 camWorldZ: Data1 VAR 8c2e
 aimPointY: Data1 VAR 8c30
 hercMode: Data1 VAR 8c32
@@ -1326,10 +1326,10 @@ var_833: Data1 VAR 8c39
 var_834: Data1 VAR 8c3a
 byte_3B4EC: Data1 VAR 8c3c
 aimPointZ: Data1 VAR 8d26
-g_playerWorldX: Data1 VAR 8f2a
+playerJetFinePosX: Data1 VAR 8f2a
 var_838: Data1 VAR 8f2c
-g_lastShotTimeLeft: Data1 VAR 8f2e
-foundTile: Data1 VAR 8f30
+lastProjectileHitTimeLeft: Data1 VAR 8f2e
+hitTileObject: Data1 VAR 8f30
 word_3B7E2: Data1 VAR 8f32
 word_3B7E4: Data1 VAR 8f34
 word_3B7E6: Data1 VAR 8f36
@@ -1340,89 +1340,89 @@ byte_3B7EE: Data1 VAR 8f3e
 byte_3B7EF: Data1 VAR 8f3f
 byte_3B7F0: Data1 VAR 8f40
 byte_3B7F1: Data1 VAR 8f41
-g_playerPlaneWorldNorth: Data1 VAR 8f48
+playerJetFinePosY: Data1 VAR 8f48
 var_852: Data1 VAR 8f4a
-g_missionTracks: Data1 VAR 8f4c
-g_shapeVertValuesX: Data1 VAR 954c
+missionTrackRecords: Data1 VAR 8f4c
+pointVertPoolOfX: Data1 VAR 954c
 var_854: Data1 VAR 8f4e
 var_855: Data1 VAR 8f4f
 var_856: Data1 VAR 8f50
 var_857: Data1 VAR 8f51
-g_ejectSequence: Data1 VAR 958c
-g_modelCornerYTable: Data1 VAR 958e
-g_scopeRangeArcDistance: Data1 VAR 95ce
-g_modelCornerPoolZ: Data1 VAR 95d0
-g_cameraViewKind: Data1 VAR 95e0
-g_waypointAngle: Data1 VAR 95e2
+ejected: Data1 VAR 958c
+pointVertPoolOfY: Data1 VAR 958e
+scopePingDist: Data1 VAR 95ce
+pointVertPoolOfZ: Data1 VAR 95d0
+curViewNo: Data1 VAR 95e0
+navBearingAngle: Data1 VAR 95e2
 lookPitchAngle: Data1 VAR 95e4
 arcLabelTarget: Data1 VAR 95e6
 skyFillNo: Data1 VAR 95e8
-g_globeBufferRadii: Data1 VAR 95ec
-ourHitGridX: Data1 VAR 960c
+horizonRadiuses: Data1 VAR 95ec
+recentBlastSiteXPos: Data1 VAR 960c
 surfaceGroundHeight: Data1 VAR 960e
-playerPlaneTacmapX: Data1 VAR 9610
-g_shotDownMapX: Data1 VAR 9612
-waterHitName: Data1 VAR 9614
-g_lastHitSitePosY: Data1 VAR 9618
-g_modelFormatMagic: Data1 VAR 961a
-g_startState: Data1 VAR 961c
-g_hitSiteAlt: Data1 VAR 961e
-playerMapYNow: Data1 VAR 9620
+jetCoarsePosX: Data1 VAR 9610
+shotDownPlaneX: Data1 VAR 9612
+waterWreckShape: Data1 VAR 9614
+recentBlastSiteYPos: Data1 VAR 9618
+modelsSignatureFound: Data1 VAR 961a
+gameStartup: Data1 VAR 961c
+recentBlastSiteZPos: Data1 VAR 961e
+jetCoarsePosY: Data1 VAR 9620
 mapObjTotal: Data1 VAR 9622
-g_unusedFlagHistoryA: Data1 VAR 9624
-g_shotDownMapY: Data1 VAR 9626
+unusedEventFrameA: Data1 VAR 9624
+shotDownPlaneY: Data1 VAR 9626
 byte_3BED8: Data1 VAR 9628
-g_ringScopeBegin: Data1 VAR 968c
-g_threatScopeRingEndAngle: Data1 VAR 968e
+scopeArcStartEdge: Data1 VAR 968c
+scopeArcEndsAt: Data1 VAR 968e
 gunDamageTally: Data1 VAR 96e0
 callRegsSet: Data1 VAR 96e2
 byte_3BF93: Data1 VAR 96e3
-g_unusedEventPrevB: Data1 VAR 96f0
-shotDownPosAlt: Data1 VAR 96f2
+unusedEventFramesBeforeB: Data1 VAR 96f0
+shotDownPlaneHeight: Data1 VAR 96f2
 unitSideTable: Data1 VAR 96f4
-g_glidePathSymbolRow: Data1 VAR 9758
-g_aamLockOnFlag: Data1 VAR 975a
+flightPathCueRow: Data1 VAR 9758
+lockHeldFlag: Data1 VAR 975a
 stickRollDemand: Data1 VAR 975e
 commWorldFarToNear: Data1 VAR 9760
 lastKeyPress: Data1 VAR 9762
-g_unusedEventHistOldest: Data1 VAR 9764
-g_pointDepth: Data1 VAR 9766
+unusedEventsFlagOldestFrame: Data1 VAR 9764
+screenProjectedDist: Data1 VAR 9766
 scopeClipBoundXMin: Data1 VAR 9768
 scopeClipBoundYMin: Data1 VAR 976a
-g_viewTargetX: Data1 VAR 976c
+lookTargetWorldX: Data1 VAR 976c
 var_904: Data1 VAR 976e
 bombTargetIdx: Data1 VAR 9770
-g_viewTargetY: Data1 VAR 9774
+lookTargetWorldY: Data1 VAR 9774
 var_907: Data1 VAR 9776
-crashViewpointMapX: Data1 VAR 9778
-groundObjectShape: Data1 VAR 977a
-g_viewTargetZ: Data1 VAR 977c
+pilotViewXMap: Data1 VAR 9778
+groundWreckageObjectShape: Data1 VAR 977a
+lookTargetWorldZ: Data1 VAR 977c
 viewTargetObj: Data1 VAR 977e
-g_crashCameraPosY: Data1 VAR 978a
+pilotViewYCoord: Data1 VAR 978a
 var_913: Data1 VAR 978e
-g_crashCameraPosZ: Data1 VAR 9790
+pilotViewZMap: Data1 VAR 9790
 tacmapZoomShiftBits: Data1 VAR 9792
 word_3C044: Data1 VAR 9794
 mapPlanesNumber: Data1 VAR 9796
 var_918: Data1 VAR 9798
-g_leftMfdDisplayPage: Data1 VAR 97ea
+leftScreenDisplayState: Data1 VAR 97ea
 enemyWarningState: Data1 VAR 97ec
-g_infoDisplayKind: Data1 VAR 97ee
-g_deckLandingAngle: Data1 VAR 97f0
+rightPanelState: Data1 VAR 97ee
+deckCounter: Data1 VAR 97f0
 placeNames: Data1 VAR 97f2
 var_924: Data1 VAR 97f4
 landingBaseIndex: Data1 VAR 98ba
 mapDetailLevel: Data1 VAR 98bc
 worldStrBuf: Data1 VAR 98be
-g_activeWeaponId: Data1 VAR 9bac
-g_scopeLimitRight: Data1 VAR 9bae
+curCombatMode: Data1 VAR 9bac
+scopeClipBoundXMax: Data1 VAR 9bae
 terrainTileStarts: Data1 VAR 9bb0
-g_currentDrawPage: Data1 VAR 9cf0
-g_lineBoundYMax: Data1 VAR 9cf2
-g_stickPitchUp: Data1 VAR 9cf4
-g_minimumSafeSpeed: Data1 VAR 9cf6
+currentBufPage: Data1 VAR 9cf0
+scopeLimitBoundYMax: Data1 VAR 9cf2
+joyElevatorDemand: Data1 VAR 9cf4
+slowestLevelAirspeed: Data1 VAR 9cf6
 nextTileObj: Data1 VAR 9cf8
-g_eyeHeadingAngle: Data1 VAR 9cfa
+lookHeadingAngle: Data1 VAR 9cfa
 var_937: Data1 VAR 9cfb
 tracerTrailList: Data1 VAR 9cfc
 word_3C5AE: Data1 VAR 9cfe
@@ -1430,21 +1430,21 @@ word_3C5B0: Data1 VAR 9d00
 word_3C5B2: Data1 VAR 9d02
 word_3C5B4: Data1 VAR 9d04
 word_3C5B6: Data1 VAR 9d06
-g_drawBoundsX: Data1 VAR 9dec
+curPaddingX: Data1 VAR 9dec
 firstBaseIndex: Data1 VAR 9dee
-ladderGeeFlag: Data1 VAR 9df0
-g_viewLimitY: Data1 VAR 9df2
-g_seekerCirclePosX: Data1 VAR 9df4
+pitchLadderVisible: Data1 VAR 9df0
+curPaddingY: Data1 VAR 9df2
+missileSeekerCirclePosX: Data1 VAR 9df4
 commonInfo: Data1 VAR 9df6
 var_950: Data1 VAR 9df8
-threatRadarMode: Data1 VAR 9dfa
-airMissileSeekerY: Data1 VAR 9dfc
-g_ticksPerFrame: Data1 VAR 9dfe
+siteIsRadar: Data1 VAR 9dfa
+missileSeekerCirclePosY: Data1 VAR 9dfc
+ticksOfFrame: Data1 VAR 9dfe
 var_954: Data1 VAR a000
-g_viewDirectionOffset: Data1 VAR a002
+eyeDirectionDelta: Data1 VAR a002
 gfxBufSeg: Data1 VAR a004
-g_climbDescentRate: Data1 VAR a006
-g_proj3d: Data1 VAR a008
+climbRateY: Data1 VAR a006
+projectedViewpoint: Data1 VAR a008
 var_959: Data1 VAR a00a
 var_960: Data1 VAR a00c
 var_961: Data1 VAR a00e

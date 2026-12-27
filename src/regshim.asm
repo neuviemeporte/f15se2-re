@@ -187,7 +187,7 @@ _gfx_setBlitOffsetReg endp
 ; Preserve ES: MGRAPHIC's slot is hand-asm that leaves ES untouched, but the C
 ; body loads ES (gfx_getState + the per-row page writes leave ES=curPageSeg).
 ; The 3D polygon rasterizer (egmodel.asm renderPrimitiveCommand loc_1929) calls
-; this as its last act and then RETs into renderPrimitiveList, which reads the
+; this as its last act and then RETs into drawDisplayList, which reads the
 ; next primitive's command bytes via ES:SI (the model far ptr). If ES is left
 ; pointing at the page buffer, the next vertex-count byte is read from the wrong
 ; segment -> garbage count -> the loc_18AB edge loop runs on garbage and the
@@ -284,13 +284,13 @@ _gfx_drawStringUnclipped proc far   ; slot 0x06 — full clip chain
 _gfx_drawStringUnclipped endp
 
 ; Slot 0x0b — BX=row, DX=orientation, CX=mode-gate, SI=ladder variant; the HUD
-; pitch-ladder renderer (eghud.asm drawInstrumentGauges loads BX/DX/CX/SI then
+; pitch-ladder renderer (eghud.asm drawHudTapes loads BX/DX/CX/SI then
 ; `call far ptr gfx_complexRender`). MGRAPHIC's slot is register-called and reads
 ; its geometry table via a relocated `mov ds,<dataseg>`; our C body carries the
 ; baked table, so just marshal the registers into the cdecl impl. Args pushed
 ; right-to-left: si, cx, dx, bx. MGRAPHIC brackets its body with push ds/es ..
 ; pop es/ds (it sets DS=dataseg, ES=curPageSeg internally); mirror that so the
-; caller's DS/ES survive (drawInstrumentGauges keeps BP/model regs across calls).
+; caller's DS/ES survive (drawHudTapes keeps BP/model regs across calls).
 _gfx_complexRender proc far
     push ds
     push es

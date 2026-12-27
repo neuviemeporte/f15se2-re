@@ -140,8 +140,8 @@ void game_init(void) {
 #endif
     /* sound driver name is read by start.exe (PC-speaker check) in both builds */
     strcpyFar(SOUND_DRIVER, commSegment, COMM_SNDOVL_NAME_OFFSET, strlen(SOUND_DRIVER));
-    writeWordFar(commSegment, COMM_SETUP_DONE_OFFSET, 1);
-    writeWordFar(commSegment, COMM_SETUP_GFXMODE_OFFSET, 'M'); /* mcga */
+    writeWordFar(commSegment, COMM_LANDINGTYPE_OFFSET, 1);
+    writeWordFar(commSegment, COMM_TRAININGFLAG_OFFSET, 'M'); /* mcga */
 
 #ifndef NO_ASM
     /* load sound, misc and video driver overlays */

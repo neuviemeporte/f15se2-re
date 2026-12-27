@@ -12,7 +12,7 @@ PUBLIC _pollJoystick
 PUBLIC readJoyPort
 PUBLIC normalizeJoyAxis
 PUBLIC _saveJoystickData
-PUBLIC _copyJoystickData
+PUBLIC _loadJoystickData
 PUBLIC _joyAxes
 
 _DATA segment
@@ -152,8 +152,8 @@ _saveJoystickData proc far
     ret
 _saveJoystickData endp
 
-; void far copyJoystickData(const int far *data)
-_copyJoystickData proc far
+; void far loadJoystickData(const int far *data)
+_loadJoystickData proc far
     mov bx,sp
     push si
     push di
@@ -170,7 +170,7 @@ _copyJoystickData proc far
     pop di
     pop si
     ret
-_copyJoystickData endp
+_loadJoystickData endp
 
 JOYSTICK_TEXT ends
 

@@ -9,6 +9,6 @@ struct SpanBuffers {
     int16 minX[220]; /* per-scanline left edge  (reset to 0xFFFF) */
     int16 maxX[220]; /* per-scanline right edge (reset to 0) */
 };
-extern struct SpanBuffers g_spanBuf;
+extern struct SpanBuffers spanBuf;
 
 #endif /* F15_SE2_EG3DRAST */

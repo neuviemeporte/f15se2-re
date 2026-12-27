@@ -1,12 +1,12 @@
 #ifndef F15_SE2_CONST
 #define F15_SE2_CONST
 
-#define IRQ_VIDEO 0x10
+#define INT_VIDEO 0x10
 
 #define DOS_ERROR_RMDIR 0x10
-#define HALLFAME_RECORDSZ 32
+#define PILOT_SIZE 32
 
-/* Values of Game.theater, in the order of worldFiles[] and scenarioPlh[]. */
+/* Values of Game.theater, in the order of worldFiles[] and theaterFiles[]. */
 #define THEATER_LIBYA 0
 #define THEATER_PERSIAN_GULF 1
 #define THEATER_VIETNAM 2
@@ -26,7 +26,7 @@
 #define DIFFICULTY_VETERAN 2
 #define DIFFICULTY_ACE 3
 #define DIFFICULTY_DEMO 4 /* egame plays it as DIFFICULTY_VETERAN on autopilot */
-#define HALLFAME_RECORDSZ 32
+#define PILOT_SIZE 32
 #define HALLFAME_SLOTS 8
 
 #define MPS_TIMEOUT 120

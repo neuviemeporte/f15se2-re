@@ -237,8 +237,8 @@ void FAR CDECL gfx_dacCycle(void) {
     ((void(FAR *)(void))gfxFarTableExported[46])();
 }
 
-/* Slot 0x2f: gfx_setFont */
-int16 FAR CDECL gfx_setFont(uint16 ch, uint16 fontIdx) {
+/* Slot 0x2f: gfx_charWidth */
+int16 FAR CDECL gfx_charWidth(uint16 ch, uint16 fontIdx) {
     return ((int16(FAR *)(uint16, uint16))gfxFarTableExported[47])(ch, fontIdx);
 }
 
@@ -417,7 +417,7 @@ void FAR CDECL gfx_setMonoFlag(uint16 mono) {
     ((void(FAR *)(uint16))gfxFarTableExported[82])(mono);
 }
 
-/* Slot 0x53: gfx_getCurPage */
-void FAR CDECL gfx_getCurPage(int16 page) {
+/* Slot 0x53: gfx_nop53 */
+void FAR CDECL gfx_nop53(int16 page) {
     ((void(FAR *)(uint16))gfxFarTableExported[83])(page);
 }

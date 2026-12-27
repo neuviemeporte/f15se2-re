@@ -30,7 +30,7 @@ EXTRN _gfxFarTableExported:WORD
 
 ; Clipped glyph-string draw. MGRAPHIC's glyph engine lives in the register-called
 ; slots 0x01-0x06 (the misnamed gfx_fillDirty/blitTransparent/blitVariant/
-; copyBlock/drawStringUnclipped): BP = param-block (g_tapeTextN descriptor:
+; copyBlock/drawStringUnclipped): BP = param-block (tapeTextN descriptor:
 ; page/colour/x/y/font + clip rect), BX = string. The slot index selects which
 ; clip-stage chain runs (vertical clip for the speed/altitude tape, horizontal
 ; for the compass strip, etc.), so the HUD passes the exact slot the original
@@ -128,7 +128,7 @@ _gfx_drawLine proc far
 _gfx_drawLine endp
 
 ; Slot 0x25 (gfxFarTableExported[37]) — BX = near offset of the per-scanline
-; span buffer (g_spanBuf.minX), AX = yMin, CX = yMax; flush the accumulated
+; span buffer (spanBuf.minX), AX = yMin, CX = yMax; flush the accumulated
 ; spans into the current page. cdecl args (far):
 ;   [bp+6]=spanBuf [bp+8]=yMin [bp+10]=yMax
 _gfx_dirtyRect proc far

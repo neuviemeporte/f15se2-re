@@ -20,7 +20,7 @@ void waitForKeyOrJoy(void) {
             if (misc_checkKeyBuf() == 0) {
                 break;
             }
-        } while (misc_readJoystick(0) == 0);
+        } while (misc_readJoyButton(0) == 0);
         if (misc_checkKeyBuf() != 0) {
             // BUGFIX: key is not set when the joystick ends the wait, so what is left on the stack can be taken for Alt-Q.
 #ifdef BUGFIX
@@ -35,7 +35,7 @@ void waitForKeyOrJoy(void) {
     if (key == KEYCODE_ALTQ || cbreakHit != 0) {
         cleanup();
         if (cbreakHit != 0) {
-            restoreCbreakHandler();
+            restoreCBreakHandler();
         }
         exit(0);
     }

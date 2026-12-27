@@ -78,7 +78,7 @@ void FAR CDECL gfx_flipPage(void) {
     gfx_waitRetrace();
 }
 
-static const uint8 g_palettes[5][48] = {
+static const uint8 palettes[5][48] = {
     /* Palette 0: standard VGA 16-color */
     {0x00, 0x00, 0x00, 0x00, 0x00, 0x2a, 0x00, 0x2a, 0x00, 0x00, 0x2a, 0x2a,
      0x2a, 0x00, 0x00, 0x2a, 0x00, 0x2a, 0x2a, 0x15, 0x00, 0x2a, 0x2a, 0x2a,
@@ -110,7 +110,7 @@ void FAR CDECL gfx_setDac(uint16 palIdx) {
     if (palIdx > 4) return;
 
     /* set a block of DAC registers */
-    biosVideo(0x1012, 0, 16, F15_DATA(uint8, gfx_getState(), g_palettes[palIdx]));
+    biosVideo(0x1012, 0, 16, F15_DATA(uint8, gfx_getState(), palettes[palIdx]));
     gfx_waitRetrace();
 }
 
@@ -119,20 +119,20 @@ void FAR CDECL gfx_setDacAnimCount(uint16 count) {
     gfx_getState()->dacCounter = (uint8)count;
 }
 
-static const uint8 g_dacFirePalette[16][3] = {
+static const uint8 dacFirePalette[16][3] = {
     {0x00, 0x00, 0x00}, {0x00, 0x00, 0x2a}, {0x00, 0x2a, 0x00}, {0x00, 0x2a, 0x2a}, {0x2a, 0x00, 0x00}, {0x2a, 0x00, 0x2a}, {0x2a, 0x15, 0x00}, {0x2a, 0x2a, 0x2a}, {0x15, 0x15, 0x15}, {0x15, 0x15, 0x3f}, {0x15, 0x3f, 0x15}, {0x15, 0x3f, 0x3f}, {0x3f, 0x15, 0x15}, {0x3f, 0x15, 0x3f}, {0x3f, 0x3f, 0x15}, {0x3f, 0x3f, 0x3f}};
-static const uint8 g_dacFireIndex[4] = {0x0c, 0x04, 0x0c, 0x0e};
+static const uint8 dacFireIndex[4] = {0x0c, 0x04, 0x0c, 0x0e};
 
 /* Slot 0x2e: once per frame, move on the colour that fire and warnings blink in, */
 /* and the screen shake.                                                          */
 void FAR CDECL gfx_dacCycle(void) {
     GfxState FAR *s = gfx_getState();
     uint16 phase = s->dacPhase * 5 + 1;
-    const uint8 FAR *color = F15_DATA(uint8, s, g_dacFireIndex);
+    const uint8 FAR *color = F15_DATA(uint8, s, dacFireIndex);
     uint8 reg, jitter;
 
     s->dacPhase = phase;
-    color = F15_DATA(uint8, s, g_dacFirePalette[0]) + color[phase & 3] * 3;
+    color = F15_DATA(uint8, s, dacFirePalette[0]) + color[phase & 3] * 3;
 
     /* the same colour in each of the 8 shades (0x8d to 0xfd), and the plain one */
     reg = 0x8d;
@@ -475,7 +475,7 @@ void gfx_drawLine_impl(uint16 x1, uint16 y1, uint16 x2, uint16 y2) {
 struct TapeScale {
     uint16 column, firstRow, lastRow;
 };
-static const struct TapeScale g_tapeScales[4] = {
+static const struct TapeScale tapeScales[4] = {
     {71, 26, 86}, {248, 26, 86}, {120, 68, 98}, {200, 68, 98}};
 
 /* Slot 0x0b: draw the ticks of a scale, 2 rows apart and upwards. Every 5th is 2
@@ -484,7 +484,7 @@ static const struct TapeScale g_tapeScales[4] = {
  * the left scale and 2 for the right one */
 void gfx_complexRender_impl(int16 startRow, int16 firstLabel, int16 smallHud, int16 side) {
     GfxState FAR *s = gfx_getState();
-    const struct TapeScale FAR *scale = F15_DATA(struct TapeScale, s, g_tapeScales);
+    const struct TapeScale FAR *scale = F15_DATA(struct TapeScale, s, tapeScales);
     uint8 FAR *pixel;
     uint16 row = startRow - 1;
     uint16 firstRow, skipped, tick = 0;
@@ -520,23 +520,23 @@ void gfx_complexRender_impl(int16 startRow, int16 firstLabel, int16 smallHud, in
 /* ===================================================================== */
 
 /* Advance width of the characters from 0x20 on. */
-static const uint8 g_font0_widths[96] = {
+static const uint8 font0_widths[96] = {
     4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
     4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
     4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4};
-static const uint8 g_font1_widths[96] = {
+static const uint8 font1_widths[96] = {
     5, 2, 4, 7, 6, 8, 8, 2, 3, 3, 6, 6, 3, 4, 2, 8, 8, 3, 6, 6, 7, 6, 6, 6, 6, 6, 2, 3, 5, 5, 5, 6,
     8, 8, 6, 7, 8, 6, 6, 8, 8, 2, 6, 6, 6, 8, 8, 8, 6, 8, 6, 6, 6, 6, 6, 8, 8, 8, 8, 4, 8, 4, 6, 8,
     2, 6, 6, 5, 6, 6, 4, 6, 6, 2, 3, 6, 2, 8, 6, 6, 6, 6, 5, 6, 4, 6, 6, 8, 6, 6, 6, 4, 2, 4, 5, 8};
-static const uint8 g_font3_widths[96] = {
+static const uint8 font3_widths[96] = {
     3, 2, 4, 5, 4, 5, 5, 2, 3, 3, 6, 4, 3, 4, 2, 4, 5, 3, 5, 5, 5, 5, 5, 5, 5, 5, 2, 3, 4, 4, 4, 5,
     5, 5, 5, 5, 5, 5, 5, 5, 5, 2, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 4, 5, 6, 6, 6, 6, 6, 3, 6, 3, 4, 5,
     2, 4, 4, 4, 4, 4, 3, 4, 4, 2, 3, 4, 2, 6, 4, 4, 4, 4, 4, 4, 4, 4, 4, 6, 4, 4, 4, 4, 2, 3, 3, 5};
-static const uint8 g_font4_widths[96] = {
+static const uint8 font4_widths[96] = {
     4, 2, 4, 6, 4, 7, 6, 2, 3, 4, 4, 4, 3, 5, 2, 7, 5, 3, 5, 5, 6, 5, 5, 5, 5, 5, 2, 3, 4, 5, 4, 5,
     7, 6, 5, 6, 6, 5, 5, 7, 7, 2, 5, 5, 5, 6, 6, 7, 5, 7, 5, 5, 4, 5, 6, 8, 7, 8, 7, 3, 7, 3, 6, 6,
     2, 5, 5, 4, 5, 5, 3, 5, 5, 2, 3, 5, 2, 8, 5, 5, 5, 5, 5, 5, 4, 5, 6, 8, 5, 5, 5, 4, 2, 4, 5, 7};
-static const uint8 g_font5_widths[96] = {
+static const uint8 font5_widths[96] = {
     3, 2, 4, 5, 4, 5, 5, 2, 3, 3, 6, 4, 3, 4, 2, 4, 5, 3, 5, 5, 5, 5, 5, 5, 5, 5, 2, 3, 4, 4, 4, 5,
     5, 5, 5, 5, 5, 5, 5, 5, 5, 2, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 4, 5, 6, 6, 6, 6, 6, 3, 6, 3, 4, 5,
     2, 4, 4, 4, 4, 4, 3, 4, 4, 2, 3, 4, 2, 6, 4, 4, 4, 4, 4, 4, 4, 4, 4, 6, 4, 4, 4, 4, 2, 3, 3, 5};
@@ -547,21 +547,21 @@ struct Font {
     const uint8 *bitmaps;
     int16 height;
 };
-static const struct Font g_fonts[8] = {
-    {g_font0_widths, (const uint8 *)g_font0_bitmaps, 5}, /* the HUD */
-    {g_font1_widths, (const uint8 *)g_font1_bitmaps, 8},
+static const struct Font fonts[8] = {
+    {font0_widths, (const uint8 *)font0_bitmaps, 5}, /* the HUD */
+    {font1_widths, (const uint8 *)font1_bitmaps, 8},
     {NULL, NULL, 0},
-    {g_font3_widths, (const uint8 *)g_font3_bitmaps, 6},
-    {g_font4_widths, (const uint8 *)g_font4_bitmaps, 7},
-    {g_font5_widths, (const uint8 *)g_font5_bitmaps, 6},
+    {font3_widths, (const uint8 *)font3_bitmaps, 6},
+    {font4_widths, (const uint8 *)font4_bitmaps, 7},
+    {font5_widths, (const uint8 *)font5_bitmaps, 6},
     {NULL, NULL, 0},
     {NULL, NULL, 0}};
 #define NO_GLYPH_WIDTH 8
 
 /* Slot 0x2f: the width of a character. */
-int16 FAR CDECL gfx_setFont(uint16 ch, uint16 fontIdx) {
+int16 FAR CDECL gfx_charWidth(uint16 ch, uint16 fontIdx) {
     GfxState FAR *s = gfx_getState();
-    const struct Font FAR *font = F15_DATA(struct Font, s, g_fonts) + fontIdx;
+    const struct Font FAR *font = F15_DATA(struct Font, s, fonts) + fontIdx;
     if (fontIdx >= 8) return NO_GLYPH_WIDTH;
     if (ch >= 0x80) return 0; /* changes the colour */
     if (ch < 0x20 || !font->widths) return NO_GLYPH_WIDTH;
@@ -614,7 +614,7 @@ void gfx_drawStringClipped_impl(int16 *text, const char *string, int16 clipFlags
         if (bottom >= PAGE_HEIGHT) bottom = PAGE_HEIGHT - 1;
     }
 
-    font = F15_DATA(struct Font, s, g_fonts) + (text[TEXT_FONT] & 7);
+    font = F15_DATA(struct Font, s, fonts) + (text[TEXT_FONT] & 7);
     widths = F15_DATA(uint8, s, font->widths);
     color = (uint8)text[TEXT_COLOR];
     x = text[TEXT_X];
@@ -755,7 +755,7 @@ static void fillSlotTable(void) {
     gfxSlotTable[0x2c] = (GfxSlotFn)gfx_dacAnimate;
     gfxSlotTable[0x2d] = (GfxSlotFn)gfx_getDisplayPage;
     gfxSlotTable[0x2e] = (GfxSlotFn)gfx_dacCycle;
-    gfxSlotTable[0x2f] = (GfxSlotFn)gfx_setFont;
+    gfxSlotTable[0x2f] = (GfxSlotFn)gfx_charWidth;
     gfxSlotTable[0x30] = (GfxSlotFn)gfx_blitToCurrent;
     gfxSlotTable[0x31] = (GfxSlotFn)gfx_getAuxBufSize;
     gfxSlotTable[0x32] = (GfxSlotFn)gfx_getFreeMem;
@@ -833,7 +833,7 @@ void gfx_buildVirtualOverlay(uint16 ovlSeg) {
     }
     /* This runs in f15.exe, so DS is that of f15.exe. FP_SEG needs an lvalue. */
     {
-        void FAR *anchorFp = (void FAR *)g_fonts;
+        void FAR *anchorFp = (void FAR *)fonts;
         s->f15DataSeg = FP_SEG(anchorFp);
     }
 }
@@ -860,7 +860,7 @@ void gfx_buildVirtualOverlay(uint16 ovlSeg) {
  *   0x5a keybuf: mov ah,1; int 16h; jz empty; sub ax,ax; retf  (0 = key avail)
  *                empty: sub ax,ax; not ax; retf                (0xFFFF = empty)
  *   0x5b getkey: sub ah,ah; int 16h; retf  (raw BIOS AX: AH=scan, AL=ascii;
- *                callers in pollMenuInput mask &0xff when AL!=0)
+ *                callers in readMenuInput mask &0xff when AL!=0)
  *   0x5e clearKeyFlags: zero the low nibble of BDA 0040:0417 (shift state) */
 
 /* Slot 0x5a: 0 if a key is waiting, 0xFFFF if the buffer is empty. INT 16h
