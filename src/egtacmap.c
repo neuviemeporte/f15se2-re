@@ -34,31 +34,31 @@ void drawPanelText(int16, const char *, int16);
 void drawCenteredLabelBox(int16 panel, const char *text);
 int16 readScreenPixel(int16 screenX, int16 screenY);
 
-/* g_tacmapIndicators: HUD/tac-map indicator descriptor block (156 words). [0..2] are
-   the weapon-ammo X positions; [3..22] are four 5-word indicator rectangles
-   (x1,y1,x2,y2,color). The remaining tail is additional descriptor tables. */
-int16 g_tacmapIndicators[142] = {
-    65, 26, 101,
-    163, 191, 169, 197, 3,
-    180, 191, 186, 197, 3,
-    214, 191, 220, 197, 3,
-    197, 191, 203, 197, 3,
-    2, 133, 16, 138, 0,
-    287, 133, 297, 138, 0,
-    287, 144, 297, 149, 0,
-    287, 155, 297, 160, 0,
-    152, 114, 168, 117, 3,
-    152, 180, 168, 183, 3,
-    10, 116, 16, 120, 10,
-    19, 116, 25, 120, 10,
-    28, 116, 35, 120, 10,
-    10, 121, 16, 124, 10,
-    19, 121, 25, 124, 10,
-    28, 121, 35, 124, 10,
-    10, 125, 16, 128, 10,
-    19, 125, 25, 128, 10,
-    28, 125, 35, 128, 10,
-    4, 2, 30, 21, 13,
+/* X position of the ammo count for each of the three weapons. */
+int16 g_ammoCountX[3] = {65, 26, 101};
+/* The lamps on the panel, see switchIndicatorColor(). Only the first four are used. */
+struct PanelIndicator g_tacmapIndicators[20] = {
+    {163, 191, 169, 197, 3},
+    {180, 191, 186, 197, 3},
+    {214, 191, 220, 197, 3},
+    {197, 191, 203, 197, 3},
+    {2, 133, 16, 138, 0},
+    {287, 133, 297, 138, 0},
+    {287, 144, 297, 149, 0},
+    {287, 155, 297, 160, 0},
+    {152, 114, 168, 117, 3},
+    {152, 180, 168, 183, 3},
+    {10, 116, 16, 120, 10},
+    {19, 116, 25, 120, 10},
+    {28, 116, 35, 120, 10},
+    {10, 121, 16, 124, 10},
+    {19, 121, 25, 124, 10},
+    {28, 121, 35, 124, 10},
+    {10, 125, 16, 128, 10},
+    {19, 125, 25, 128, 10},
+    {28, 125, 35, 128, 10},
+    {4, 2, 30, 21, 13}};
+int16 unusedIndicatorWords[39] = {
     7, 55, 35, 59, 7, 89, 35, 80, 37, 101, 57, 47, 38,
     74, 54, 17, 46, 54, 66, 5, 54, 31, 71, 22, 29, 74,
     33, 3, 25, 6, 26, 52, 26, 65, 27, 4, 16, 8, 20};
@@ -162,7 +162,7 @@ void renderHudFrame(int16 unused) {
             setDrawColor(g_nightMode != 0 ? COLOR_RED : COLOR_BLACK);
             speedBarLen = clampRange((((g_minimumSafeSpeed - g_flightKnots) * 2) / 5) + 29, 0, 61);
             if (speedBarLen) drawViewportLine(72, 85 - speedBarLen, 72, 85);
-            drawViewportLine(247, 56, 247, clampRange(-((g_climbDescentRate >> 4) - 56), 20, 85));
+            drawViewportLine(247, 56, 247, clampRange(56 - (g_climbDescentRate >> 4), 20, 85));
             if ((ownAircraftFlags & PLAYERF_GEAR_UP) == 0 && (frameTick & 1) != 0 && gameVars->flightRealism != 0 && g_climbDescentRate < 0) {
                 climbMarkerY = (((targetObjectTable[landingBaseIndex].flags & TARGETF_CARRIER ? 0x100 : 0x80) / gameVars->flightRealism) >> 4) + 56;
                 setDrawColor(COLOR_WHITE);
@@ -192,7 +192,7 @@ void renderHudFrame(int16 unused) {
                     for (stepAngle = 0; stepAngle <= 0x100; stepAngle += 0x10) {
                         rawBearing = stepAngle << 8;
                         pointX = sinMul(rawBearing, 40) + 159;
-                        pointY = -(cosMul(rawBearing, 35) - 56);
+                        pointY = 56 - cosMul(rawBearing, 35);
                         if (stepAngle != 0) drawViewportLine(pointX, pointY, prevX, prevY);
                         prevX = pointX;
                         prevY = pointY;
@@ -217,20 +217,19 @@ void renderHudFrame(int16 unused) {
             drawViewportLine(wayIconX - 2, 15, wayIconX, 17);
             drawViewportLine(wayIconX, 17, wayIconX + 2, 15);
             drawViewportLine(wayIconX - 2, 15, wayIconX + 2, 15);
-            goto somewhere;
+        } else {
         }
-    somewhere:
         drawTacticalMap(g_currentDrawPage);
     }
     if (g_hudMsgTimer != 0 && ((g_cameraViewKind == VIEW_COCKPIT && g_halfScaleRender == 0) || (g_directorMode != 0))) {
-        drawStringActivePage(viewMessageText, -(((int16)strlen(viewMessageText) >> 1) - 40) * 4, 24, COLOR_WHITE);
+        drawStringActivePage(viewMessageText, (40 - ((int16)strlen(viewMessageText) >> 1)) * 4, 24, COLOR_WHITE);
         g_hudMsgTimer--;
         if (g_autopilotEngaged == 1) {
             drawStringActivePage("Press any key to play", 120, 1, g_nightMode != 0 ? 0xe : 0);
         }
     }
     if (g_dirMsgTimer != 0 && g_cameraViewKind == VIEW_COCKPIT && g_halfScaleRender == 0) {
-        drawStringActivePage(hudMsgShown, -(((int16)strlen(hudMsgShown) >> 1) - 40) * 4, 90, COLOR_WHITE);
+        drawStringActivePage(hudMsgShown, (40 - ((int16)strlen(hudMsgShown) >> 1)) * 4, 90, COLOR_WHITE);
         g_dirMsgTimer--;
     }
 }
@@ -323,7 +322,7 @@ void redrawTacMap(int16 centerX, int16 centerY) {
     g_mapCenterY = clampRange(centerY - cosMul(g_ourHead, 0x4000 >> g_mapZoomLevel), targetIdx, 0x7fff - targetIdx);
     loadColorPalette(commonInfo->gfxModeNum != 0 ? 0 : 3);
     gfx_setFadeSteps(19);
-    renderMapTerrain(g_mapTerrainMode, g_mapCenterX / 2, -(g_mapCenterY / 2 - 0x4000), 9 - g_mapZoomLevel);
+    renderMapTerrain(g_mapTerrainMode, g_mapCenterX / 2, 0x4000 - g_mapCenterY / 2, 9 - g_mapZoomLevel);
     if (gameVars->theater < THEATER_VIETNAM) {
         gfx_setFadeSteps(12);
     } else {
@@ -459,7 +458,7 @@ void drawMapRangeArc(int16 centerX, int16 centerY, int16 radius, int16 color, in
     }
     setDrawColor(color);
     for (dashBearing = startAngle; dashBearing <= endAngle; dashBearing += 0x10) {
-        angleFixed = *(uint8 *)&dashBearing << 8;
+        angleFixed = dashBearing << 8;
         x = sinMul(angleFixed, radius) + centerX;
         y = centerY - cosMul(angleFixed, radius);
         if ((uint16)x > 0xC000u) {
@@ -577,13 +576,12 @@ void drawColorPoint(int16 screenX, int16 screenY, int16 color) {
 
 // ==== seg000:0x9eb6 ====
 void switchIndicatorColor(int16 indicatorIdx, int16 color) {
-    if (g_hudVisible == 0) goto done;
-    if (*(g_tacmapIndicators + indicatorIdx * 5 + 7) != color) {
-        gfx_switchColor(g_pageFront, *(g_tacmapIndicators + indicatorIdx * 5 + 3), *(g_tacmapIndicators + indicatorIdx * 5 + 4), *(g_tacmapIndicators + indicatorIdx * 5 + 5), *(g_tacmapIndicators + indicatorIdx * 5 + 6), *(g_tacmapIndicators + indicatorIdx * 5 + 7), color);
-        gfx_switchColor(g_pageBack, *(g_tacmapIndicators + indicatorIdx * 5 + 3), *(g_tacmapIndicators + indicatorIdx * 5 + 4), *(g_tacmapIndicators + indicatorIdx * 5 + 5), *(g_tacmapIndicators + indicatorIdx * 5 + 6), *(g_tacmapIndicators + indicatorIdx * 5 + 7), color);
-        *(g_tacmapIndicators + indicatorIdx * 5 + 7) = color;
+    if (g_hudVisible == 0) return;
+    if (g_tacmapIndicators[indicatorIdx].color != color) {
+        gfx_switchColor(g_pageFront, g_tacmapIndicators[indicatorIdx].x1, g_tacmapIndicators[indicatorIdx].y1, g_tacmapIndicators[indicatorIdx].x2, g_tacmapIndicators[indicatorIdx].y2, g_tacmapIndicators[indicatorIdx].color, color);
+        gfx_switchColor(g_pageBack, g_tacmapIndicators[indicatorIdx].x1, g_tacmapIndicators[indicatorIdx].y1, g_tacmapIndicators[indicatorIdx].x2, g_tacmapIndicators[indicatorIdx].y2, g_tacmapIndicators[indicatorIdx].color, color);
+        g_tacmapIndicators[indicatorIdx].color = color;
     }
-done:;
 }
 
 #ifndef NO_ASM

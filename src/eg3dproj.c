@@ -75,94 +75,88 @@ void projectObjects(int16 heading, int16 rangeGate, int32 worldX, int32 worldY, 
     worldZ = g_proj3d.z;
     facingOctant = (uint16)(-heading + 0x1000) >> 13;
     mapDetailLevel = (g_currentDetailValue != DETAIL_LOW) ? 4 : 3;
-    goto outer_test;
-    do {
-        mapDetailLevel--;
-    outer_test:
-        if (mapDetailLevel < 1) {
-            return;
-        }
-        if (g_lodObjectCount[mapDetailLevel] == 0) {
-            continue;
-        }
-        scaled = scaleCoordToLod(mapDetailLevel, worldX);
-        tileX = (uint32)scaled >> 12;
-        fracX = (int16)scaled & 0xfff;
-        scaled = scaleCoordToLod(mapDetailLevel, worldY);
-        tileY = (uint32)scaled >> 12;
-        fracY = (int16)scaled & 0xfff;
-        scaled = scaleCoordToLod(mapDetailLevel, worldZ);
-        if ((uint32)scaled < 0x7FFFUL) {
-            g_objLocalZ = (int16)(((uint32)scaled < 2UL) ? 2UL : (uint32)scaled);
-            for (ringIdx = 0;; ringIdx++) {
-                if (mapDetailLevel == 4 && g_currentDetailValue >= DETAIL_HIGH) {
-                    if (ringIdx == 15) {
-                        break;
-                    }
-                    ofsX = DIR_GRID[facingOctant][ringIdx];
-                    ofsY = DIR_GRID[(facingOctant + 2) & 7][ringIdx];
-                    g_objLocalX = fracX - (ofsX << 12) - 0x800;
-                    g_objLocalY = fracY - (ofsY << 12) - 0x800;
-                    g_objRenderMode = 7;
-                    if (transformAndCullObjectFar(-g_objLocalX, -g_objLocalY, -g_objLocalZ) != 0) {
-                        goto next_iter;
-                    }
-                } else {
-                    if (ringIdx == 9) {
-                        break;
-                    }
-                    if (mapDetailLevel != 4 && g_currentDetailValue < DETAIL_HIGH && ringIdx < 4) {
-                        goto next_iter;
-                    }
-                    if (rangeGate < (int16)0xd555) {
-                        ofsX = g_neighborSampling.gridX[ringIdx];
-                        ofsY = g_neighborSampling.gridY[ringIdx];
-                    } else {
+    /* The start value needs its own line: relocations are ordered per 52 lines with code. */
+    for (; mapDetailLevel >= 1; mapDetailLevel--) {
+        if (g_lodObjectCount[mapDetailLevel] != 0) {
+            scaled = scaleCoordToLod(mapDetailLevel, worldX);
+            tileX = (uint32)scaled >> 12;
+            fracX = (int16)scaled & 0xfff;
+            scaled = scaleCoordToLod(mapDetailLevel, worldY);
+            tileY = (uint32)scaled >> 12;
+            fracY = (int16)scaled & 0xfff;
+            scaled = scaleCoordToLod(mapDetailLevel, worldZ);
+            if ((uint32)scaled < 0x7fff) {
+                g_objLocalZ = (int16)(((uint32)scaled < 2UL) ? 2UL : (uint32)scaled);
+                for (ringIdx = 0;; ringIdx++) {
+                    if (mapDetailLevel == 4 && g_currentDetailValue >= DETAIL_HIGH) {
+                        if (ringIdx == 15) {
+                            break;
+                        }
                         ofsX = DIR_GRID[facingOctant][ringIdx];
                         ofsY = DIR_GRID[(facingOctant + 2) & 7][ringIdx];
-                    }
-                    g_objLocalX = fracX - (ofsX << 12) - 0x800;
-                    g_objLocalY = fracY - (ofsY << 12) - 0x800;
-                }
-                setViewPosition(g_objLocalX, g_objLocalY, g_objLocalZ);
-                tileNum = process3dg(mapDetailLevel, tileX + ofsX, tileY + ofsY);
-                if (tileNum == -1) {
-                    goto next_iter;
-                }
-                if (ringIdx >= 4 || g_currentDetailValue >= DETAIL_HIGH) {
-                    g_objColorBase = (g_currentDetailValue == DETAIL_HIGH) ? 0 : ((uint8)mapDetailLevel << 8);
-                    nextTileObj = terrainTileStarts[mapDetailLevel][tileNum];
-                    for (itemIdx = 0; itemIdx < matrix3dt[mapDetailLevel][tileNum]; itemIdx++) {
-                        if (nextTileObj->shape & 0x80) {
-                            g_modelStreamPtr = g_world3dData + lookupTileEntry(mapDetailLevel, itemIdx, tileX + ofsX, tileY + ofsY);
-                            if (g_modelStreamPtr == (char FAR *)g_world3dData) {
-                                g_modelStreamPtr = g_world3dData + buf3d3[nextTileObj->shape & 0x7f];
-                            }
-                        } else {
-                            g_modelStreamPtr = g_world3dData + buf3d3[nextTileObj->shape];
+                        g_objLocalX = fracX - (ofsX << 12) - 0x800;
+                        g_objLocalY = fracY - (ofsY << 12) - 0x800;
+                        g_objRenderMode = 7;
+                        if (transformAndCullObjectFar(-g_objLocalX, -g_objLocalY, -g_objLocalZ) != 0) {
+                            goto next_iter;
                         }
-                        projectSceneObject(g_modelStreamPtr, 0, 0, 0,
-                                           nextTileObj->x,
-                                           nextTileObj->y,
-                                           nextTileObj->z);
-                        nextTileObj++;
-                        g_objColorBase++;
+                    } else {
+                        if (ringIdx == 9) {
+                            break;
+                        }
+                        if (mapDetailLevel != 4 && g_currentDetailValue < DETAIL_HIGH && ringIdx < 4) {
+                            goto next_iter;
+                        }
+                        if (rangeGate < (int16)0xd555) {
+                            ofsX = g_neighborSampling.gridX[ringIdx];
+                            ofsY = g_neighborSampling.gridY[ringIdx];
+                        } else {
+                            ofsX = DIR_GRID[facingOctant][ringIdx];
+                            ofsY = DIR_GRID[(facingOctant + 2) & 7][ringIdx];
+                        }
+                        g_objLocalX = fracX - (ofsX << 12) - 0x800;
+                        g_objLocalY = fracY - (ofsY << 12) - 0x800;
                     }
-                } else {
-                    if (mapDetailLevel == 4) {
+                    setViewPosition(g_objLocalX, g_objLocalY, g_objLocalZ);
+                    tileNum = process3dg(mapDetailLevel, tileX + ofsX, tileY + ofsY);
+                    if (tileNum == -1) {
+                        goto next_iter;
+                    }
+                    if (ringIdx >= 4 || g_currentDetailValue >= DETAIL_HIGH) {
+                        g_objColorBase = (g_currentDetailValue == DETAIL_HIGH) ? 0 : ((uint8)mapDetailLevel << 8);
                         nextTileObj = terrainTileStarts[mapDetailLevel][tileNum];
-                        g_modelStreamPtr = g_world3dData + buf3d3[nextTileObj->shape];
-                        g_objColorBase = 0x400;
-                        projectSceneObject(g_modelStreamPtr, 0, 0, 0,
-                                           nextTileObj->x,
-                                           nextTileObj->y,
-                                           nextTileObj->z);
+                        for (itemIdx = 0; itemIdx < matrix3dt[mapDetailLevel][tileNum]; itemIdx++) {
+                            if (nextTileObj->shape & 0x80) {
+                                g_modelStreamPtr = g_world3dData + lookupTileEntry(mapDetailLevel, itemIdx, tileX + ofsX, tileY + ofsY);
+                                if (g_modelStreamPtr == (char FAR *)g_world3dData) {
+                                    g_modelStreamPtr = g_world3dData + buf3d3[nextTileObj->shape & 0x7f];
+                                }
+                            } else {
+                                g_modelStreamPtr = g_world3dData + buf3d3[nextTileObj->shape];
+                            }
+                            projectSceneObject(g_modelStreamPtr, 0, 0, 0,
+                                               nextTileObj->x,
+                                               nextTileObj->y,
+                                               nextTileObj->z);
+                            nextTileObj++;
+                            g_objColorBase++;
+                        }
+                    } else {
+                        if (mapDetailLevel == 4) {
+                            nextTileObj = terrainTileStarts[mapDetailLevel][tileNum];
+                            g_modelStreamPtr = g_world3dData + buf3d3[nextTileObj->shape];
+                            g_objColorBase = 0x400;
+                            projectSceneObject(g_modelStreamPtr, 0, 0, 0,
+                                               nextTileObj->x,
+                                               nextTileObj->y,
+                                               nextTileObj->z);
+                        }
                     }
+                next_iter:;
                 }
-            next_iter:;
             }
         }
-    } while (1);
+    }
 }
 // Once implemented, try merging egame2.c + egame1e.c (if register spill doesn't affect codegen)
 

@@ -59,7 +59,7 @@ void drawTacticalMap(char page) {
         n += 2;
     }
     for (n = 0; n < mapPlanesNumber; n++) {
-        if ((mapPlaneList[n].flags.b[0] & AIRCRAFTF_PRESENT) && mapPlaneList[n].speed != 0) {
+        if ((mapPlaneList[n].flags & AIRCRAFTF_PRESENT) && mapPlaneList[n].speed != 0) {
             projectMapPoint(mapPlaneList[n].posX, mapPlaneList[n].posY);
             if (g_pointDepth != -1) {
                 if (g_activeWeaponId == WEAPONTYPE_AIR_TO_AIR && n == g_airTargetLock) {
@@ -68,7 +68,7 @@ void drawTacticalMap(char page) {
                 if (g_scopeSweepTimer > 0 && n == 0xffff - arcLabelTarget) {
                     drawMapMarkerBox(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, g_scopeLineColor);
                 }
-                symbolNum = mapPlaneList[n].heading.w - g_ourHead + 0x800;
+                symbolNum = mapPlaneList[n].heading - g_ourHead + 0x800;
                 altDiff = mapPlaneList[n].alt - g_playerViewAlt;
                 altClass = 0;
                 if (altDiff < -1000) {
@@ -91,7 +91,7 @@ void drawTacticalMap(char page) {
                     setDrawColor(COLOR_YELLOW);
                 }
                 if (sams[g_projectiles[n].specIdx].weaponClass == WCLASS_RADAR_3) {
-                    setDrawColor(*(char *)&gfxModeUnset != 0 ? COLOR_DARKGRAY : COLOR_FLAMING);
+                    setDrawColor((uint8)gfxModeUnset != 0 ? COLOR_DARKGRAY : COLOR_FLAMING);
                 }
                 if (!(g_projectiles[n].alt & 1)) {
                     setDrawColor(COLOR_LIGHTGRAY);

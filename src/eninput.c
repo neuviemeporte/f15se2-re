@@ -26,11 +26,12 @@ void waitForKeyOrJoy(void) {
 #ifdef BUGFIX
             key = 0;
 #endif
-            goto done;
+        } else {
+            key = misc_getKey();
         }
+    } else {
+        key = misc_getKey();
     }
-    key = misc_getKey();
-done:
     if (key == KEYCODE_ALTQ || cbreakHit != 0) {
         cleanup();
         if (cbreakHit != 0) {

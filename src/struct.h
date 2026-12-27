@@ -158,6 +158,13 @@ STATIC_ASSERT(sizeof(struct TerrainCountTable) == 64);
 
 #define TERRAINUNKSIZE 64
 
+// A lamp on the panel: the rectangle it covers and the color it has now
+struct PanelIndicator {
+    int16 x1, y1, x2, y2;
+    int16 color;
+};
+STATIC_ASSERT(sizeof(struct PanelIndicator) == 10);
+
 // used in egame.exe renderFrame, 16 bytes
 struct ViewSnapshot {
     int32 worldX;  // +0x00  camera world X
@@ -222,20 +229,11 @@ struct SimObject {
     int32 worldX;  // +0x08  world X position (integrated each frame)
     int32 worldY;  // +0x0C  world Y position
     // +0x10..0x24  per-object motion/AI state
-    union {
-        int16 w;
-        uint8 b[2];
-    } heading;   // +0x10  yaw; b[1] high byte = 180deg flip
-    int16 pitch; // +0x12
-    union {
-        int16 w;
-        uint8 b[2];
-    } bank;     // +0x14  roll/bank (3rd Euler arg); b[1] high-byte flip
-    int16 spec; // +0x16  index into aircraftTypes
-    union {
-        uint16 w;
-        uint8 b[2];
-    } flags;            // +0x18  AIRCRAFTF_*; b[0] low byte, b[1] high byte
+    int16 heading;      // +0x10  yaw
+    int16 pitch;        // +0x12
+    int16 bank;         // +0x14  roll/bank (3rd Euler arg)
+    int16 spec;         // +0x16  index into aircraftTypes
+    uint16 flags;       // +0x18  AIRCRAFTF_*
     int16 speed;        // +0x1A  velocity magnitude / fuel
     int16 timer;        // +0x1C  countdown
     int16 weaponType;   // +0x1E  AI weapon index (sams[] lookup)

@@ -88,7 +88,7 @@ void updateThreatTargeting(void) {
                         (mapEvents[scan].type == DECOY_CHAFF &&
                          (mode == WCLASS_RADAR_1 || mode == WCLASS_RADAR_2 ||
                           (mode == WCLASS_RADAR_3 &&
-                           -(g_difficulty * 12 - 0x40) >
+                           0x40 - g_difficulty * 12 >
                                abs(abs((int16)(newBearing - g_ourHead) >> 8) - 0x40))))) {
                         seekerLocked = samCanAcquireTarget(rocketNo, mapEvents[scan].mapX,
                                                            mapEvents[scan].mapY, g_playerViewAlt, mode);
@@ -105,7 +105,7 @@ void updateThreatTargeting(void) {
                         !(targetObjectTable[g_projectiles[rocketNo].targetRef].flags & TARGETF_TRACKING))
                         locked = 0;
                     if (g_projectiles[rocketNo].targetRef <= 0 &&
-                        !(mapPlaneList[-g_projectiles[rocketNo].targetRef].flags.b[0] & AIRCRAFTF_TRACKING))
+                        !(mapPlaneList[-g_projectiles[rocketNo].targetRef].flags & AIRCRAFTF_TRACKING))
                         locked = 0;
                 }
                 if (g_projectiles[rocketNo].speed < (sams[samType].maxSpeed >> 6) && (frameTick & 1))
@@ -115,7 +115,7 @@ void updateThreatTargeting(void) {
                 /* The player's air-to-air missiles go for the nearest aircraft they can see. */
                 if (mode == WCLASS_AIR_TO_AIR) {
                     for (scan = 0; scan < mapPlanesNumber; scan++) {
-                        if ((mapPlaneList[scan].flags.b[0] & AIRCRAFTF_PRESENT) &&
+                        if ((mapPlaneList[scan].flags & AIRCRAFTF_PRESENT) &&
                             mapPlaneList[scan].speed != 0) {
                             seekerLocked = samCanAcquireTarget(rocketNo, mapPlaneList[scan].posX,
                                                                mapPlaneList[scan].posY,
@@ -127,7 +127,7 @@ void updateThreatTargeting(void) {
                                 bestAlt = mapPlaneList[scan].alt;
                                 locked = 1;
                                 if (bestDist < 0x180) {
-                                    mapPlaneList[scan].flags.b[0] |= AIRCRAFTF_NEAR_MISS;
+                                    mapPlaneList[scan].flags |= AIRCRAFTF_NEAR_MISS;
                                     scheduleEventCheck(scan + VIEWOBJ_AIRCRAFT, 1);
                                 }
                             }
@@ -229,27 +229,27 @@ void updateThreatTargeting(void) {
                                                       (g_projectiles[rocketNo].speed << 7) / g_frameRateScaling);
             } else {
                 g_projectiles[rocketNo].alt += sinMul(g_projectiles[rocketNo].pitch,
-                                                      (int16)(*(uint8 *)&g_projectiles[rocketNo].speed << 8) / g_frameRateScaling);
+                                                      (int16)(g_projectiles[rocketNo].speed << 8) / g_frameRateScaling);
             }
             g_projectiles[rocketNo].mapX += sinMul(g_projectiles[rocketNo].heading, flatRange);
             g_projectiles[rocketNo].mapY -= cosMul(g_projectiles[rocketNo].heading, flatRange);
             (g_projectiles + rocketNo)->ttl--;
             if (rocketNo < 8) {
                 if (locked == 0)
-                    *(uint8 *)&g_projectiles[rocketNo].alt &= 0xfe;
+                    g_projectiles[rocketNo].alt &= ~1;
                 else
-                    *(uint8 *)&g_projectiles[rocketNo].alt |= 1;
+                    g_projectiles[rocketNo].alt |= 1;
             }
-            *(char *)&g_posVisibleFlag = 0;
+            g_posVisibleFlag &= 0xff00;
             if ((rocketNo & 3) == (frameTick & 3))
                 testWorldPosVisible(g_projectiles[rocketNo].mapX, g_projectiles[rocketNo].mapY, g_projectiles[rocketNo].alt);
 
             /* Hit the ground or an object. Bombs still destroy a target that is close enough. */
-            if (g_projectiles[rocketNo].alt < 0 || *(int8 *)&g_posVisibleFlag != 0) {
+            if (g_projectiles[rocketNo].alt < 0 || (g_posVisibleFlag & 0xff) != 0) {
                 ourHitGridX = g_projectiles[rocketNo].mapX;
                 g_lastHitSitePosY = g_projectiles[rocketNo].mapY;
                 g_hitSiteAlt = g_projectiles[rocketNo].alt;
-                explosionShakeTimer = 0xfffd;
+                explosionShakeTimer = -3;
                 g_lastShotTimeLeft = g_projectiles[rocketNo].ttl;
                 (g_projectiles + rocketNo)->ttl = 0;
                 strcpy(stringBuffer,
@@ -269,21 +269,20 @@ void updateThreatTargeting(void) {
                         g_hitSiteAlt = 0;
                     } else {
                         groundNum = findWaypointEntry(ourHitGridX, g_lastHitSitePosY);
-                        if (groundNum == -1 || (targetObjectTable[groundNum].flags & TARGETF_DESTROYED))
-                            goto msg_done;
-                        siteX = (int16)(placedTileResult->x >> 5);
-                        siteY = -((int16)(placedTileResult->y >> 5) - 0x8000);
-                        impactDist = rangeApprox(ourHitGridX - siteX, g_lastHitSitePosY - siteY);
-                        if (impactDist >= (uint16)(0x180 / (g_difficulty + 2)))
-                            goto msg_done;
-                        destroyGroundTarget(groundNum);
-                        strcat(stringBuffer, " destroyed by ");
-                        strcat(stringBuffer,
-                               missiles[g_projectiles[rocketNo].weaponIdx].longName);
-                        explosionShakeTimer = 8;
-                        g_hitSiteAlt = 0;
+                        if (groundNum != -1 && !(targetObjectTable[groundNum].flags & TARGETF_DESTROYED)) {
+                            siteX = (int16)(placedTileResult->x >> 5);
+                            siteY = 0x8000 - (int16)(placedTileResult->y >> 5);
+                            impactDist = rangeApprox(ourHitGridX - siteX, g_lastHitSitePosY - siteY);
+                            if (impactDist < (uint16)(0x180 / (g_difficulty + 2))) {
+                                destroyGroundTarget(groundNum);
+                                strcat(stringBuffer, " destroyed by ");
+                                strcat(stringBuffer,
+                                       missiles[g_projectiles[rocketNo].weaponIdx].longName);
+                                explosionShakeTimer = 8;
+                                g_hitSiteAlt = 0;
+                            }
+                        }
                     }
-                msg_done:
                     hudMessage(stringBuffer);
                 } else if (rocketNo >= 8 && g_projectiles[rocketNo].ttl > g_frameRateScaling * 2) {
                     strcat(stringBuffer, " ground impact");
@@ -409,25 +408,27 @@ extern const int16 ammoNumX[3] = {65, 26, 101};
 void destroyAircraft(int16 objIdx) {
     int16 eventType;
 
-    if (!(mapPlaneList[objIdx].flags.b[0] & AIRCRAFTF_SHOT_DOWN)) {
+    if (!(mapPlaneList[objIdx].flags & AIRCRAFTF_SHOT_DOWN)) {
         aircraftTypes[mapPlaneList[objIdx].spec].killCount += 1;
-        if (mapPlaneList[objIdx].flags.w & 0x800) {
+        if (mapPlaneList[objIdx].flags & 0x800) {
             enemyAirTotal--;
         }
         if (objIdx == g_padlockAircraft) {
             g_padlockAircraft = -1;
         }
-        mapPlaneList[objIdx].flags.b[0] |= AIRCRAFTF_SHOT_DOWN;
+        mapPlaneList[objIdx].flags |= AIRCRAFTF_SHOT_DOWN;
         g_smokeSourceIdx = -1;
         g_shotDownMapX = mapPlaneList[objIdx].posX;
         g_shotDownMapY = mapPlaneList[objIdx].posY;
         shotDownPosAlt = mapPlaneList[objIdx].alt;
         g_currentWreckFallVel = 0x80;
         eventType = 3;
-        appendMapEvent(eventType, (mapPlaneList[objIdx].flags.w & AIRCRAFTF_DETECTED_PLAYER ? 0x80 : 0) + mapPlaneList[objIdx].spec);
-        if (mapPlaneList[objIdx].speed != 0) goto done;
-        mapPlaneList[objIdx].flags.w &= AIRCRAFTF_PERSISTENT;
-    done:;
+        appendMapEvent(eventType, (mapPlaneList[objIdx].flags & AIRCRAFTF_DETECTED_PLAYER ? 0x80 : 0) + mapPlaneList[objIdx].spec);
+        if (mapPlaneList[objIdx].speed != 0) {
+            /* it falls down first */
+        } else {
+            mapPlaneList[objIdx].flags &= AIRCRAFTF_PERSISTENT;
+        }
     }
     strcpy(stringBuffer, aircraftTypes[mapPlaneList[objIdx].spec].name);
     makeSound(SOUND_EXPLOSION, 2);
@@ -453,7 +454,7 @@ void destroyGroundTarget(int16 targetIdx) {
             if (targetObjectTable[targetIdx].active == 0) {
                 eventType = 12;
             }
-            *((uint8 *)&targetObjectTable[targetIdx].flags) |= TARGETF_DESTROYED;
+            targetObjectTable[targetIdx].flags |= TARGETF_DESTROYED;
             targetObjectTable[targetIdx].active = 0;
             for (missionSlot = 0; missionSlot < 2; missionSlot++) {
                 if (targetData[missionSlot].targetIndex == targetIdx) {
@@ -475,7 +476,7 @@ void destroyGroundTarget(int16 targetIdx) {
                 worldUnitFlags[placedTileResult->id]++;
                 appendMapEvent(2, placedTileResult->id);
             }
-            *(((uint8 *)&symbol) + 1) |= 1;
+            symbol |= 0x100;
             targetObjectTable[targetIdx].nameIndex = symbol;
         }
 
@@ -638,6 +639,6 @@ void fireMissile() {
 
 // ==== seg000:0x8df4 ====
 void testWorldPosVisible(int16 worldX, int16 worldY, int16 worldZ) {
-    *(char *)&g_posVisibleFlag = 0;
-    drawNearestTileObject((int32)worldX << 5, -((int32)worldY - 0x8000L) << 5, (int32)worldZ);
+    g_posVisibleFlag &= 0xff00;
+    drawNearestTileObject((int32)worldX << 5, (0x8000L - worldY) << 5, (int32)worldZ);
 }

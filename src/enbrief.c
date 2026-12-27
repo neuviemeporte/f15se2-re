@@ -135,7 +135,7 @@ int16 selectMenuItem(MenuItem *items, int16 unused, int16 itemCount, int16 *inpu
                 gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, 0x0d, toColor);
             }
             // 23bc
-            goto done;
+            break;
         } else { // 23c2
             curIdx = 0;
             while (isPointInRect(&items[curIdx]) == 0 && curIdx < itemCount)
@@ -172,7 +172,6 @@ int16 selectMenuItem(MenuItem *items, int16 unused, int16 itemCount, int16 *inpu
             } // 2575
         }
     }
-done:
     return curIdx;
 }
 
@@ -689,7 +688,6 @@ loop_top:
             goto loop_top;
         }
     }
-done:
     if (!(flightRecords[trackReplayPosition].status & STATUS_TYPE_MASK)) {
         trackReplayPosition--;
     }

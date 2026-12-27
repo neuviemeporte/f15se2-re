@@ -174,55 +174,50 @@ void updateTargetLock(void) {
 
     best = -1;
     for (candNo = 0; candNo < mapPlanesNumber; candNo++) {
-        if (!(mapPlaneList[candNo].flags.b[0] & AIRCRAFTF_PRESENT))
-            goto next2;
-
-        if (computeSimObjectRange(candNo) >= 4800 && g_directorMode == 0)
-            goto next2;
-
-        if (maxRange > targetRange && targetScore < targetRange && !(g_cameraViewKind & VIEWF_EXTERNAL) &&
-            !(mapPlaneList[candNo].flags.b[0] & AIRCRAFTF_SHOT_DOWN) &&
-            mapPlaneList[candNo].speed != 0) {
-            computeTargetBearing(mapPlaneList[candNo].posX, mapPlaneList[candNo].posY, 1);
-            if (abs((int16)(g_ourHead + g_viewDirectionOffset - g_targetBearing)) < 0x2000) {
-                maxRange = targetRange;
-                best = candNo;
-            }
-        }
-
-        projectWorldToHud(mapPlaneList[candNo].posX, mapPlaneList[candNo].posY, mapPlaneList[candNo].alt);
-
-        if (g_pointDepth >= 0)
-            goto next2;
-
-        g_pointDepth >>= depthShift;
-
-        if (g_pointDepth > -0x20) {
-            if (mapPlaneList[candNo].alt < 999 && g_nightMode == 0) {
-                deckAltitude = 0;
-                if ((targetObjectTable[landingBaseIndex].flags & TARGETF_CARRIER) &&
-                    abs(mapPlaneList[candNo].posX - targetObjectTable[landingBaseIndex].mapX) < landingSizeX >> 5 &&
-                    abs(mapPlaneList[candNo].posY - targetObjectTable[landingBaseIndex].mapY) < g_runwayRangeY >> 5) {
-                    deckAltitude = 0x80;
-                }
-                if (g_playerViewAlt != 0x80 || deckAltitude == 0x80) {
-                    drawWorldObject(5, mapPlaneList[candNo].worldX, mapPlaneList[candNo].worldY,
-                                    deckAltitude, mapPlaneList[candNo].heading.w, 0, 0,
-                                    -(signOf(depthShift) - 2));
+        if ((mapPlaneList[candNo].flags & AIRCRAFTF_PRESENT) &&
+            (computeSimObjectRange(candNo) < 4800 || g_directorMode != 0)) {
+            if (maxRange > targetRange && targetScore < targetRange && !(g_cameraViewKind & VIEWF_EXTERNAL) &&
+                !(mapPlaneList[candNo].flags & AIRCRAFTF_SHOT_DOWN) &&
+                mapPlaneList[candNo].speed != 0) {
+                computeTargetBearing(mapPlaneList[candNo].posX, mapPlaneList[candNo].posY, 1);
+                if (abs((int16)(g_ourHead + g_viewDirectionOffset - g_targetBearing)) < 0x2000) {
+                    maxRange = targetRange;
+                    best = candNo;
                 }
             }
 
-            /* Draw the target */
-            drawWorldObject(
-                (&aircraftTypes[mapPlaneList[candNo].spec].viewModelId)[(g_pointDepth > -0x10) ? 0 : 1],
-                mapPlaneList[candNo].worldX, mapPlaneList[candNo].worldY, mapPlaneList[candNo].alt,
-                mapPlaneList[candNo].heading.w, mapPlaneList[candNo].pitch,
-                mapPlaneList[candNo].bank.w, 2 - depthShift);
-        } else {
-            setDrawColor(COLOR_WHITE);
-            drawViewportLine(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo);
+            projectWorldToHud(mapPlaneList[candNo].posX, mapPlaneList[candNo].posY, mapPlaneList[candNo].alt);
+
+            if (g_pointDepth < 0) {
+                g_pointDepth >>= depthShift;
+
+                if (g_pointDepth > -0x20) {
+                    if (mapPlaneList[candNo].alt < 999 && g_nightMode == 0) {
+                        deckAltitude = 0;
+                        if ((targetObjectTable[landingBaseIndex].flags & TARGETF_CARRIER) &&
+                            abs(mapPlaneList[candNo].posX - targetObjectTable[landingBaseIndex].mapX) < landingSizeX >> 5 &&
+                            abs(mapPlaneList[candNo].posY - targetObjectTable[landingBaseIndex].mapY) < g_runwayRangeY >> 5) {
+                            deckAltitude = 0x80;
+                        }
+                        if (g_playerViewAlt != 0x80 || deckAltitude == 0x80) {
+                            drawWorldObject(5, mapPlaneList[candNo].worldX, mapPlaneList[candNo].worldY,
+                                            deckAltitude, mapPlaneList[candNo].heading, 0, 0,
+                                            2 - signOf(depthShift));
+                        }
+                    }
+
+                    /* Draw the target */
+                    drawWorldObject(
+                        (&aircraftTypes[mapPlaneList[candNo].spec].viewModelId)[(g_pointDepth > -0x10) ? 0 : 1],
+                        mapPlaneList[candNo].worldX, mapPlaneList[candNo].worldY, mapPlaneList[candNo].alt,
+                        mapPlaneList[candNo].heading, mapPlaneList[candNo].pitch,
+                        mapPlaneList[candNo].bank, 2 - depthShift);
+                } else {
+                    setDrawColor(COLOR_WHITE);
+                    drawViewportLine(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo);
+                }
+            }
         }
-    next2:;
     }
 
     if (best != -1) {
@@ -336,7 +331,7 @@ void drawHudWorldOverlay(void) {
 
                     if (trackNo < bulletEntryCount) {
                         for (planeSlot = 0; planeSlot < mapPlanesNumber; planeSlot++) {
-                            if ((mapPlaneList[planeSlot].flags.b[0] & (AIRCRAFTF_PRESENT | AIRCRAFTF_SHOT_DOWN)) == AIRCRAFTF_PRESENT) {
+                            if ((mapPlaneList[planeSlot].flags & (AIRCRAFTF_PRESENT | AIRCRAFTF_SHOT_DOWN)) == AIRCRAFTF_PRESENT) {
 
                                 dist = (abs(tracerTrailList[trackNo].alt -
                                             mapPlaneList[planeSlot].alt) >>
@@ -350,7 +345,7 @@ void drawHudWorldOverlay(void) {
                                 if (dist < gunSize / (g_difficulty + 1)) {
 
                                     isHit = 1;
-                                    mapPlaneList[planeSlot].flags.b[0] |= AIRCRAFTF_NEAR_MISS;
+                                    mapPlaneList[planeSlot].flags |= AIRCRAFTF_NEAR_MISS;
                                     explosionShakeTimer = 1;
 
                                     if (dist * 2 < gunSize / (g_difficulty + 1)) {
@@ -484,7 +479,7 @@ void drawHudWorldOverlay(void) {
                                     g_lockToneFlag = 1;
                                     targetFlag = 1;
                                     if (sams[missileSpec].lockRange > (-g_pointDepth >> 1 >> 1)) {
-                                        setDrawColor(*(char *)&gfxModeUnset != 0 ? COLOR_BLACK : COLOR_LIGHTRED);
+                                        setDrawColor((uint8)gfxModeUnset != 0 ? COLOR_BLACK : COLOR_LIGHTRED);
                                     }
                                 }
                             } else {
@@ -526,13 +521,13 @@ void drawHudWorldOverlay(void) {
                 drawStringActivePage(stringBuffer, 244, 170, COLOR_WHITE);
 
                 strcpy(stringBuffer, placeNames[targetObjectTable[targetNo].nameIndex & 0x7f]);
-                drawStringActivePage(stringBuffer, -((int16)strlen(stringBuffer) * 2 - 268), 130, COLOR_WHITE);
+                drawStringActivePage(stringBuffer, 268 - (int16)strlen(stringBuffer) * 2, 130, COLOR_WHITE);
 
                 if ((int16)strlen(placeNames[targetObjectTable[targetNo].placeIndex]) != 0) {
                     strcpy(stringBuffer,
                            strlen(placeNames[targetObjectTable[targetNo].nameIndex & 0x7f]) != 0 ? " at " : "");
                     strcat(stringBuffer, placeNames[targetObjectTable[targetNo].placeIndex]);
-                    drawStringActivePage(stringBuffer, -((int16)strlen(stringBuffer) * 2 - 268), 136, COLOR_WHITE);
+                    drawStringActivePage(stringBuffer, 268 - (int16)strlen(stringBuffer) * 2, 136, COLOR_WHITE);
                 }
 
                 if (g_activeWeaponId == WEAPONTYPE_UNUSED) {
@@ -584,7 +579,7 @@ void drawHudWorldOverlay(void) {
                                 g_lockToneFlag = 1;
                                 targetFlag = 1;
                                 if (-g_pointDepth >> 1 >> 1 < sams[missileSpec].lockRange) {
-                                    setDrawColor(*(char *)&gfxModeUnset != 0 ? COLOR_BLACK : COLOR_LIGHTRED);
+                                    setDrawColor((uint8)gfxModeUnset != 0 ? COLOR_BLACK : COLOR_LIGHTRED);
                                 }
                             }
                         }
@@ -602,9 +597,9 @@ void drawHudWorldOverlay(void) {
                        mapPlaneList[targetNo].posX,
                        mapPlaneList[targetNo].posY,
                        mapPlaneList[targetNo].alt,
-                       mapPlaneList[targetNo].heading.w,
+                       mapPlaneList[targetNo].heading,
                        mapPlaneList[targetNo].pitch,
-                       mapPlaneList[targetNo].bank.w,
+                       mapPlaneList[targetNo].bank,
                        1, 1);
         drawMissileLock();
         buildRangeString(rangeApprox(playerPlaneTacmapX - mapPlaneList[targetNo].posX,
@@ -624,7 +619,7 @@ void drawHudWorldOverlay(void) {
             g_leadDist = (int16)(((uint32)(uint16)(0x8000 - mapPlaneList[targetNo].pitch) *
                                   (int32)mapPlaneList[targetNo].speed) >>
                                  15);
-            g_leadDist -= abs(sinMul(mapPlaneList[targetNo].bank.w, g_leadDist)) >> 1;
+            g_leadDist -= abs(sinMul(mapPlaneList[targetNo].bank, g_leadDist)) >> 1;
         }
     }
 
@@ -785,7 +780,7 @@ void projectWorldToHud(int16 worldX, int16 worldY, int16 worldZ) {
     if (g_cameraViewKind & VIEWF_EXTERNAL) {
         relX -= (int16)((g_playerWorldX - camEyeX) >> 5);
         relY -= (int16)((g_playerPlaneWorldNorth - camWorldY) >> 5);
-        relZ -= (int16)((-((int32)(uint16)g_playerViewAlt - (int32)camWorldZ)) >> 5);
+        relZ -= (int16)(-((int32)(uint16)g_playerViewAlt - camWorldZ) >> 5);
     }
 
     eyeX = rotateVectorComponent(0, relX, relY, relZ);
@@ -839,7 +834,7 @@ int16 findWaypointEntry(int16 mapX, int16 mapY) {
 
     if ((placedTileResult = findNearestTileObject((int32)mapX << 5, (0x8000L - (int32)mapY) << 5))) {
         mapX = placedTileResult->x >> 5;
-        mapY = -((int16)(placedTileResult->y >> 5) - 0x8000);
+        mapY = 0x8000 - (int16)(placedTileResult->y >> 5);
         for (idx = 1; idx < mapObjTotal; idx++) {
             if (targetObjectTable[idx].mapX == mapX && targetObjectTable[idx].mapY == mapY) {
                 return idx;

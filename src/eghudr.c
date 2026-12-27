@@ -22,7 +22,7 @@
 /* ===================================================================== */
 
 /* Draws the world, targets and gauges smaller, for a view that doesn't fill the screen. Never set. */
-uint8 g_halfScaleRender = 0;
+char g_halfScaleRender = 0;
 uint8 g_hudDrawnFlag = 0;
 
 /* ===================================================================== */

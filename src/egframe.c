@@ -318,7 +318,7 @@ void updateFrame(void) {
 #endif
 
     playerPlaneTacmapX = (int16)((g_playerWorldX + 0x10L) >> 5);
-    playerMapYNow = -((int16)((g_playerPlaneWorldNorth + 0x10L) >> 5) - 0x8000);
+    playerMapYNow = 0x8000 - (int16)((g_playerPlaneWorldNorth + 0x10L) >> 5);
 
     if (g_startState == 1) {
         ownAircraftFlags = 0;
@@ -326,7 +326,7 @@ void updateFrame(void) {
             gameVars->difficulty = DIFFICULTY_VETERAN;
             g_autopilotEngaged = 1;
             ownAircraftFlags |= PLAYERF_TRAINING;
-            *(char FAR *)&commonInfo->trainingFlag |= 1;
+            commonInfo->trainingFlag |= 1;
         }
         i = (uint8)commonInfo->sndOvlName[0];
         if (i == 0x69 || i == 0x49) {
@@ -337,7 +337,7 @@ void updateFrame(void) {
         g_scopeSweepTimer = 1;
         g_airTargetLock = g_groundTargetLock = -1;
         g_fireCooldown = g_bombDamageMask = missileSpecIndex = g_autopilotAltitude = waypointIndex = g_unusedWaypointTail = 0;
-        landingBaseIndex = g_unusedFlagHistoryA = g_unusedEventPrevB = g_unusedEventHistOldest = (int8)(g_halfScaleRender = 0);
+        landingBaseIndex = g_unusedFlagHistoryA = g_unusedEventPrevB = g_unusedEventHistOldest = g_halfScaleRender = 0;
         aimPointX = aimPointY = aimPointZ = 0;
         g_prevThreatIndex = g_smokeSourceIdx = -1;
         g_fuelRemaining = 10000;
@@ -355,7 +355,7 @@ void updateFrame(void) {
 
         if (((targetObjectTable[targetData[0].viewIndex].flags) & TARGETF_CARRIER) != 0) {
             g_playerWorldX -= (int32)(tmp * 0x80);
-            *(char *)&ownAircraftFlags |= PLAYERF_BRAKES;
+            ownAircraftFlags |= PLAYERF_BRAKES;
         } else {
             g_playerPlaneWorldNorth -= (int32)(1800 * g_takeoffNorthDir);
         }
@@ -379,32 +379,32 @@ void updateFrame(void) {
             airspeed = 8100;
             g_setThrust = 100;
             UpdateThrottleState();
-            *(char *)&ownAircraftFlags |= PLAYERF_GEAR_UP;
-            *(char *)&ownAircraftFlags &= ~PLAYERF_BRAKES;
+            ownAircraftFlags |= PLAYERF_GEAR_UP;
+            ownAircraftFlags &= ~PLAYERF_BRAKES;
             if (gameVars->totalScore == 0 && gameVars->theater != THEATER_DESERT_STORM) {
                 for (i = 0; i < mapPlanesNumber - 4; i++) {
                     if ((i & 1) == 0) {
-                        mapPlaneList[i].flags.b[0] |= AIRCRAFTF_PRESENT;
+                        mapPlaneList[i].flags |= AIRCRAFTF_PRESENT;
                         mapPlaneList[i].alt = 2200;
                         mapPlaneList[i].speed = 300;
                         mapPlaneList[i].posX = i * 12 + playerPlaneTacmapX - 36;
                         mapPlaneList[i].posY = playerMapYNow - (i * 0x20 + 150) * g_takeoffNorthDir;
                         mapPlaneList[i].worldX = (int32)mapPlaneList[i].posX * 32;
                         mapPlaneList[i].worldY = (int32)mapPlaneList[i].posY * 32;
-                        mapPlaneList[i].heading.w = g_ourHead + 0x8000;
+                        mapPlaneList[i].heading = g_ourHead + 0x8000;
                     }
                 }
             }
         }
         if (gameVars->theater != THEATER_DESERT_STORM) {
-            mapPlaneList[1].flags.b[0] |= AIRCRAFTF_PRESENT;
+            mapPlaneList[1].flags |= AIRCRAFTF_PRESENT;
             mapPlaneList[1].alt = 2100;
             mapPlaneList[1].speed = 700;
             mapPlaneList[1].posX = playerPlaneTacmapX;
             mapPlaneList[1].posY = 80 * g_takeoffNorthDir + playerMapYNow;
             mapPlaneList[1].worldX = (int32)mapPlaneList[1].posX * 32;
             mapPlaneList[1].worldY = (int32)mapPlaneList[1].posY * 32;
-            mapPlaneList[1].heading.w = g_ourHead;
+            mapPlaneList[1].heading = g_ourHead;
         }
         g_takeoffNorthDir = tmp;
         initWeaponLoadout();
@@ -434,7 +434,7 @@ void updateFrame(void) {
     applyGravityFall();
 
     if (objectToScreen(playerPlaneTacmapX, playerMapYNow, (int16 *)&val, (int16 *)&screenY) != 0) {
-        g_currentDrawPage = -(gfx_getDisplayPage() - 1);
+        g_currentDrawPage = 1 - gfx_getDisplayPage();
         gfx_copyRect(2, val - 3, screenY - 3, g_currentDrawPage, val - 3, screenY - 3, 6, 6);
         blitSprite(val - 1, screenY - 1, ((g_ourHead + 0x1000) >> 0xd & 7) * 4 + 164, 4, 4, 4, 0);
         g_currentDrawPage = 1 - g_currentDrawPage;
@@ -495,7 +495,7 @@ void updateFrame(void) {
         /* Populate a newly chosen landing base: two patrol slots and two parked aircraft. */
         if (g_prevThreatIndex != landingBaseIndex && (targetObjectTable[landingBaseIndex].flags & TARGETF_AIRSTRIP) == 0) {
             for (i = 1; i <= 2; i++) {
-                mapPlaneList[mapPlanesNumber - i].flags.b[0] &= ~AIRCRAFTF_PRESENT;
+                mapPlaneList[mapPlanesNumber - i].flags &= ~AIRCRAFTF_PRESENT;
                 mapPlaneList[mapPlanesNumber - i].spec = targetObjectTable[landingBaseIndex].flags & TARGETF_FRIENDLY ? 13 : 0;
                 if (targetObjectTable[landingBaseIndex].flags & TARGETF_NEUTRAL) {
                     mapPlaneList[mapPlanesNumber - i].spec = 18;
@@ -504,7 +504,7 @@ void updateFrame(void) {
             }
             for (i = 3; i <= 4; i++) {
                 unitNo = mapPlanesNumber - i;
-                mapPlaneList[unitNo].flags.b[0] |= AIRCRAFTF_PRESENT;
+                mapPlaneList[unitNo].flags |= AIRCRAFTF_PRESENT;
                 mapPlaneList[unitNo].posX = targetObjectTable[landingBaseIndex].mapX;
                 mapPlaneList[unitNo].posY = targetObjectTable[landingBaseIndex].mapY;
                 if ((targetObjectTable[landingBaseIndex].flags & TARGETF_CARRIER) != 0) {
@@ -518,7 +518,7 @@ void updateFrame(void) {
                 }
                 mapPlaneList[unitNo].worldX = (int32)mapPlaneList[unitNo].posX << 5;
                 mapPlaneList[unitNo].worldY = (int32)mapPlaneList[unitNo].posY << 5;
-                mapPlaneList[unitNo].heading.w = -randomRange(0x4000);
+                mapPlaneList[unitNo].heading = -randomRange(0x4000);
                 mapPlaneList[unitNo].spec = targetObjectTable[landingBaseIndex].flags & TARGETF_FRIENDLY ? 8 : 11;
                 if (targetObjectTable[landingBaseIndex].flags & TARGETF_NEUTRAL) {
                     mapPlaneList[unitNo].spec = 9;
@@ -530,9 +530,9 @@ void updateFrame(void) {
         if ((frameTick & 0x7f) == 0) {
             if ((targetObjectTable[landingBaseIndex].flags & TARGETF_AIRSTRIP) == 0) {
                 unitNo = frameTick & 0x80 ? mapPlanesNumber - 1 : mapPlanesNumber - 2;
-                if ((mapPlaneList[unitNo].flags.b[0] & AIRCRAFTF_PRESENT) == 0) {
+                if ((mapPlaneList[unitNo].flags & AIRCRAFTF_PRESENT) == 0) {
                     spawnEnemyAircraft(unitNo, landingBaseIndex);
-                    mapPlaneList[unitNo].flags.w = AIRCRAFTF_IN_USE | AIRCRAFTF_PRESENT | AIRCRAFTF_RETURNING | AIRCRAFTF_APPROACH;
+                    mapPlaneList[unitNo].flags = AIRCRAFTF_IN_USE | AIRCRAFTF_PRESENT | AIRCRAFTF_RETURNING | AIRCRAFTF_APPROACH;
                     mapPlaneList[unitNo].alt = 1000;
                     mapPlaneList[unitNo].speed = 250;
                     mapPlaneList[unitNo].worldY += g_takeoffNorthDir * 0x3000;
@@ -606,7 +606,6 @@ void updateFrame(void) {
                 }
             }
         }
-    end_landing_check:
         /* Rookies are landed automatically once a target is done. */
         if ((g_landingDoneFlag == 0) && (g_difficulty == DIFFICULTY_ROOKIE) && ownAircraftFlags & (PLAYERF_SECONDARY_DONE | PLAYERF_PRIMARY_DONE)) {
             if (abs(playerPlaneTacmapX - targetObjectTable[landingBaseIndex].mapX) < 0x10 && abs(playerMapYNow - targetObjectTable[landingBaseIndex].mapY) < 0x10) {
@@ -634,7 +633,6 @@ void updateFrame(void) {
         g_inLandingCorridor = 0;
     }
 
-skip_autopilot:
     /* Hitting the ground away from a runway. */
     if (g_inLandingCorridor == 0) {
         if (g_playerViewAlt == 0) {
@@ -706,7 +704,7 @@ skip_autopilot:
         }
         for (i = 0; i < mapPlanesNumber; i++) {
             if (mapPlaneList[i].damage > 0xc0 &&
-                (mapPlaneList[i].flags.b[0] & AIRCRAFTF_PRESENT) != 0) {
+                (mapPlaneList[i].flags & AIRCRAFTF_PRESENT) != 0) {
                 enemyWarningState++;
                 break;
             }
@@ -744,7 +742,7 @@ void countermeasures(int16 eventType) {
             mapEvents[decoyIdx].mapY = playerMapYNow;
             mapEvents[decoyIdx].type = eventType;
             mapEvents[decoyIdx].ttl =
-                -(g_difficulty * 3 - 15) * g_frameRateScaling;
+                (15 - g_difficulty * 3) * g_frameRateScaling;
             switch (eventType) {
             case DECOY_FLARE:
                 name = "Flare";
@@ -827,7 +825,7 @@ void updateTracerParticles() {
         for (i = 0; i < 8; i++) {
             g_particles[i].alt += 10;
             g_particles[i].posY += g_particles[i].alt >> 9;
-            *(((char *)&g_particles[i].spin) + 1) += 6;
+            g_particles[i].spin += 0x600;
         }
         if (!((char)frameTick & 0x0f)) {
             particleIdx = (frameTick >> 4) & 7;
@@ -905,7 +903,7 @@ void drawWeaponAmmo() {
     }
     for (i = 0; i < 3; i++) {
         setDrawColor(COLOR_BLACK);
-        x = g_tacmapIndicators[i];
+        x = g_ammoCountX[i];
         fillRectBoth(x - 1, 190, x + 2, 194);
         drawNumber(missleSpec[i].ammo, x, 190, COLOR_LIGHTRED);
     }

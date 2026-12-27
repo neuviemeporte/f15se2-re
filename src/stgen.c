@@ -646,7 +646,7 @@ int16 findOrPlaceItem(int16 wx, int16 wy, int16 slot) {
     int16 objIdx;
     if ((placedTileResult = findNearestTerrain((int32)wx << WORLD_COORD_SHIFT, (0x8000 - (int32)wy) << WORLD_COORD_SHIFT)) != NULL) {
         wx = placedTileResult->worldX >> WORLD_COORD_SHIFT;
-        wy = -((placedTileResult->worldY >> WORLD_COORD_SHIFT) - 0x8000);
+        wy = 0x8000 - (placedTileResult->worldY >> WORLD_COORD_SHIFT);
         for (objIdx = FIRST_REAL_ITEM; objIdx < mapObjTotal; objIdx++) {
             if (wx == targetObjectTable[objIdx].x_coord && wy == targetObjectTable[objIdx].y_coord) return objIdx;
         }

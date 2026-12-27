@@ -147,7 +147,7 @@ void drawNearestTileObject(uint32 coord1, uint32 coord2, uint32 coord3) {
 
     (void)unusedG;
 
-    *(char *)&g_posVisibleFlag = 0;
+    g_posVisibleFlag &= 0xff00;
     foundTile.dist = 0x7fff;
     lodIdx = 4;
     scaledPos = scaleCoordToLod(lodIdx, coord1);
@@ -267,15 +267,15 @@ void worldToTileIndex(int16 worldX, int16 worldY, int16 *outCol, int16 *outRow) 
 
 // ==== seg000:0x36d2 ====
 void drawMapTileObject(char FAR *modelData, int16 screenX, int16 screenY) {
-    *(char FAR **)&g_modelStreamPtr = modelData;
+    g_modelStreamPtr = modelData;
     g_modelStreamPtr++;
     g_objDistance = 0;
     advanceModelPointerLod();
     if (mapDetailLevel >= 3) {
-        if ((**(char FAR **)&g_modelStreamPtr & 0x40) != g_modelOddBit)
+        if ((*g_modelStreamPtr & 0x40) != g_modelOddBit)
             return;
     }
-    switch ((uint16)(uint8) * *(char FAR **)&g_modelStreamPtr & 0x3f) {
+    switch ((uint8)*g_modelStreamPtr & 0x3f) {
     case 0x3e:
         return;
     case 0x3f:
@@ -306,10 +306,10 @@ void buildVertexSignMask(int16 screenX, int16 screenY) {
     int16 edgeIdx;
     int32 vertexMask;
     vertexMask = 1L;
-    g_modelEdgeCount = (int16)(uint8)(*((*(char FAR **)&g_modelStreamPtr)++)) & 0x1f;
+    g_modelEdgeCount = (uint8)*g_modelStreamPtr++ & 0x1f;
     g_vtxSignMaskLo = -1;
     g_vtxSignMaskHi = -1;
-    *(char *)&g_modelWideVtxFlag = (g_modelEdgeCount > 16) ? 1 : 0;
+    g_modelWideVtxFlag = (g_modelEdgeCount > 16) ? 1 : 0;
     edgeIdx = 0;
     while (edgeIdx < g_modelEdgeCount) {
         g_modelStreamPtr += 4;
@@ -327,12 +327,12 @@ void buildVertexSignMask(int16 screenX, int16 screenY) {
 // ==== seg000:0x3816 ====
 void projectModelVertices(int16 screenX, int16 screenY) {
     int16 vtxIdx, packed, vertexData, screenVtxX, screenVtxY;
-    packed = (int16)(uint8) * *(char FAR **)&g_modelStreamPtr & 0x80;
-    g_modelVtxCount = (int16)(uint8)(*(*(char FAR **)&g_modelStreamPtr)++) & 0x7F;
+    packed = (uint8)*g_modelStreamPtr & 0x80;
+    g_modelVtxCount = (uint8)*g_modelStreamPtr++ & 0x7F;
     for (vtxIdx = 0; vtxIdx < g_modelVtxCount; vtxIdx++) {
-        g_modelStreamPtr += (uint8)g_modelWideVtxFlag * 2 + 2;
+        g_modelStreamPtr += g_modelWideVtxFlag * 2 + 2;
         if (packed != 0) {
-            vertexData = (int16)(uint8)(*(*(char FAR **)&g_modelStreamPtr)++);
+            vertexData = (uint8)*g_modelStreamPtr++;
             screenVtxX = (g_shapeVertValuesX[objectPointXSlots[vertexData]] >> tacmapZoomShiftBits) + screenX;
             screenVtxY = (((int16 *)g_modelCornerYTable)[objectPointYSlots[vertexData]] >> tacmapZoomShiftBits) + screenY;
         } else {

@@ -27,7 +27,7 @@ void setViewPosition(int16 viewX, int16 viewY, int16 viewZ) { /* Original: SetVi
 /* Nothing calls this. testVisibilityMask in egmodel.asm does the same. */
 // ==== seg000:0x3aa8 ====
 int16 isModelPartVisible(void) {
-    if (*(char *)&g_modelWideVtxFlag) {
+    if (g_modelWideVtxFlag) {
         return (*(*(int32 FAR **)&g_modelStreamPtr)++ & *(int32 *)&g_vtxSignMaskLo) ? 1 : 0;
     }
     return *(*(int16 FAR **)&g_modelStreamPtr)++ & g_vtxSignMaskLo;

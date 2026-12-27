@@ -76,64 +76,59 @@ extern const int16 mapViewY2 = 178;
 void showPostMissionAwards(void) {
     int16 idx;
     awardPage[3] = 0;
-    if (commonInfo->trainingFlag != 0)
-        goto done;
-    if (gameVars->campaignProgress == 1) {
-        gfx_setFadeSteps(3);
-        openShowPic("desk.pic", *awardPage);
-        drawStringCentered(awardPage, "After ditching three very expensive aircraft,", 36, 179, 250);
-        drawStringCentered(awardPage, "you are assigned a desk job.", 36, 188, 250);
-        // 1ef4
-        awardFont = 4;
-        awardColor = 0;
-        // 1f05
-        for (idx = 0; (stringBuffer[idx] = gameVars->pilotName[idx]) != 0; idx++) {}
-        drawStringCentered(awardPage, stringBuffer, 193, 153, 95);
-        awardColor = 7;
-        awardFont = 1;
-        goto show;
-    }
-    if (gameVars->campaignProgress == 2) {
-        gfx_setFadeSteps(2);
-        openShowPic("death.pic", *awardPage);
-        drawStringCentered(awardPage, "In the wake of the horrible crash,", 36, 173, 250);
-        drawStringCentered(awardPage, "your family and friends mourn your loss.", 36, 182, 250);
-        goto show;
-    }
-    // 1fa8
-    if (((uint16)gameVars->rank < 6) && (promoThresholds[gameVars->rank] < gameVars->totalScore)) {
-        gfx_setFadeSteps(6);
-        openShowPic("promo.pic", *awardPage);
-        awardColor = 1;
-        drawStringCentered(awardPage, "For your consistently successful missions,", 36, 174, 250);
-        strcpy(stringBuffer, "you have been promoted to ");
-        strcat(stringBuffer, rankNames[++gameVars->rank]);
-        drawStringCentered(awardPage, stringBuffer, 36, 183, 250);
+    if (commonInfo->trainingFlag == 0) {
+        if (gameVars->campaignProgress == 1) {
+            gfx_setFadeSteps(3);
+            openShowPic("desk.pic", *awardPage);
+            drawStringCentered(awardPage, "After ditching three very expensive aircraft,", 36, 179, 250);
+            drawStringCentered(awardPage, "you are assigned a desk job.", 36, 188, 250);
+            // 1ef4
+            awardFont = 4;
+            awardColor = 0;
+            // 1f05
+            for (idx = 0; (stringBuffer[idx] = gameVars->pilotName[idx]) != 0; idx++) {}
+            drawStringCentered(awardPage, stringBuffer, 193, 153, 95);
+            awardColor = 7;
+            awardFont = 1;
+        } else if (gameVars->campaignProgress == 2) {
+            gfx_setFadeSteps(2);
+            openShowPic("death.pic", *awardPage);
+            drawStringCentered(awardPage, "In the wake of the horrible crash,", 36, 173, 250);
+            drawStringCentered(awardPage, "your family and friends mourn your loss.", 36, 182, 250);
+        } else {
+            // 1fa8
+            if (((uint16)gameVars->rank < 6) && (promoThresholds[gameVars->rank] < gameVars->totalScore)) {
+                gfx_setFadeSteps(6);
+                openShowPic("promo.pic", *awardPage);
+                awardColor = 1;
+                drawStringCentered(awardPage, "For your consistently successful missions,", 36, 174, 250);
+                strcpy(stringBuffer, "you have been promoted to ");
+                strcat(stringBuffer, rankNames[++gameVars->rank]);
+                drawStringCentered(awardPage, stringBuffer, 36, 183, 250);
+                gfx_commitPage();
+                gfx_flipPage();
+                waitForKeyOrJoy();
+            }
+            for (idx = 4; idx >= 0; idx--) {
+                if (totalPoints > medalThresholds[idx])
+                    break;
+            }
+            if (idx < 0 || gameVars->medals & (1 << (char)idx))
+                goto done;
+            gfx_waitRetrace();
+            gfx_setFadeSteps(10);
+            openShowPic("medal.pic", *awardPage);
+            awardColor = 0x0f;
+            drawStringCentered(awardPage, "For your outstanding performance, you receive", 36, 174, 250);
+            strcpy(stringBuffer, "the ");
+            strcat(stringBuffer, medalNames[idx]);
+            drawStringCentered(awardPage, stringBuffer, 36, 183, 250);
+            gameVars->medals |= (1 << (char)idx);
+        }
         gfx_commitPage();
         gfx_flipPage();
         waitForKeyOrJoy();
     }
-    for (idx = 4; idx >= 0; idx--) {
-        if (totalPoints > medalThresholds[idx])
-            break;
-    }
-    if (idx < 0)
-        goto done;
-    if (gameVars->medals & (1 << (char)idx))
-        goto done;
-    gfx_waitRetrace();
-    gfx_setFadeSteps(10);
-    openShowPic("medal.pic", *awardPage);
-    awardColor = 0x0f;
-    drawStringCentered(awardPage, "For your outstanding performance, you receive", 36, 174, 250);
-    strcpy(stringBuffer, "the ");
-    strcat(stringBuffer, medalNames[idx]);
-    drawStringCentered(awardPage, stringBuffer, 36, 183, 250);
-    gameVars->medals |= (1 << (char)idx);
-show:
-    gfx_commitPage();
-    gfx_flipPage();
-    waitForKeyOrJoy();
 done:
     clearRect(awardPage, 0, 0, 319, 199);
     gfx_flipPage();

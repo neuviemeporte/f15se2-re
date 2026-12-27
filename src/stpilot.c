@@ -396,11 +396,12 @@ int16 readInputKey() {
         } while (misc_readJoystick(0) == 0);
         if (misc_checkKeyBuf() != 0) {
             key = KEYCODE_ENTER;
-            goto checkKey;
+        } else {
+            key = misc_getKey();
         }
+    } else {
+        key = misc_getKey();
     }
-    key = misc_getKey();
-checkKey:
     if (key == KEYCODE_ALTQ || cbreakHit != 0) {
         cleanup();
         if (cbreakHit != 0) restoreCbreakHandler();

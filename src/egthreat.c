@@ -126,8 +126,8 @@ void fireGroundThreat(int16 targetIdx) {
             g_threatScopeRingEndAngle = (sectorHeading[0] >> 8) + 0x20;
         }
         g_scopeLineColor = g_threatToneLevel;
-        if (!(*(uint8 *)&targetObjectTable[targetIdx].flags & 4)) {
-            *(uint8 *)&targetObjectTable[targetIdx].flags |= 4;
+        if (!(targetObjectTable[targetIdx].flags & 4)) {
+            targetObjectTable[targetIdx].flags |= 4;
         }
     }
     if (score > siteRange[0]) {
@@ -143,12 +143,12 @@ void fireGroundThreat(int16 targetIdx) {
             if (targetObjectTable[targetIdx].alertLevel > 0xc0) {
                 if (threatType != 21) {
                     if (g_friendlyBaseDistance > 0x500) {
-                        if ((uint16) - (g_difficulty * 3 - 20) < siteRange[0]) {
+                        if ((uint16)(20 - g_difficulty * 3) < siteRange[0]) {
                             enemyWarningState++;
                             if (targetObjectTable[targetIdx].alertLevel >= 250) {
                                 missileIdx = (g_difficulty != 0) ? targetIdx % g_difficulty : 0;
                                 if (g_projectiles[missileIdx].ttl == 0) {
-                                    if (sams[threatType].lockRange > (uint16)siteRange[0]) {
+                                    if (sams[threatType].lockRange > siteRange[0]) {
                                         {
                                             g_projectiles[missileIdx].mapX = targetObjectTable[targetIdx].mapX + 8;
                                         }
@@ -163,7 +163,7 @@ void fireGroundThreat(int16 targetIdx) {
 
                                         placeString(targetIdx);
                                         strcat(stringBuffer, " firing ");
-                                        strcat(stringBuffer, (char *)&sams[threatType]);
+                                        strcat(stringBuffer, sams[threatType].name);
                                         hudMessage(stringBuffer);
                                         makeSound(SOUND_ENEMY_LAUNCH, 2);
                                         scheduleEventCheck(targetIdx + VIEWOBJ_TARGET, 2);
@@ -176,9 +176,9 @@ void fireGroundThreat(int16 targetIdx) {
                 }
             }
         }
-        *(uint8 *)&targetObjectTable[targetIdx].flags |= TARGETF_TRACKING;
+        targetObjectTable[targetIdx].flags |= TARGETF_TRACKING;
     } else {
-        *(uint8 *)&targetObjectTable[targetIdx].flags &= ~TARGETF_TRACKING;
+        targetObjectTable[targetIdx].flags &= ~TARGETF_TRACKING;
         targetObjectTable[targetIdx].alertLevel -= 0x10;
         if (targetObjectTable[targetIdx].alertLevel < 0) {
             targetObjectTable[targetIdx].alertLevel = 0;
@@ -262,100 +262,89 @@ void updateObjects(void) {
     g_enemyAircraftCount = g_activeThreatCount;
     g_activeThreatCount = 0;
     for (planeIdx = 0; planeIdx < mapPlanesNumber; planeIdx++) {
-        if (mapPlaneList[planeIdx].flags.b[0] & AIRCRAFTF_IN_USE) {
+        if (mapPlaneList[planeIdx].flags & AIRCRAFTF_IN_USE) {
             g_threatSpec = mapPlaneList[planeIdx].spec;
-            if ((mapPlaneList[planeIdx].flags.b[0] & AIRCRAFTF_PRESENT) && mapPlaneList[planeIdx].speed != 0) {
+            if ((mapPlaneList[planeIdx].flags & AIRCRAFTF_PRESENT) && mapPlaneList[planeIdx].speed != 0) {
                 mode = 0;
-                if (!(mapPlaneList[planeIdx].flags.b[0] & AIRCRAFTF_RETURNING)) {
+                if (!(mapPlaneList[planeIdx].flags & AIRCRAFTF_RETURNING)) {
                     /* Alerted: go for the place where the player was last seen, or the decoy. */
-                    if (g_threatActiveTimer != 0 && (!((mapPlaneList[planeIdx].flags.w) & (AIRCRAFTF_AWACS | AIRCRAFTF_ESCORT)) || g_threatActiveTimer > g_samShowTtl)) {
+                    if (g_threatActiveTimer != 0 && (!(mapPlaneList[planeIdx].flags & (AIRCRAFTF_AWACS | AIRCRAFTF_ESCORT)) || g_threatActiveTimer > g_samShowTtl)) {
                         tgtX = aimPointX;
                         tgtY = aimPointY;
                         tgtZ = aimPointZ;
                         mode = 1;
-                        if (mapEvents[0].ttl != 0) goto padlock_target;
-                        goto got_target;
-                    }
-
-                    mode = 3;
-                    if ((mapPlaneList[planeIdx].flags.w) & AIRCRAFTF_ESCORT) {
-                        if (g_padlockAircraft != -1) {
-                            tgtX = sinMul((planeIdx & 7) * 0x800 + mapPlaneList[g_padlockAircraft].heading.w - 0x1800,
+                        if (mapEvents[0].ttl != 0) {
+                            tgtX = mapEvents[0].mapX;
+                            tgtY = mapEvents[0].mapY;
+                            tgtZ = clampRange(g_playerViewAlt, 1000, 30000);
+                        }
+                    } else {
+                        mode = 3;
+                        if ((mapPlaneList[planeIdx].flags & AIRCRAFTF_ESCORT) && g_padlockAircraft != -1) {
+                            tgtX = sinMul((planeIdx & 7) * 0x800 + mapPlaneList[g_padlockAircraft].heading - 0x1800,
                                           mapPlaneList[g_padlockAircraft].speed) +
                                    mapPlaneList[g_padlockAircraft].posX;
 
                             tgtY = mapPlaneList[g_padlockAircraft].posY -
-                                   cosMul((planeIdx & 7) * 0x800 + mapPlaneList[g_padlockAircraft].heading.w - 0x1800,
+                                   cosMul((planeIdx & 7) * 0x800 + mapPlaneList[g_padlockAircraft].heading - 0x1800,
                                           mapPlaneList[g_padlockAircraft].speed);
 
                             tgtZ = mapPlaneList[g_padlockAircraft].alt + (planeIdx & 7) * 0x40;
-                            goto set_target_alt;
-                        }
-                    }
-
-                    /* Now and then pick a new place to patrol, preferably in the direction of the player. */
-                    if (((uint8)planeIdx * 8 + (uint8)missionFrameTick) & 0xbf) goto after_retarget;
-                    if (!(mapPlaneList[planeIdx].flags.b[0] & AIRCRAFTF_AWACS)) {
-                        leastScore = 0x7fff;
-                        viewBearing = computeBearing(playerPlaneTacmapX - mapPlaneList[planeIdx].posX,
-                                                     mapPlaneList[planeIdx].posY - playerMapYNow);
-                        for (siteNum = 0; siteNum < 8; siteNum++) {
-                            // BUGFIX: this can give mapObjTotal, one past the last target. It should probably be
-                            // randomRange(mapObjTotal - 1) + 1.
-                            tgtIdx = randomRange(mapObjTotal) + 1;
-                            if (!(targetObjectTable[tgtIdx].flags & TARGETF_FRIENDLY)) {
-                                baseBearing = computeBearing(targetObjectTable[tgtIdx].mapX - mapPlaneList[planeIdx].posX,
-                                                             mapPlaneList[planeIdx].posY - targetObjectTable[tgtIdx].mapY);
-                                if (abs(viewBearing - baseBearing) < leastScore) {
-                                    leastScore = abs(viewBearing - baseBearing);
-                                    mapPlaneList[planeIdx].objType = tgtIdx;
-                                    if (-(g_difficulty * 0x1000 - 0x4000) > leastScore) break;
+                        } else {
+                            /* Now and then pick a new place to patrol, preferably in the direction of the player. */
+                            if (!((planeIdx * 8 + missionFrameTick) & 0xbf) && !(mapPlaneList[planeIdx].flags & AIRCRAFTF_AWACS)) {
+                                leastScore = 0x7fff;
+                                viewBearing = computeBearing(playerPlaneTacmapX - mapPlaneList[planeIdx].posX,
+                                                             mapPlaneList[planeIdx].posY - playerMapYNow);
+                                for (siteNum = 0; siteNum < 8; siteNum++) {
+                                    // BUGFIX: this can give mapObjTotal, one past the last target. It should probably be
+                                    // randomRange(mapObjTotal - 1) + 1.
+                                    tgtIdx = randomRange(mapObjTotal) + 1;
+                                    if (!(targetObjectTable[tgtIdx].flags & TARGETF_FRIENDLY)) {
+                                        baseBearing = computeBearing(targetObjectTable[tgtIdx].mapX - mapPlaneList[planeIdx].posX,
+                                                                     mapPlaneList[planeIdx].posY - targetObjectTable[tgtIdx].mapY);
+                                        if (abs(viewBearing - baseBearing) < leastScore) {
+                                            leastScore = abs(viewBearing - baseBearing);
+                                            mapPlaneList[planeIdx].objType = tgtIdx;
+                                            if (0x4000 - g_difficulty * 0x1000 > leastScore) break;
+                                        }
+                                    }
+                                }
+                                if ((uint16)rangeApprox(playerPlaneTacmapX - mapPlaneList[planeIdx].posX,
+                                                        playerMapYNow - mapPlaneList[planeIdx].posY) >>
+                                        6 > 350 &&
+                                    planeIdx != 0) {
+                                    mapPlaneList[planeIdx].flags &= AIRCRAFTF_PERSISTENT;
+                                    mapPlaneList[planeIdx].timer = 0;
                                 }
                             }
-                        }
-                        if ((uint16)rangeApprox(playerPlaneTacmapX - mapPlaneList[planeIdx].posX,
-                                                playerMapYNow - mapPlaneList[planeIdx].posY) >>
-                                6 > 350 &&
-                            planeIdx != 0) {
-                            (mapPlaneList[planeIdx].flags.w) &= AIRCRAFTF_PERSISTENT;
-                            mapPlaneList[planeIdx].timer = 0;
+
+                            tgtIdx = mapPlaneList[planeIdx].objType;
+                            tgtX = targetObjectTable[tgtIdx].mapX;
+                            tgtY = targetObjectTable[tgtIdx].mapY;
+                            tgtZ = clampRange(g_playerViewAlt + 1000, 5000, 20000);
                         }
                     }
-
-                after_retarget:
-                    tgtIdx = mapPlaneList[planeIdx].objType;
-                    tgtX = targetObjectTable[tgtIdx].mapX;
-                    tgtY = targetObjectTable[tgtIdx].mapY;
-                    tgtZ = clampRange(g_playerViewAlt + 1000, 5000, 20000);
-                set_target_alt:
-                    tgtZ = tgtZ; /* needed to match */
-                    goto got_target;
-                padlock_target:
-                    tgtX = mapEvents[0].mapX;
-                    tgtY = mapEvents[0].mapY;
-                    tgtZ = clampRange(g_playerViewAlt, 1000, 30000);
-                    goto got_target;
-                }
-
-                /* Returning: fly to a point off the end of the runway, then along it. */
-                tgtX = targetObjectTable[mapPlaneList[planeIdx].objType].mapX;
-                if ((mapPlaneList[planeIdx].flags.w) & AIRCRAFTF_APPROACH) {
-                    tgtZ = mapPlaneList[planeIdx].posX - tgtX;
-                    tgtY = targetObjectTable[mapPlaneList[planeIdx].objType].mapY;
-                    tgtX = tgtX - tgtZ * 2;
-                    tgtZ = ((targetObjectTable[mapPlaneList[planeIdx].objType].flags + abs(tgtZ)) & TARGETF_CARRIER)
-                               ? 140
-                               : 12;
                 } else {
-                    tgtY = targetObjectTable[mapPlaneList[planeIdx].objType].mapY + g_takeoffNorthDir * 0x500;
-                    tgtZ = rangeApprox(mapPlaneList[planeIdx].posX - tgtX,
-                                       mapPlaneList[planeIdx].posY - tgtY) +
-                           2000;
+                    /* Returning: fly to a point off the end of the runway, then along it. */
+                    tgtX = targetObjectTable[mapPlaneList[planeIdx].objType].mapX;
+                    if (mapPlaneList[planeIdx].flags & AIRCRAFTF_APPROACH) {
+                        tgtZ = mapPlaneList[planeIdx].posX - tgtX;
+                        tgtY = targetObjectTable[mapPlaneList[planeIdx].objType].mapY;
+                        tgtX = tgtX - tgtZ * 2;
+                        tgtZ = ((targetObjectTable[mapPlaneList[planeIdx].objType].flags + abs(tgtZ)) & TARGETF_CARRIER)
+                                   ? 140
+                                   : 12;
+                    } else {
+                        tgtY = targetObjectTable[mapPlaneList[planeIdx].objType].mapY + g_takeoffNorthDir * 0x500;
+                        tgtZ = rangeApprox(mapPlaneList[planeIdx].posX - tgtX,
+                                           mapPlaneList[planeIdx].posY - tgtY) +
+                               2000;
+                    }
+                    mode = 2;
                 }
-                mode = 2;
 
-            got_target:
-                if (mode == 3 && (mapPlaneList[planeIdx].flags.b[0] & AIRCRAFTF_TRACKING)) {
+                if (mode == 3 && (mapPlaneList[planeIdx].flags & AIRCRAFTF_TRACKING)) {
                     tgtX = playerPlaneTacmapX;
                     tgtY = playerMapYNow;
                     tgtZ = mapPlaneList[planeIdx].alt;
@@ -369,14 +358,14 @@ void updateObjects(void) {
                 if (mode == 1 && (uint16)targetRange < 0x600) {
                     g_activeThreatCount++;
                     if ((uint16)targetRange < 0x400 && !(frameTick & 3) &&
-                        abs(mapPlaneList[planeIdx].heading.w - goalHeading) < 0x800 &&
+                        abs(mapPlaneList[planeIdx].heading - goalHeading) < 0x800 &&
                         abs(mapPlaneList[planeIdx].pitch - newPitch) < 0x800) {
                         trackSlot = ((frameTick >> 2) & 3) + bulletEntryCount;
                         vel = 312 / g_frameRateScaling;
                         tracerTrailList[trackSlot].velZ = sinMul(-mapPlaneList[planeIdx].pitch, vel) << 5;
                         vel = cosMul(mapPlaneList[planeIdx].pitch, vel);
-                        tracerTrailList[trackSlot].velX = sinMul(mapPlaneList[planeIdx].heading.w, vel);
-                        tracerTrailList[trackSlot].velY = -cosMul(mapPlaneList[planeIdx].heading.w, vel);
+                        tracerTrailList[trackSlot].velX = sinMul(mapPlaneList[planeIdx].heading, vel);
+                        tracerTrailList[trackSlot].velY = -cosMul(mapPlaneList[planeIdx].heading, vel);
                         tracerTrailList[trackSlot].posX = mapPlaneList[planeIdx].posX;
                         tracerTrailList[trackSlot].posY = mapPlaneList[planeIdx].posY;
                         tracerTrailList[trackSlot].alt = mapPlaneList[planeIdx].alt;
@@ -385,46 +374,40 @@ void updateObjects(void) {
                     /* Dogfight: the maneuver depends on where the player is and which way both are heading. */
                     skillTier = clampRange((planeIdx & 3) + g_difficulty, 0, 2);
                     if (planeIdx == 0) skillTier = 1;
-                    ledDir = mapPlaneList[planeIdx].heading.w;
-                    if (abs(mapPlaneList[planeIdx].bank.w) < 0x4000) {
-                        ledDir += mapPlaneList[planeIdx].bank.w >> 2;
+                    ledDir = mapPlaneList[planeIdx].heading;
+                    if (abs(mapPlaneList[planeIdx].bank) < 0x4000) {
+                        ledDir += mapPlaneList[planeIdx].bank >> 2;
                     }
                     relSector = (int16)(goalHeading - ledDir) >> 13 & 7;
                     ledDir = g_ourHead;
                     if (abs(g_ourRoll) < 0x4000) {
                         ledDir += (int16)g_ourRoll >> 1;
                     }
-                    noseDir = (((mapPlaneList[planeIdx].heading.w - ledDir) >> 13) + 4) & 7;
-                    {
-                        register int16 maneuver;
-                        maneuver = g_maneuverTable[skillTier][relSector][noseDir];
-                        wantedCmd = (maneuver & 0xf) << 12;
-                        if (maneuver == 0x100) {
-                            newPitch = 0x6000;
-                            wantedCmd = ((frameTick >> 8) & 8) * 0x1000 - 0x4000;
-                        }
+                    noseDir = (((mapPlaneList[planeIdx].heading - ledDir) >> 13) + 4) & 7;
+                    wantedCmd = (g_maneuverTable[skillTier][relSector][noseDir] & 0xf) << 12;
+                    if (g_maneuverTable[skillTier][relSector][noseDir] == 0x100) {
+                        newPitch = 0x6000;
+                        wantedCmd = (((frameTick >> 8) & 8) - 4) * 0x1000;
                     }
                     if (g_maneuverTable[skillTier][relSector][noseDir] == 0x200) {
                         newPitch = (int16)0xa000;
-                        wantedCmd = (((frameTick >> 8) & 8) - 4) * -0x1000;
+                        wantedCmd = (4 - ((frameTick >> 8) & 8)) * 0x1000;
                     }
                     if (newPitch == (int16)0xa000) {
-                        if (-((mapPlaneList[planeIdx].pitch >> 3) - 3000) > mapPlaneList[planeIdx].alt) {
+                        if (3000 - (mapPlaneList[planeIdx].pitch >> 3) > mapPlaneList[planeIdx].alt) {
                             newPitch = mapPlaneList[planeIdx].pitch + 0x1000;
                         }
                     }
-                    if (abs(mapPlaneList[planeIdx].bank.w) > 0x4000) {
+                    if (abs(mapPlaneList[planeIdx].bank) > 0x4000) {
                         newPitch = wantedCmd = 0;
                     }
-                    goto after_accel;
+                } else {
+                    wantedCmd = clampRange(goalHeading - mapPlaneList[planeIdx].heading, -0x3000, 0x3000) << 1;
+                    if (mode == 1 && g_difficulty + 1 <= g_enemyAircraftCount) {
+                        wantedCmd = 0x3000;
+                    }
                 }
 
-                wantedCmd = clampRange(goalHeading - mapPlaneList[planeIdx].heading.w, -0x3000, 0x3000) << 1;
-                if (mode == 1 && g_difficulty + 1 <= g_enemyAircraftCount) {
-                    wantedCmd = 0x3000;
-                }
-
-            after_accel:
                 if (mode == 1 && (targetObjectTable[landingBaseIndex].flags & TARGETF_FRIENDLY) && g_friendlyBaseDistance < 0x780) {
                     wantedCmd = 0x3000;
                 }
@@ -432,11 +415,11 @@ void updateObjects(void) {
                 /* Bank, turn and pitch within what the type can do. */
                 wantedCmd = clampRange(wantedCmd, -aircraftTypes[g_threatSpec].maneuverability * 0x1000,
                                        aircraftTypes[g_threatSpec].maneuverability * 0x1000);
-                wantedCmd = clampRange(wantedCmd - mapPlaneList[planeIdx].bank.w,
+                wantedCmd = clampRange(wantedCmd - mapPlaneList[planeIdx].bank,
                                        -aircraftTypes[g_threatSpec].maneuverability * 256,
                                        aircraftTypes[g_threatSpec].maneuverability * 256);
 
-                if ((mapPlaneList[planeIdx].flags.w) & AIRCRAFTF_TAKEOFF) {
+                if (mapPlaneList[planeIdx].flags & AIRCRAFTF_TAKEOFF) {
                     if (mapPlaneList[planeIdx].speed < 150) {
                         mapPlaneList[planeIdx].pitch = 0;
                     } else {
@@ -446,26 +429,26 @@ void updateObjects(void) {
                     if (mapPlaneList[planeIdx].speed < aircraftTypes[g_threatSpec].maxSpeed) {
                         mapPlaneList[planeIdx].speed += 60 / g_frameRateScaling;
                     } else if (mapPlaneList[planeIdx].alt > 300) {
-                        mapPlaneList[planeIdx].flags.b[1] &= ~(AIRCRAFTF_TAKEOFF >> 8);
+                        mapPlaneList[planeIdx].flags &= ~AIRCRAFTF_TAKEOFF;
                     }
                 }
 
-                if (mapPlaneList[planeIdx].flags.b[0] & (AIRCRAFTF_NEAR_MISS | AIRCRAFTF_SHOT_DOWN)) {
+                if (mapPlaneList[planeIdx].flags & (AIRCRAFTF_NEAR_MISS | AIRCRAFTF_SHOT_DOWN)) {
                     wantedCmd = 0x400;
                 }
 
-                if (((uint8)planeIdx & 3) == (frameTick & 3)) {
+                if ((planeIdx & 3) == (frameTick & 3)) {
                     testWorldPosVisible(mapPlaneList[planeIdx].posX,
                                         mapPlaneList[planeIdx].posY,
                                         mapPlaneList[planeIdx].alt);
-                    if (*(int8 *)&g_posVisibleFlag != 0) {
-                        mapPlaneList[planeIdx].flags.b[1] |= AIRCRAFTF_PULL_UP >> 8;
+                    if ((uint8)g_posVisibleFlag != 0) {
+                        mapPlaneList[planeIdx].flags |= AIRCRAFTF_PULL_UP;
                     } else {
-                        mapPlaneList[planeIdx].flags.b[1] &= ~(AIRCRAFTF_PULL_UP >> 8);
+                        mapPlaneList[planeIdx].flags &= ~AIRCRAFTF_PULL_UP;
                     }
                 }
 
-                if ((mapPlaneList[planeIdx].flags.w) & AIRCRAFTF_PULL_UP) {
+                if (mapPlaneList[planeIdx].flags & AIRCRAFTF_PULL_UP) {
                     newPitch = 0x3000;
                 }
 
@@ -473,11 +456,11 @@ void updateObjects(void) {
                     wantedCmd >>= 2;
                 }
 
-                mapPlaneList[planeIdx].bank.w += (wantedCmd * (g_difficulty + 2)) / g_frameRateScaling;
-                mapPlaneList[planeIdx].heading.w += (mapPlaneList[planeIdx].bank.w >> 3) / g_frameRateScaling;
+                mapPlaneList[planeIdx].bank += (wantedCmd * (g_difficulty + 2)) / g_frameRateScaling;
+                mapPlaneList[planeIdx].heading += (mapPlaneList[planeIdx].bank >> 3) / g_frameRateScaling;
 
                 tiltDelta = newPitch - mapPlaneList[planeIdx].pitch;
-                if (mapPlaneList[planeIdx].flags.b[0] & AIRCRAFTF_SHOT_DOWN) {
+                if (mapPlaneList[planeIdx].flags & AIRCRAFTF_SHOT_DOWN) {
                     tiltDelta = -0x200;
                     if (!(frameTick & 3)) {
                         {
@@ -492,42 +475,44 @@ void updateObjects(void) {
                 }
 
                 if (mapPlaneList[planeIdx].pitch < 0 &&
-                    -(sinMul(mapPlaneList[planeIdx].pitch, 2000) - 200) > mapPlaneList[planeIdx].alt &&
-                    ((mapPlaneList[planeIdx].flags.w) & (AIRCRAFTF_SHOT_DOWN | AIRCRAFTF_APPROACH)) == 0) {
+                    200 - sinMul(mapPlaneList[planeIdx].pitch, 2000) > mapPlaneList[planeIdx].alt &&
+                    (mapPlaneList[planeIdx].flags & (AIRCRAFTF_SHOT_DOWN | AIRCRAFTF_APPROACH)) == 0) {
                     tiltDelta = 0x400;
                 }
 
                 tiltDelta = clampRange(tiltDelta, -0x400, 0x400);
                 mapPlaneList[planeIdx].pitch += (tiltDelta << 2) / g_frameRateScaling;
                 if (abs(mapPlaneList[planeIdx].pitch) > 0x4000) {
-                    mapPlaneList[planeIdx].heading.b[1] += (char)0x80;
-                    mapPlaneList[planeIdx].bank.b[1] += (char)0x80;
+                    mapPlaneList[planeIdx].heading += 0x8000;
+                    mapPlaneList[planeIdx].bank += 0x8000;
                     mapPlaneList[planeIdx].pitch = (int16)0x8000 - mapPlaneList[planeIdx].pitch;
                 }
 
-                mapPlaneList[planeIdx].flags.b[0] &= ~AIRCRAFTF_NEAR_MISS;
+                mapPlaneList[planeIdx].flags &= ~AIRCRAFTF_NEAR_MISS;
 
-                flownLen = (int16)((uint32)(uint16)(-(mapPlaneList[planeIdx].pitch / 2 + (int16)0x8000)) * (int32)mapPlaneList[planeIdx].speed >> 14);
-                flownLen -= abs(sinMul(mapPlaneList[planeIdx].bank.w, flownLen)) >> 1;
+                flownLen = (uint32)(uint16)(0x8000 - mapPlaneList[planeIdx].pitch / 2) * mapPlaneList[planeIdx].speed >> 14;
+                flownLen -= abs(sinMul(mapPlaneList[planeIdx].bank, flownLen)) >> 1;
                 flownLen = flownLen * 4 / g_frameRateScaling;
                 flownLen >>= 2;
 
                 horizStep = cosMul(mapPlaneList[planeIdx].pitch, flownLen);
 
-                mapPlaneList[planeIdx].worldX += (int32)sinMul(mapPlaneList[planeIdx].heading.w, horizStep);
-                mapPlaneList[planeIdx].worldY -= (int32)cosMul(mapPlaneList[planeIdx].heading.w, horizStep);
+                mapPlaneList[planeIdx].worldX += (int32)sinMul(mapPlaneList[planeIdx].heading, horizStep);
+                mapPlaneList[planeIdx].worldY -= (int32)cosMul(mapPlaneList[planeIdx].heading, horizStep);
 
                 mapPlaneList[planeIdx].alt += sinMul(mapPlaneList[planeIdx].pitch, flownLen);
 
                 mapPlaneList[planeIdx].posX = (int16)(mapPlaneList[planeIdx].worldX >> 5);
                 mapPlaneList[planeIdx].posY = (int16)(mapPlaneList[planeIdx].worldY >> 5);
 
-                if (mapPlaneList[planeIdx].alt <= 30000) goto alt_ok;
-                mapPlaneList[planeIdx].pitch = 0;
-            alt_ok:
+                if (mapPlaneList[planeIdx].alt <= 30000) {
+                    /* below the ceiling */
+                } else {
+                    mapPlaneList[planeIdx].pitch = 0;
+                }
 
                 if (mapPlaneList[planeIdx].alt < 0) {
-                    (mapPlaneList[planeIdx].flags.w) &= (planeIdx != 0) ? 0x1c1 : 0;
+                    mapPlaneList[planeIdx].flags &= (planeIdx != 0) ? 0x1c1 : 0;
                     ourHitGridX = mapPlaneList[planeIdx].posX;
                     g_lastHitSitePosY = mapPlaneList[planeIdx].posY;
                     g_hitSiteAlt = mapPlaneList[planeIdx].alt;
@@ -538,35 +523,35 @@ void updateObjects(void) {
                 }
 
                 if ((uint16)targetRange < 0x10 && mode == 2) {
-                    if ((mapPlaneList[planeIdx].flags.w) & AIRCRAFTF_APPROACH) {
-                        (mapPlaneList[planeIdx].flags.w) |= AIRCRAFTF_LANDED;
+                    if (mapPlaneList[planeIdx].flags & AIRCRAFTF_APPROACH) {
+                        mapPlaneList[planeIdx].flags |= AIRCRAFTF_LANDED;
                     } else {
-                        (mapPlaneList[planeIdx].flags.w) |= AIRCRAFTF_APPROACH;
+                        mapPlaneList[planeIdx].flags |= AIRCRAFTF_APPROACH;
                     }
                 }
 
                 /* Roll out on the runway, then free the slot. The landing base's own aircraft take off again. */
-                if ((mapPlaneList[planeIdx].flags.w) & AIRCRAFTF_LANDED) {
-                    mapPlaneList[planeIdx].bank.w = mapPlaneList[planeIdx].pitch = 0;
-                    mapPlaneList[planeIdx].heading.w = (g_takeoffNorthDir == 1) ? 0 : (int16)0x8000;
+                if (mapPlaneList[planeIdx].flags & AIRCRAFTF_LANDED) {
+                    mapPlaneList[planeIdx].bank = mapPlaneList[planeIdx].pitch = 0;
+                    mapPlaneList[planeIdx].heading = (g_takeoffNorthDir == 1) ? 0 : (int16)0x8000;
                     mapPlaneList[planeIdx].alt = (targetObjectTable[landingBaseIndex].flags & TARGETF_CARRIER) ? 140 : 12;
                     if (mapPlaneList[planeIdx].speed > 0) {
                         mapPlaneList[planeIdx].speed -= 120 / g_frameRateScaling;
                     } else {
-                        (mapPlaneList[planeIdx].flags.w) &= AIRCRAFTF_PERSISTENT;
+                        mapPlaneList[planeIdx].flags &= AIRCRAFTF_PERSISTENT;
                         if (planeIdx == 0 && targetData[0].state >= 5) {
-                            (mapPlaneList[planeIdx].flags.w) = 0;
+                            mapPlaneList[planeIdx].flags = 0;
                         }
                     }
                     if (planeIdx >= mapPlanesNumber - 4 && mapPlaneList[planeIdx].speed < 100) {
-                        (mapPlaneList[planeIdx].flags.w) &= AIRCRAFTF_PERSISTENT;
-                        (mapPlaneList[planeIdx].flags.w) |= AIRCRAFTF_PRESENT | AIRCRAFTF_RETURNING | AIRCRAFTF_TAKEOFF;
+                        mapPlaneList[planeIdx].flags &= AIRCRAFTF_PERSISTENT;
+                        mapPlaneList[planeIdx].flags |= AIRCRAFTF_PRESENT | AIRCRAFTF_RETURNING | AIRCRAFTF_TAKEOFF;
                     }
                 }
 
                 /* Low on fuel: return to the nearest enemy airfield. */
                 if (--mapPlaneList[planeIdx].timer == 0) {
-                    mapPlaneList[planeIdx].flags.b[0] |= AIRCRAFTF_RETURNING;
+                    mapPlaneList[planeIdx].flags |= AIRCRAFTF_RETURNING;
                     leastScore = 0x7fff;
                     for (siteNum = 3; siteNum < firstBaseIndex; siteNum++) {
                         if ((targetObjectTable[siteNum].flags & (TARGETF_AIRFIELD | TARGETF_NEUTRAL)) == TARGETF_AIRFIELD) {
@@ -584,10 +569,10 @@ void updateObjects(void) {
                     mapPlaneList[planeIdx].posX,
                     mapPlaneList[planeIdx].posY);
 
-                if ((mapPlaneList[planeIdx].flags.b[0] & AIRCRAFTF_PRESENT) &&
+                if ((mapPlaneList[planeIdx].flags & AIRCRAFTF_PRESENT) &&
                     (fireTime = (((uint8)planeIdx & 8) >> 3) + (planeIdx & 7) * 2,
                      frameTick % (g_frameRateScaling << 4) == fireTime * g_frameRateScaling) &&
-                    !(mapPlaneList[planeIdx].flags.b[0] & AIRCRAFTF_SHOT_DOWN)) {
+                    !(mapPlaneList[planeIdx].flags & AIRCRAFTF_SHOT_DOWN)) {
                     fireAirThreat(planeIdx);
                 }
             } else {
@@ -597,7 +582,7 @@ void updateObjects(void) {
                         if (planeIdx != 0) {
                             if (224 / (g_difficulty + 2) < missionFrameTick - g_lastSpawnTick) {
                                 tgtIdx = randomRange(firstBaseIndex);
-                                if (g_threatActiveTimer != 0 || (mapPlaneList[planeIdx].flags.b[0] & AIRCRAFTF_PATROL)) {
+                                if (g_threatActiveTimer != 0 || (mapPlaneList[planeIdx].flags & AIRCRAFTF_PATROL)) {
                                     if ((targetObjectTable[tgtIdx].flags & (TARGETF_AIRFIELD | TARGETF_DESTROYED | TARGETF_NEUTRAL)) == TARGETF_AIRFIELD) {
                                         if (mapPlaneList[planeIdx].spec == targetObjectTable[tgtIdx].alertLevel) {
                                             if (g_difficulty * 2 >= g_enemyAircraftCount) {
@@ -656,7 +641,7 @@ void fireAirThreat(int16 objIdx) {
 
         if (mapPlaneList[objIdx].damage > 0xc0) {
             enemyWarningState++;
-            mapPlaneList[objIdx].flags.b[1] |= AIRCRAFTF_DETECTED_PLAYER >> 8;
+            mapPlaneList[objIdx].flags |= AIRCRAFTF_DETECTED_PLAYER;
             updateThreatAlert();
 
             missileSlot = objIdx % (g_difficulty + 1);
@@ -664,12 +649,12 @@ void fireAirThreat(int16 objIdx) {
             if (g_difficulty * 2 >= g_enemyAircraftCount &&
                 g_projectiles[missileSlot].ttl == 0 &&
                 acqRange > 8 &&
-                abs(threatBearing - mapPlaneList[objIdx].heading.w) < 0x1800) {
+                abs(threatBearing - mapPlaneList[objIdx].heading) < 0x1800) {
 
                 idx = mapPlaneList[objIdx].weaponType;
 
                 if (sams[idx].lockRange > (acqRange >> 1)) {
-                    if ((uint16)(-(g_difficulty * 3 - 0x10)) < acqRange) {
+                    if ((uint16)(0x10 - g_difficulty * 3) < acqRange) {
                         if (acqRange < 0x1000) {
                             if (idx != 0) {
 
@@ -681,9 +666,9 @@ void fireAirThreat(int16 objIdx) {
                                 {
                                     g_projectiles[missileSlot].alt = mapPlaneList[objIdx].alt - 25;
                                     g_projectiles[missileSlot].speed = sams[idx].maxSpeed >> 6;
-                                    g_projectiles[missileSlot].heading = mapPlaneList[objIdx].heading.w;
+                                    g_projectiles[missileSlot].heading = mapPlaneList[objIdx].heading;
                                     g_projectiles[missileSlot].pitch = mapPlaneList[objIdx].pitch - 0x400;
-                                    g_projectiles[missileSlot].bank = mapPlaneList[objIdx].bank.w;
+                                    g_projectiles[missileSlot].bank = mapPlaneList[objIdx].bank;
                                     g_projectiles[missileSlot].ttl = (int16)((((int32)sams[idx].lockRange << 3) * (int32)g_frameRateScaling) / (int32)g_projectiles[missileSlot].speed);
                                     g_projectiles[missileSlot].specIdx = idx;
                                 }
@@ -699,7 +684,7 @@ void fireAirThreat(int16 objIdx) {
                                 scheduleEventCheck(objIdx + VIEWOBJ_AIRCRAFT, 2);
 
                                 if (randomRange(4) == 0) {
-                                    mapPlaneList[objIdx].flags.b[0] |= AIRCRAFTF_RETURNING;
+                                    mapPlaneList[objIdx].flags |= AIRCRAFTF_RETURNING;
                                 }
                             }
                         }
@@ -707,9 +692,9 @@ void fireAirThreat(int16 objIdx) {
                 }
             }
         }
-        mapPlaneList[objIdx].flags.b[0] |= AIRCRAFTF_TRACKING;
+        mapPlaneList[objIdx].flags |= AIRCRAFTF_TRACKING;
     } else {
-        mapPlaneList[objIdx].flags.b[0] &= ~AIRCRAFTF_TRACKING;
+        mapPlaneList[objIdx].flags &= ~AIRCRAFTF_TRACKING;
         mapPlaneList[objIdx].damage -= 0x20;
     }
 
@@ -722,13 +707,13 @@ void spawnEnemyAircraft(int16 slot, int16 objType) {
     int16 spec;
 
     spec = mapPlaneList[slot].spec;
-    mapPlaneList[slot].heading.w = (g_takeoffNorthDir == 1) ? 0 : (int16)0x8000;
+    mapPlaneList[slot].heading = (g_takeoffNorthDir == 1) ? 0 : (int16)0x8000;
     if (targetObjectTable[objType].flags & TARGETF_CARRIER) {
         mapPlaneList[slot].posX = g_takeoffNorthDir * 3 + targetObjectTable[objType].mapX;
         mapPlaneList[slot].posY = targetObjectTable[objType].mapY - g_takeoffNorthDir * 12;
         mapPlaneList[slot].alt = 140;
         mapPlaneList[slot].speed = 100;
-        mapPlaneList[slot].heading.b[1] += 0xfc;
+        mapPlaneList[slot].heading += -0x400;
     } else {
         mapPlaneList[slot].posX = targetObjectTable[objType].mapX;
         mapPlaneList[slot].posY = 30 * g_takeoffNorthDir + targetObjectTable[objType].mapY;
@@ -738,13 +723,13 @@ void spawnEnemyAircraft(int16 slot, int16 objType) {
     mapPlaneList[slot].worldX = (int32)(uint16)mapPlaneList[slot].posX << 5;
     mapPlaneList[slot].worldY = (int32)(uint16)mapPlaneList[slot].posY << 5;
     mapPlaneList[slot].pitch = 0;
-    mapPlaneList[slot].bank.w = 0;
-    mapPlaneList[slot].flags.w |= AIRCRAFTF_IN_USE | AIRCRAFTF_PRESENT | AIRCRAFTF_TAKEOFF;
+    mapPlaneList[slot].bank = 0;
+    mapPlaneList[slot].flags |= AIRCRAFTF_IN_USE | AIRCRAFTF_PRESENT | AIRCRAFTF_TAKEOFF;
     mapPlaneList[slot].objType = objType;
     mapPlaneList[slot].timer = (int16)(((int32)aircraftTypes[spec].range << 11) * (int32)g_frameRateScaling / (int32)aircraftTypes[spec].maxSpeed);
     mapPlaneList[slot].terrainColor = readMapPixelColor(targetObjectTable[objType].mapX, targetObjectTable[objType].mapY);
     if (g_padlockAircraft == -1) {
-        mapPlaneList[slot].flags.b[1] &= ~(AIRCRAFTF_ESCORT >> 8);
+        mapPlaneList[slot].flags &= ~AIRCRAFTF_ESCORT;
     }
     placeString(objType);
     strcat(stringBuffer, " - ");

@@ -35,7 +35,7 @@ void drawProjectionSphere(int16 skyColor) {
     int16 facePts[8]; // 4-point quad buffer for drawPolygonOutline
     int16 ringRad;    // ring radius temp
 
-    if (*(char *)&g_currentDetailValue < DETAIL_VGA) {
+    if ((char)g_currentDetailValue < DETAIL_VGA) {
         drawFlatHorizon(skyColor);
         return;
     }
@@ -64,7 +64,7 @@ void drawProjectionSphere(int16 skyColor) {
             foreX[ringIx] = -i + g_viewCenterX - j;
             i = fixedMulQ14(ringRad, g_sphereRoll);
             j = fixedMulQ14(-0x5848, sphereAngleZ);
-            rearY[ringIx] = -(-(((i + j) >> 2) - i) + j) + g_viewCenterY;
+            rearY[ringIx] = -(i - ((i + j) >> 2) + j) + g_viewCenterY;
             foreY[ringIx] = (((i - j) >> 2) + g_viewCenterY) - i + j;
         }
     }
@@ -103,7 +103,7 @@ void drawProjectionSphere(int16 skyColor) {
             foreX[ringIx] = -i + g_viewCenterX - j;
             i = fixedMulQ14(ringRad, g_sphereRoll);
             j = fixedMulQ14(-0x5848, sphereAngleZ);
-            rearY[ringIx] = -(-(((i + j) >> 2) - i) + j) + g_viewCenterY;
+            rearY[ringIx] = -(i - ((i + j) >> 2) + j) + g_viewCenterY;
             foreY[ringIx] = (((i - j) >> 2) + g_viewCenterY) - i + j;
         }
     }

@@ -110,7 +110,7 @@ void drawTargetView(int16 shapeId, int16 worldX, int16 worldY, int16 altitude, i
     (void)unusedL;
 
     g_targetVisibleNow = 1;
-    if (mode == 1 && g_currentDetailValue == DETAIL_LOW && *(char *)&gfxModeUnset != 0 && (frameTick & 3) != 0) {
+    if (mode == 1 && g_currentDetailValue == DETAIL_LOW && (uint8)gfxModeUnset != 0 && (frameTick & 3) != 0) {
         return;
     }
 

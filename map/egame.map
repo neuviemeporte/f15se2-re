@@ -1055,12 +1055,9 @@ g_hudBottomY: Data1 VAR 5876
 g_lastViewKey: Data1 VAR 58a2
 g_lastSpawnTick: Data1 VAR 58ae
 aA: Data1 VAR 5920
-g_tacmapIndicators: Data1 VAR 5952
-var_559: Data1 VAR 5958
-var_560: Data1 VAR 595a
-var_561: Data1 VAR 595c
-var_562: Data1 VAR 595e
-var_563: Data1 VAR 5960
+g_ammoCountX: Data1 VAR 5952
+g_tacmapIndicators: Data1 VAR 5958
+unusedIndicatorWords: Data1 VAR 5a20
 g_pageFront: Data1 VAR 5a84
 g_pageBack: Data1 VAR 5a9c
 g_pageOffscreen: Data1 VAR 5ab4

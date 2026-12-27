@@ -127,7 +127,7 @@ void stepFlightModel(void) {
         }
 
         if (targetObjectTable[targetData[0].viewIndex].flags & TARGETF_CARRIER) {
-            *((uint8 *)&g_ourHead + 1) += 4;
+            g_ourHead += 0x400;
         }
 
         rebuildOrientation();
@@ -157,17 +157,17 @@ void stepFlightModel(void) {
     case SCAN_EQUAL:
         g_setThrust = clampRange(g_setThrust + ((g_setThrust < 10) ? 5 : 10), 0, 100);
         UpdateThrottleState();
-        *((uint8 *)&ownAircraftFlags) &= ~PLAYERF_BRAKES;
+        ownAircraftFlags &= ~PLAYERF_BRAKES;
         break;
     case SCAN_A:
         g_setThrust = 0x90;
         UpdateThrottleState();
-        *((uint8 *)&ownAircraftFlags) &= ~PLAYERF_BRAKES;
+        ownAircraftFlags &= ~PLAYERF_BRAKES;
         break;
     case SCAN_SHIFT_EQUAL:
         g_setThrust = 100;
         UpdateThrottleState();
-        *((uint8 *)&ownAircraftFlags) &= ~PLAYERF_BRAKES;
+        ownAircraftFlags &= ~PLAYERF_BRAKES;
         goto post_key_B_check;
     case SCAN_SHIFT_MINUS:
         g_setThrust = 0;
@@ -175,9 +175,9 @@ void stepFlightModel(void) {
         UpdateThrottleState();
         break;
     case SCAN_B:
-        *((uint8 *)&ownAircraftFlags) ^= PLAYERF_BRAKES;
+        ownAircraftFlags ^= PLAYERF_BRAKES;
     post_key_B_check:
-        if (!(*((uint8 *)&ownAircraftFlags) & PLAYERF_BRAKES) && surfaceGroundHeight != 0 && g_setThrust == 100) {
+        if (!(ownAircraftFlags & PLAYERF_BRAKES) && surfaceGroundHeight != 0 && g_setThrust == 100) {
             airspeed = 1350;
             makeSound(SOUND_CATAPULT, 2);
         }
@@ -252,15 +252,15 @@ void stepFlightModel(void) {
     }
 
     /* Raise a forgotten gear at speed, and brake when parked with the engine off. */
-    if (g_flightKnots > 350 && !(*((uint8 *)&ownAircraftFlags) & PLAYERF_GEAR_UP) && g_gearDownArmed != 0) {
+    if (g_flightKnots > 350 && !(ownAircraftFlags & PLAYERF_GEAR_UP) && g_gearDownArmed != 0) {
         g_gearDownArmed = 0;
-        *((uint8 *)&ownAircraftFlags) |= PLAYERF_GEAR_UP;
+        ownAircraftFlags |= PLAYERF_GEAR_UP;
         hudMessage("Landing gear raised");
         makeSound(SOUND_GEAR, 2);
     }
 
-    if (surfaceGroundHeight == g_playerViewAlt && g_setThrust == 0 && !(*((uint8 *)&ownAircraftFlags) & PLAYERF_BRAKES)) {
-        *((uint8 *)&ownAircraftFlags) |= PLAYERF_BRAKES;
+    if (surfaceGroundHeight == g_playerViewAlt && g_setThrust == 0 && !(ownAircraftFlags & PLAYERF_BRAKES)) {
+        ownAircraftFlags |= PLAYERF_BRAKES;
         hudMessage("Brakes on");
     }
 
@@ -319,7 +319,7 @@ void stepFlightModel(void) {
 
             wayY += clampRange((abs(wayX) * 4) + (headingErr / 16), 0, 0xC00) * landingSign;
 
-            *((uint8 *)&ownAircraftFlags) &= ~PLAYERF_BRAKES;
+            ownAircraftFlags &= ~PLAYERF_BRAKES;
 
             if (headingErr > 0x4000) {
                 wayX = targetObjectTable[baseIdx].mapX;
@@ -327,7 +327,7 @@ void stepFlightModel(void) {
             } else {
                 wayX = targetObjectTable[baseIdx].mapX + (landingSign * wayX * 2);
                 if (g_setThrust * 80 < g_flightKnots) {
-                    *((uint8 *)&ownAircraftFlags) |= PLAYERF_BRAKES;
+                    ownAircraftFlags |= PLAYERF_BRAKES;
                 }
             }
 
@@ -350,7 +350,7 @@ void stepFlightModel(void) {
             g_stickPitchUp = clampRange(climbDiff - (g_ourPitch >> 7), -16, 16);
 
             if (g_flightKnots < 350) {
-                *((uint8 *)&ownAircraftFlags) &= ~PLAYERF_GEAR_UP;
+                ownAircraftFlags &= ~PLAYERF_GEAR_UP;
             }
 
             if (surfaceGroundHeight == g_playerViewAlt) {
@@ -393,7 +393,7 @@ void stepFlightModel(void) {
 
         // g_ejectSequence++;
         g_crashCameraPosZ += clampRange(
-            -(++g_ejectSequence - 0x20),
+            0x20 - ++g_ejectSequence,
             (int16)0xFF00 / g_frameRateScaling,
             (int16)0x80 / g_frameRateScaling);
         // g_crashCameraPosZ += stall_decay_effect;
@@ -443,8 +443,8 @@ void stepFlightModel(void) {
 
     /* Battle damage limits the thrust. */
     if (gunDamageTally != 0) {
-        if (g_setThrust > -((gunDamageTally * 4) - 0x90)) {
-            g_setThrust = -((gunDamageTally * 4) - 0x90);
+        if (g_setThrust > 0x90 - gunDamageTally * 4) {
+            g_setThrust = 0x90 - gunDamageTally * 4;
             if (g_setThrust < 0)
                 g_setThrust = 0;
             UpdateThrottleState();
@@ -488,18 +488,19 @@ void stepFlightModel(void) {
     thrustForce = ((int32)(g_curThrustVal - sinMul(g_ourPitch, 80)) * 800L) / 100L;
 
     g_minimumSafeSpeed = 100;
-    thrustForce = ((((uint16)g_playerViewAlt >> 7) + 0x0400) * (int32)(thrustForce & thrustForce)) >> 10; // speedCalc & speedCalc folds to a plain load but ranks the operand "heavy", so the shift-expr is evaluated/pushed first like the ref
+    /* "& thrustForce" does nothing, but without it the compiler uses the value it still has in ax. */
+    thrustForce = ((((uint16)g_playerViewAlt >> 7) + 0x0400) * (int32)(thrustForce & thrustForce)) >> 10;
 
-    g_minimumSafeSpeed = ((int32)100 * (uint32)((g_altitude >> 6) + 0x0400)) >> 10;
+    g_minimumSafeSpeed = ((int32)g_minimumSafeSpeed * ((g_altitude >> 6) + 0x0400)) >> 10;
 
-    thrustForce = ((int32)thrustForce) * ((int32)(-((g_fuelRemaining >> 9) - 100))) / (int32)90;
+    thrustForce = ((int32)thrustForce) * ((int32)(100 - (g_fuelRemaining >> 9))) / (int32)90;
 
     thrustForce = (((int32)thrustForce) * ((int32)(128 - g_currentGeeLoad))) >> 7;
 
     g_minimumSafeSpeed = ((int32)isqrt(g_currentGeeLoad * 4) * (int32)g_minimumSafeSpeed) >> 3;
     g_minimumSafeSpeed = abs(g_minimumSafeSpeed);
 
-    if (!(*((uint8 *)&ownAircraftFlags) & PLAYERF_GEAR_UP)) {
+    if (!(ownAircraftFlags & PLAYERF_GEAR_UP)) {
         thrustForce -= thrustForce >> 3;
     }
 
@@ -513,9 +514,9 @@ void stepFlightModel(void) {
 
     rollPitchTrim = cosMul(g_ourRoll, g_ourLiftForce - 0x300);
 
-    if (*((uint8 *)&ownAircraftFlags) & PLAYERF_BRAKES) {
+    if (ownAircraftFlags & PLAYERF_BRAKES) {
         if (surfaceGroundHeight == g_playerViewAlt) {
-            airspeed -= (-((gameVars->flightRealism * 8) - 32) * 27) / g_frameRateScaling;
+            airspeed -= ((32 - gameVars->flightRealism * 8) * 27) / g_frameRateScaling;
             if (surfaceGroundHeight != 0 && (uint16)airspeed < 0x1B0) {
                 airspeed = 0;
             }
@@ -656,8 +657,8 @@ void stepFlightModel(void) {
     g_camSnapshots[ringNo].heading = g_ourHead;
     g_camSnapshots[ringNo].pitch = g_ourPitch;
     g_camSnapshots[ringNo].roll = g_ourRoll;
-    *(int32 *)&g_camSnapshots[ringNo].worldX = g_playerWorldX;
-    *(int32 *)&g_camSnapshots[ringNo].worldY = g_playerPlaneWorldNorth;
+    g_camSnapshots[ringNo].worldX = g_playerWorldX;
+    g_camSnapshots[ringNo].worldY = g_playerPlaneWorldNorth;
     g_camSnapshots[ringNo].alt = g_playerViewAlt;
 
     /* Offset the seeker circle by how far the aircraft turned during the missile's flight time. */
@@ -684,7 +685,7 @@ void applyRotationDelta(const int16 *matA, const int16 *matB) {
     int16 p, a;
 
     g_rotationCounter++;
-    if (!(*(char *)&g_rotationCounter & 7)) {
+    if (!(g_rotationCounter & 7)) {
         g_orientationDirty = 1;
     }
     multiplyMatrix3x3Far(matA, matB, g_matrixScratch);
@@ -709,7 +710,7 @@ void computeAttitudeAngles(void) {
             g_ourHead = complementAngle(abs((int16)signedRatio16(g_orientMatrix[8], cosPitch)));
         }
         if (g_orientMatrix[2] <= 0 && g_orientMatrix[8] < 0) {
-            (*((char *)&g_ourHead + 1)) += 0x80;
+            g_ourHead += 0x8000;
         }
         if (g_orientMatrix[2] > 0 && g_orientMatrix[8] < 0) {
             g_ourHead = 0x8000 - g_ourHead;
@@ -723,20 +724,19 @@ void computeAttitudeAngles(void) {
             g_ourRoll = complementAngle(abs((int16)signedRatio16(g_orientMatrix[4], cosPitch)));
         }
         if (g_orientMatrix[3] <= 0 && g_orientMatrix[4] < 0) {
-            *((char *)&g_ourRoll + 1) += 0x80;
+            g_ourRoll += 0x8000;
         }
         if (g_orientMatrix[3] > 0 && g_orientMatrix[4] < 0) {
             g_ourRoll = 0x8000 - g_ourRoll;
         }
         if (g_orientMatrix[3] < 0 && g_orientMatrix[4] > 0) {
-            /* Force MSC to emit sub ax, ax; sub ax, g_ourRoll. */
             g_ourRoll = 0x10000 - g_ourRoll;
         }
     } else {
         g_ourRoll = 0;
         g_ourHead = valueToAngle(g_orientMatrix[1]);
         if (g_orientMatrix[3] <= 0 && g_orientMatrix[4] < 0) {
-            (*((char *)&g_ourHead + 1)) += 0x80;
+            g_ourHead += 0x8000;
         }
         if (g_orientMatrix[3] > 0 && g_orientMatrix[4] < 0) {
             g_ourHead = 0x8000 - g_ourHead;
@@ -776,7 +776,6 @@ uint16 signedRatio16(int16 numerator, int16 denominator) { /* Original: IntDiv(A
     absNumerator = (int32)(numerator < 0 ? -numerator : numerator);
     absDenominator = (int32)(denominator < 0 ? -denominator : denominator);
     return (uint16)((uint16)((((uint32)(uint16)absNumerator) << 16) / absDenominator >> 1)) * (uint16)(int16)numSign * (uint16)(int16)denominatorSign;
-done:;
 }
 
 #define ASIN_TABLE_SHIFT 9
@@ -995,7 +994,7 @@ void renderFrame() {
             if (g_leftMfdDisplayPage == MAPMODE_MAP) {
                 redrawTacMap(playerPlaneTacmapX, playerMapYNow);
             }
-            g_groundTargetLock = g_airTargetLock = 0xffff;
+            g_groundTargetLock = g_airTargetLock = -1;
             fillPanelBox(3, 3);
             g_lockedTargetWasKilled = 0;
         } else {
@@ -1022,13 +1021,13 @@ void renderFrame() {
         g_lastViewKey = g_cameraViewKind;
     }
     g_horizonGroundColor = g_world3dData[47];
-    *(uint8 *)(&skyFillNo) = 3;
+    *(uint8 *)&skyFillNo = 3;
     if (g_currentDetailValue == DETAIL_LOW && commonInfo->gfxModeNum != 0) {
         g_horizonGroundColor = 3;
-        *(uint8 *)(&skyFillNo) = 0x0b;
+        *(uint8 *)&skyFillNo = 0x0b;
     }
     loadColorPalette(g_nightMode);
-    *(uint8 *)(&g_posVisibleFlag) = 0;
+    g_posVisibleFlag &= 0xff00;
     render3DView(-g_eyeHeadingAngle, lookPitchAngle, currentViewBank, camEyeX, camWorldY, (int32)camWorldZ, 0, 0, 320, g_pageFront[8] + 1);
     g_extraScaleShift = 0;
     previousPositionShown = g_posVisibleFlag;
@@ -1065,10 +1064,10 @@ void UpdateThrottleState(void) {
         fillRectBoth(212, 127, 222, 175, 0xc4);
 #endif
         setDrawColor(COLOR_LIGHTRED);
-        fillRectBoth(212, -(g_setThrust / 3 - 175), 222, 175);
+        fillRectBoth(212, 175 - g_setThrust / 3, 222, 175);
         if (100 < g_setThrust) {
             setDrawColor(COLOR_YELLOW);
-            fillRectBoth(212, -(g_setThrust / 3 - 175), 222, 142);
+            fillRectBoth(212, 175 - g_setThrust / 3, 222, 142);
         }
     }
 }
@@ -1079,7 +1078,7 @@ void drawFuelGauge(void) {
     setDrawColor(COLOR_BLACK);
     fillRectBoth(5, 109, 10, 152);
     setDrawColor(g_fuelRemaining > 2000 ? COLOR_GREEN : COLOR_YELLOW);
-    fillRectBoth(5, -(g_fuelRemaining / 250 - 152), 10, 152);
+    fillRectBoth(5, 152 - g_fuelRemaining / 250, 10, 152);
 }
 
 void drawVectorShape(const int16 *shapeData) {

@@ -416,7 +416,7 @@ int16 pollMenuInput() {
         key = KEYCODE_RIGHTARROW;
         joyRepeatFlag = 1;
     }
-    if (((uint8 *)&key)[0]) {
+    if (key & 0xff) {
         key = key & 0xff;
         Log(("pollMenuInput(): anded to %u", key));
     }
