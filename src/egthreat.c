@@ -149,9 +149,8 @@ void fireGroundThreat(int16 targetIdx) {
                                 missileIdx = (g_difficulty != 0) ? targetIdx % g_difficulty : 0;
                                 if (g_projectiles[missileIdx].ttl == 0) {
                                     if (sams[threatType].lockRange > siteRange[0]) {
-                                        {
-                                            g_projectiles[missileIdx].mapX = targetObjectTable[targetIdx].mapX + 8;
-                                        }
+                                        g_projectiles[missileIdx].mapX = targetObjectTable[targetIdx].mapX + 8;
+                                        DEBUG_CHECK();
                                         g_projectiles[missileIdx].mapY = targetObjectTable[targetIdx].mapY;
                                         g_projectiles[missileIdx].alt = 0;
                                         g_projectiles[missileIdx].speed = 1;
@@ -463,10 +462,9 @@ void updateObjects(void) {
                 if (mapPlaneList[planeIdx].flags & AIRCRAFTF_SHOT_DOWN) {
                     tiltDelta = -0x200;
                     if (!(frameTick & 3)) {
-                        {
-                            smokeNum = (frameTick >> 1) & 7;
-                            g_particles[smokeNum].posX = mapPlaneList[planeIdx].posX;
-                        }
+                        smokeNum = (frameTick >> 1) & 7;
+                        g_particles[smokeNum].posX = mapPlaneList[planeIdx].posX;
+                        DEBUG_CHECK();
                         g_particles[smokeNum].posY = mapPlaneList[planeIdx].posY;
                         g_particles[smokeNum].alt = mapPlaneList[planeIdx].alt;
                         g_particles[smokeNum].spin = randomRange(32) << 11;
@@ -659,19 +657,17 @@ void fireAirThreat(int16 objIdx) {
                             if (idx != 0) {
 
                                 /* launch the missile */
-                                {
-                                    g_projectiles[missileSlot].mapX = mapPlaneList[objIdx].posX;
-                                    g_projectiles[missileSlot].mapY = mapPlaneList[objIdx].posY;
-                                }
-                                {
-                                    g_projectiles[missileSlot].alt = mapPlaneList[objIdx].alt - 25;
-                                    g_projectiles[missileSlot].speed = sams[idx].maxSpeed >> 6;
-                                    g_projectiles[missileSlot].heading = mapPlaneList[objIdx].heading;
-                                    g_projectiles[missileSlot].pitch = mapPlaneList[objIdx].pitch - 0x400;
-                                    g_projectiles[missileSlot].bank = mapPlaneList[objIdx].bank;
-                                    g_projectiles[missileSlot].ttl = (int16)((((int32)sams[idx].lockRange << 3) * (int32)g_frameRateScaling) / (int32)g_projectiles[missileSlot].speed);
-                                    g_projectiles[missileSlot].specIdx = idx;
-                                }
+                                g_projectiles[missileSlot].mapX = mapPlaneList[objIdx].posX;
+                                g_projectiles[missileSlot].mapY = mapPlaneList[objIdx].posY;
+                                DEBUG_CHECK();
+                                g_projectiles[missileSlot].alt = mapPlaneList[objIdx].alt - 25;
+                                g_projectiles[missileSlot].speed = sams[idx].maxSpeed >> 6;
+                                g_projectiles[missileSlot].heading = mapPlaneList[objIdx].heading;
+                                g_projectiles[missileSlot].pitch = mapPlaneList[objIdx].pitch - 0x400;
+                                g_projectiles[missileSlot].bank = mapPlaneList[objIdx].bank;
+                                g_projectiles[missileSlot].ttl = (int16)((((int32)sams[idx].lockRange << 3) * (int32)g_frameRateScaling) / (int32)g_projectiles[missileSlot].speed);
+                                g_projectiles[missileSlot].specIdx = idx;
+                                DEBUG_CHECK();
                                 g_projectiles[missileSlot].targetRef = -objIdx;
 
                                 strcpy(stringBuffer, sams[idx].name);

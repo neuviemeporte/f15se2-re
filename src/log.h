@@ -42,6 +42,12 @@ void log_critical(const char *fmt, ...);
 
 #endif /* DEBUG */
 
+/* The missile code had something here that generates no code but ends a block, so the compiler
+ * calculates array addresses again after it. Most likely a debug macro that was turned off. */
+#define DEBUG_CHECK() \
+    do {              \
+    } while (0)
+
 /* Hex dump helper. stdio hosts only (not the egame backend). */
 #if defined(DEBUG) && !defined(LOG_DOS)
 #include <stddef.h>
