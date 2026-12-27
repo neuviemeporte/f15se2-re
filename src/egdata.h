@@ -228,7 +228,7 @@ extern int16 gfxBufSeg;
 extern int16 climbRateY;
 extern int16 viewPosX;
 extern int16 viewPosY;
-extern const int8 targetCompatTable[20][13];
+extern const int8 targetCompatTable[20][TARGETKIND_COUNT];
 extern int16 viewPosZ;
 extern uint16 frameTimingAccum;
 extern struct PageDesc *viewParams;

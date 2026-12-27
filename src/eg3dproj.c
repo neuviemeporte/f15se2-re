@@ -134,10 +134,10 @@ void drawTerrainObjects(int16 heading, int16 pitch, int32 worldX, int32 worldY, 
                         objColorBase = (graphicsDetails == DETAIL_HIGH) ? 0 : (mapDetailLevel << 8);
                         nextTileObj = terrainTileStarts[mapDetailLevel][tileNum];
                         for (itemIdx = 0; itemIdx < tileObjectCounts[mapDetailLevel][tileNum]; itemIdx++) {
-                            if (nextTileObj->shape & 0x80) {
+                            if (nextTileObj->shape & TILESHAPE_REPLACED) {
                                 modelStreamPtr = world3dData + findReplacedTileObject(mapDetailLevel, itemIdx, tileX + ofsX, tileY + ofsY);
                                 if (modelStreamPtr == (char FAR *)world3dData) {
-                                    modelStreamPtr = world3dData + regionShapeOffsets[nextTileObj->shape & 0x7f];
+                                    modelStreamPtr = world3dData + regionShapeOffsets[nextTileObj->shape & OBJECT_ID_MASK];
                                 }
                             } else {
                                 modelStreamPtr = world3dData + regionShapeOffsets[nextTileObj->shape];

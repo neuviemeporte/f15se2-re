@@ -42,14 +42,14 @@ void drawClippedLineRegion(int16 x1, int16 y1, int16 x2, int16 y2, int16 clipLef
         gfx_setPageN(currentBufPage != 0);
         gfx_nop23();
     }
-    clipMaxX = 319;
-    clipMaxY = 199;
+    clipMaxX = SCREEN_MAXX;
+    clipMaxY = SCREEN_MAXY;
     gfx_setBlitOffset(0);
 }
 
 // ==== seg000:0x9d86 ====
 void drawScreenLineOnePage(int16 x1, int16 y1, int16 x2, int16 y2) {
-    drawClippedLineRegion(x1, y1, x2, y2, 0, 319, 0, 199, 0);
+    drawClippedLineRegion(x1, y1, x2, y2, 0, SCREEN_MAXX, 0, SCREEN_MAXY, 0);
 }
 
 // ==== seg000:0x9db0 ====
@@ -100,10 +100,10 @@ void switchIndicatorColor(int16 indicatorIdx, int16 color) {
 // ==== seg000:0x9f47 ====
 void drawPanelTextAt(int16 panel, int16 column, int16 row, const char *text, int16 color) {
     if (cockpitVisible != 0) {
-        if (panel == 1) {
+        if (panel == MAP_PANEL) {
             drawStringBothPages(text, column * 4 + 40, row * 6 + 124, color);
         }
-        if (panel == 2) {
+        if (panel == SCOPE_PANEL) {
             drawStringBothPages(text, column * 4 + 176, row * 6 + 124, color);
         }
     }
@@ -119,14 +119,14 @@ void drawPanelText(int16 panel, const char *text, int16 color) {
 // ==== seg000:0x9fcc ====
 void fillPanelBox(int16 panelId, int16 color) {
     setDrawColor(color);
-    if (panelId == 1) {
-        fillRectBoth(24, 112, 96, 168);
+    if (panelId == MAP_PANEL) {
+        fillRectBoth(MAP_PANEL_X1, MAP_PANEL_Y1, MAP_PANEL_X2, MAP_PANEL_Y2);
     }
-    if (panelId == 2) {
-        fillRectBoth(120, 104, 199, 175);
+    if (panelId == SCOPE_PANEL) {
+        fillRectBoth(SCOPE_PANEL_X1, SCOPE_PANEL_Y1, SCOPE_PANEL_X2, SCOPE_PANEL_Y2);
     }
-    if (panelId == 3) {
-        fillRectBoth(232, 128, 304, 184);
+    if (panelId == TARGET_PANEL) {
+        fillRectBoth(TARGET_PANEL_X1, TARGET_PANEL_Y1, TARGET_PANEL_X2, TARGET_PANEL_Y2);
     }
 }
 
@@ -137,14 +137,14 @@ void drawCenteredLabelBox(int16 panel, const char *text) {
     int16 x, y, right;
     return;
     if (strlen(text) == 0 || cockpitVisible == 0) return;
-    if (panel == 1) {
-        x = 24;
-        right = 96;
-        y = 112;
+    if (panel == MAP_PANEL) {
+        x = MAP_PANEL_X1;
+        right = MAP_PANEL_X2;
+        y = MAP_PANEL_Y1;
     } else {
-        x = 120;
-        right = 199;
-        y = 104;
+        x = SCOPE_PANEL_X1;
+        right = SCOPE_PANEL_X2;
+        y = SCOPE_PANEL_Y1;
     }
     y -= 8;
     setDrawColor(COLOR_DARKGRAY);
@@ -194,7 +194,7 @@ int16 readScreenPixel(int16 screenX, int16 screenY) {
     callRegsSet.x.cx = screenX;
     callRegsSet.x.dx = screenY;
     callRegsSet.h.bh = 0;
-    int86(0x10, &callRegsSet, &callRegsSet);
+    int86(INT_VIDEO, &callRegsSet, &callRegsSet);
     return callRegsSet.h.al;
 }
 
@@ -212,5 +212,5 @@ void showBottomMessage(char *message) {
 
 // ==== seg000:0xa224 ====
 int16 weaponEffectOnTarget(int16 weaponIdx, int16 targetIdx) {
-    return targetCompatTable[weaponIdx][unitSideTable[targetObjectTable[targetIdx].objectIdx & 0x7f] & 0xf];
+    return targetCompatTable[weaponIdx][unitSideTable[targetObjectTable[targetIdx].objectIdx & OBJECT_ID_MASK] & UNITSIDE_KIND_MASK];
 }

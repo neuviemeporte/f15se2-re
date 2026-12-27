@@ -11,6 +11,7 @@
 #include "stmissn.h"
 #include "stpilot.h"
 #include "stsprit.h"
+#include "sttypes.h"
 
 #include <stdio.h>
 #include <dos.h>
@@ -28,30 +29,30 @@ void clearBriefing(void);
 struct PageDesc page1Desc = {
     1,                    /* page */
     TEXTMODE_TRANSPARENT, /* textMode */
-    0,                    /* color */
-    0x0B,                 /* bgColor */
+    COLOR_BLACK,          /* color */
+    COLOR_LIGHTCYAN,      /* bgColor */
     0, 0,                 /* x, y */
-    1,                    /* font */
+    FONT_NORMAL,          /* font */
     0, 0, 0, 0            /* clipTop, clipBottom, clipLeft, clipRight */
 };
 struct PageDesc *page1NumPtr = &page1Desc;
 struct PageDesc page2Desc = {
     2,                    /* page */
     TEXTMODE_TRANSPARENT, /* textMode */
-    0,                    /* color */
-    0x0B,                 /* bgColor */
+    COLOR_BLACK,          /* color */
+    COLOR_LIGHTCYAN,      /* bgColor */
     0, 0,                 /* x, y */
-    1,                    /* font */
+    FONT_NORMAL,          /* font */
     0, 0, 0, 0            /* clipTop, clipBottom, clipLeft, clipRight */
 };
 struct PageDesc *page2NumPtr = &page2Desc;
 struct PageDesc page3Desc = {
     3,                    /* page */
     TEXTMODE_TRANSPARENT, /* textMode */
-    0,                    /* color */
-    0x0B,                 /* bgColor */
+    COLOR_BLACK,          /* color */
+    COLOR_LIGHTCYAN,      /* bgColor */
     0, 0,                 /* x, y */
-    1,                    /* font */
+    FONT_NORMAL,          /* font */
     0, 0, 0, 0            /* clipTop, clipBottom, clipLeft, clipRight */
 };
 struct PageDesc *page3NumPtr = &page3Desc;
@@ -82,7 +83,7 @@ const int16 armBlitH[] = {62, 46, 37, 45, 62, 75, 93, 116};
 int16 enableHighlight = 1;
 /* Scenario to look for on the disk, its first two letters are filled in */
 char *plh3d3Ptr = (char *)"xx.3d3";
-int16 missionPick = -1; /* historical mission, -1 for a generated one */
+int16 missionPick = HISTORICAL_NONE;
 #ifndef NO_ASM
 int16 unusedPick = -1;
 #endif
@@ -101,14 +102,14 @@ void selectMission() {
     gfx_setFadeSteps(0);
     openShowPic("Wall.Pic", page1NumPtr->page);
     clearBriefing();
-    memset(menuRowMissing, 0, 5);
+    memset(menuRowMissing, 0, sizeof(menuRowMissing));
     gameVars->difficulty = selectMissionMenuItem(missDiffLevels, missDiffDesc, "DIFFICULTY", gameVars->difficulty);
     Log(("selectMission(): selected difficulty: %d", gameVars->difficulty));
 selectTheater:
     if (gameVars->theater > THEATER_OTHER)
         gameVars->theater = THEATER_OTHER;
     checkDiskA();
-    memset(menuRowMissing, 0, 5);
+    memset(menuRowMissing, 0, sizeof(menuRowMissing));
     gameVars->theater = selectMissionMenuItem(missTheaNames, missTheaDesc, "THEATER", gameVars->theater);
     if (gameVars->theater == THEATER_OTHER) {            // other scenario selected
         for (count = 4, index = 0; index < 4; index++) { // find extra scenarios
@@ -120,8 +121,8 @@ selectTheater:
         }
         if (count == 0) { // no scenarios found, print message and go back to previous screen
             clearBriefing();
-            drawStringCentered(page1NumPtr, "No scenario files found", 113, 60, 185);
-            drawStringCentered(page1NumPtr, "See Technical Supplement", 113, 72, 185);
+            drawStringCentered(page1NumPtr, "No scenario files found", BOARD_LEFT, 60, BOARD_WIDTH);
+            drawStringCentered(page1NumPtr, "See Technical Supplement", BOARD_LEFT, 72, BOARD_WIDTH);
             enableHighlight = 0;
             timerCounter3 = 6;
             animateArm(armPosition, armPosition);
@@ -139,7 +140,7 @@ selectTheater:
         menuRowMissing[0] = menuRowMissing[1] = 0;
         menuRowMissing[2] = menuRowMissing[3] = menuRowMissing[4] = 1;
         if (selectMissionMenuItem(missTypeNames, missTypeDesc, "MISSION TYPE", 0) == 0) {
-            memset(menuRowMissing, 0, 5);
+            memset(menuRowMissing, 0, sizeof(menuRowMissing));
 
             do {
                 if ((missionPick = selectMissionMenuItem(missHistorical1Names, missHistorical1Desc, missionStr, 4)) != 4) break;
@@ -153,17 +154,17 @@ int16 selectMissionMenuItem(const char **names, const char **desc, const char *t
     Log(("selectMissionMenuItem(): entering, selection %d", selection));
     enableHighlight = 1;
     page1Desc.color = COLOR_BLUE;
-    drawStringCentered(page1NumPtr, title, 113, 14, 185);
+    drawStringCentered(page1NumPtr, title, BOARD_LEFT, 14, BOARD_WIDTH);
     drawLine(page1NumPtr, 173, 22, 235, 22, 1);
     Log(("selectMissionMenuItem(): drawn title %s", title));
     yPos = 26;
     for (row = 0; row < 5; row++) {
         if (menuRowMissing[row] == 0) {
             page1Desc.color = COLOR_BLUE;
-            drawStringCentered(page1NumPtr, names[row], 113, yPos, 185);
+            drawStringCentered(page1NumPtr, names[row], BOARD_LEFT, yPos, BOARD_WIDTH);
             page1Desc.font = FONT_SMALL;
             page1Desc.color = COLOR_BRIEF_DESC_NORMAL;
-            drawStringCentered(page1NumPtr, desc[row], 113, yPos + 8, 185);
+            drawStringCentered(page1NumPtr, desc[row], BOARD_LEFT, yPos + 8, BOARD_WIDTH);
             Log(("selectMissionMenuItem(): drawn item %s/%s", names[row], desc[row]));
             page1Desc.font = FONT_NORMAL;
         }
@@ -212,7 +213,7 @@ void animateArm(int16 from, int16 to) {
     }
     if (to != -1) {
         if (to < 5 && enableHighlight != 0) {
-            gfx_switchColor(page1NumPtr, 113, to * 21 + 34, 297, to * 21 + 42, COLOR_BRIEF_DESC_NORMAL, COLOR_BRIEF_DESC_HL);
+            gfx_switchColor(page1NumPtr, BOARD_LEFT, to * 21 + 34, BOARD_RIGHT, to * 21 + 42, COLOR_BRIEF_DESC_NORMAL, COLOR_BRIEF_DESC_HL);
         }
         showSprite(page1NumPtr->page, armBlitX[spriteIdx], armBlitY[spriteIdx], armSrcX[spriteIdx], armSrcY[spriteIdx], armBlitW[spriteIdx], armBlitH[spriteIdx]);
     }
@@ -225,7 +226,7 @@ void animateArm(int16 from, int16 to) {
         } else {
             gfx_copyRect(page2NumPtr->page, prevArmX, prevArmY, page1NumPtr->page, prevArmX, prevArmY, prevArmWidth, prevArmHeight);
             if (from < 5 && enableHighlight != 0) {
-                gfx_switchColor(page1NumPtr, 113, (21 * from) + 34, 297, (21 * from) + 42, COLOR_BRIEF_DESC_HL, COLOR_BRIEF_DESC_NORMAL);
+                gfx_switchColor(page1NumPtr, BOARD_LEFT, (21 * from) + 34, BOARD_RIGHT, (21 * from) + 42, COLOR_BRIEF_DESC_HL, COLOR_BRIEF_DESC_NORMAL);
             }
         }
         prevArmX = armBlitX[spriteIdx];
@@ -241,7 +242,7 @@ void animateArm(int16 from, int16 to) {
         prevArmHeight = armBlitH[spriteIdx];
         gfx_copyRect(page2NumPtr->page, prevArmX, prevArmY, page1NumPtr->page, prevArmX, prevArmY, prevArmWidth, prevArmHeight);
         if (to < 5 && enableHighlight != 0) {
-            gfx_switchColor(page1NumPtr, 113, to * 21 + 34, 297, to * 21 + 42, COLOR_BRIEF_DESC_HL, COLOR_BRIEF_DESC_NORMAL);
+            gfx_switchColor(page1NumPtr, BOARD_LEFT, to * 21 + 34, BOARD_RIGHT, to * 21 + 42, COLOR_BRIEF_DESC_HL, COLOR_BRIEF_DESC_NORMAL);
         }
     }
 }
@@ -249,7 +250,7 @@ void animateArm(int16 from, int16 to) {
 int16 askRepeatMission() {
     char keycode;
     page1Desc.color = COLOR_BRIEF_DESC_HL;
-    drawStringCentered(page1NumPtr, "Repeat last mission ? (y/n)", 113, 66, 185);
+    drawStringCentered(page1NumPtr, "Repeat last mission ? (y/n)", BOARD_LEFT, 66, BOARD_WIDTH);
     enableHighlight = 0;
     timerCounter3 = 6;
     animateArm(armPosition, armPosition);
@@ -264,9 +265,9 @@ int16 askRepeatMission() {
 void checkDiskA() {
     while ((diskFilePtr = fopen("F15.spr", "rb")) == NULL) {
         clearBriefing();
-        drawStringCentered(page1NumPtr, "Please reinsert F15 Disk A", 113, 61, 185);
+        drawStringCentered(page1NumPtr, "Please reinsert F15 Disk A", BOARD_LEFT, 61, BOARD_WIDTH);
         page1NumPtr->font = FONT_SMALL;
-        drawStringCentered(page1NumPtr, "<Press selector when ready>", 113, 73, 185);
+        drawStringCentered(page1NumPtr, "<Press selector when ready>", BOARD_LEFT, 73, BOARD_WIDTH);
         page1NumPtr->font = FONT_NORMAL;
         enableHighlight = 0;
         timerCounter3 = 6;
@@ -279,7 +280,7 @@ void checkDiskA() {
 
 void showDecodingMessage() {
     page1Desc.color = COLOR_BRIEF_DESC_NORMAL;
-    drawStringCentered(page1NumPtr, "decoding mission...", 113, 66, 185);
+    drawStringCentered(page1NumPtr, "decoding mission...", BOARD_LEFT, 66, BOARD_WIDTH);
     enableHighlight = 0;
     timerCounter3 = 6;
     animateArm(armPosition, armPosition);
@@ -289,39 +290,39 @@ void showMissionBriefing() {
     int16 armStep;
     clearBriefing();
     page1Desc.color = COLOR_BLUE;
-    drawStringCentered(page1NumPtr, "TODAY'S MISSION", 113, 14, 185);
+    drawStringCentered(page1NumPtr, "TODAY'S MISSION", BOARD_LEFT, 14, BOARD_WIDTH);
     drawLine(page1NumPtr, 160, 22, 249, 22, 1);
     drawStringAt(page1NumPtr, "Takeoff from:", 130, 32);
     page1Desc.color = COLOR_BRIEF_DESC_HL;
     buildTargetLabel(targetData[0].baseIdx);
-    drawStringCentered(page1NumPtr, stringBuffer, 113, 42, 185);
+    drawStringCentered(page1NumPtr, stringBuffer, BOARD_LEFT, 42, BOARD_WIDTH);
     strcpy(stringBuffer, "ONC ");
     strcat(stringBuffer, getTargetCoordStr(targetData[0].baseIdx));
     page1Desc.font = FONT_SMALL;
     page1Desc.color = COLOR_CYAN;
-    drawStringCentered(page1NumPtr, stringBuffer, 113, 52, 185);
+    drawStringCentered(page1NumPtr, stringBuffer, BOARD_LEFT, 52, BOARD_WIDTH);
     page1Desc.font = FONT_NORMAL;
     page1Desc.color = COLOR_BLUE;
     drawStringAt(page1NumPtr, "Primary Target:", 130, 64);
     page1Desc.color = COLOR_BRIEF_DESC_HL;
     buildTargetLabel(targetData[0].targetIdx);
-    drawStringCentered(page1NumPtr, stringBuffer, 113, 74, 185);
+    drawStringCentered(page1NumPtr, stringBuffer, BOARD_LEFT, 74, BOARD_WIDTH);
     page1Desc.font = FONT_SMALL;
     page1Desc.color = COLOR_CYAN;
     strcpy(stringBuffer, "ONC ");
     strcat(stringBuffer, targetData[0].coord);
-    drawStringCentered(page1NumPtr, stringBuffer, 113, 84, 185);
+    drawStringCentered(page1NumPtr, stringBuffer, BOARD_LEFT, 84, BOARD_WIDTH);
     page1Desc.font = FONT_NORMAL;
     page1Desc.color = COLOR_BLUE;
     drawStringAt(page1NumPtr, "Secondary Target:", 130, 96);
     page1Desc.color = COLOR_BRIEF_DESC_HL;
     buildTargetLabel(targetData[1].targetIdx);
-    drawStringCentered(page1NumPtr, stringBuffer, 113, 106, 185);
+    drawStringCentered(page1NumPtr, stringBuffer, BOARD_LEFT, 106, BOARD_WIDTH);
     page1Desc.font = FONT_SMALL;
     page1Desc.color = COLOR_CYAN;
     strcpy(stringBuffer, "ONC ");
     strcat(stringBuffer, targetData[1].coord);
-    drawStringCentered(page1NumPtr, stringBuffer, 113, 116, 185);
+    drawStringCentered(page1NumPtr, stringBuffer, BOARD_LEFT, 116, BOARD_WIDTH);
     page1Desc.font = FONT_NORMAL;
     enableHighlight = 0;
     setTimerIrqHandler();
@@ -429,5 +430,5 @@ int16 readMenuInput() {
 
 void clearBriefing(void) {
     // clear briefing board
-    clearRect(page1NumPtr, 113, 13, 297, 126);
+    clearRect(page1NumPtr, BOARD_LEFT, 13, BOARD_RIGHT, 126);
 }

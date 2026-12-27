@@ -28,7 +28,7 @@ size_t regionShapeCount = 1;
  * 5 LODs x 32 vertex words. */
 uint16 regionShapeOffsets[100] = {0};
 uint16 shapeDataSize = 0;
-int16 tileFileSignature = 0x3131;
+int16 tileFileSignature = SIGNATURE_3DT;
 uint16 tileCounts[5] = {32, 32, 32, 32, 32};
 uint16 tileObjectCounts[5][32] = {{0}};
 /* Where each part of the last photo file starts. The file gives photoEntries offsets,
@@ -39,7 +39,7 @@ size_t coordCountX = 0;
 size_t coordCountY = 0;
 size_t coordCountZ = 0;
 size_t sharedVertexCount = 0;
-int16 gridFileSignature = 0x3232;
+int16 gridFileSignature = SIGNATURE_3DG;
 
 /* The terrain of each theater, load3DG() copies one of them into gridResWorld */
 const uint8 theaterGrids[8][64] = {
@@ -144,7 +144,7 @@ void load3D3(char *fileName) {
     // BUGFIX: this file is never closed, it is opened again below.
     while ((diskFilePtr = fopen("photo.3d3", "rb")) == NULL) {
         setDrawColor(COLOR_BLACK);
-        fillRectBoth(0, 40, 319, 45);
+        fillRectBoth(0, 40, SCREEN_MAXX, 45);
         drawStringBothPages("Please insert F15 Disk B", 108, 40, COLOR_WHITE);
         gfx_flipPage();
         misc_getKey();

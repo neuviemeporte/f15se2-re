@@ -14,6 +14,7 @@
  * function shared with the rest of the game is explicitly FAR, and the ones
  * private to this file are NEAR.
  */
+#include "const.h"
 #include "egtypes.h"
 #include "egcode.h"
 #include "egdata.h"
@@ -75,7 +76,7 @@ int16 spinAngle = 0;
 uint8 scratchBuf[0x1040] = {0};
 
 /* The area to draw in goes from 0, 0 to here. */
-int16 clipMaxX = 319;
+int16 clipMaxX = SCREEN_MAXX;
 int16 clipMaxY = 111;
 /* The ends of the line to draw */
 int16 lineX1 = 0;
@@ -879,7 +880,7 @@ static void NEAR transformVertices(void) {
     int16 vtx, shared, visible;
     int16 count = NEXT_BYTE();
 
-    if (count & 0x80) {
+    if (count & MODELF_SHARED_VERTICES) {
         count &= 0x7f;
         for (vtx = 0; vtx < count; vtx++) {
             visible = nextIsVisible();
@@ -1123,11 +1124,11 @@ static void NEAR drawSceneObject(void) {
     }
 
     stream = (const uint8 FAR *)modelStreamPtr;
-    switch (*stream & 0x3f) {
-    case 0x3f:
+    switch (*stream & MODELTYPE_MASK) {
+    case MODELTYPE_POINT:
         drawPointObject();
         return;
-    case 0x3e:
+    case MODELTYPE_POINT_CLOUD:
         drawPointCloud();
         return;
     }
@@ -1260,7 +1261,7 @@ void FAR drawOrQueueObject(char FAR *model, int16 yaw, int16 pitch, int16 roll,
     modelStreamPtr = (char FAR *)stream;
 
     /* what lies flat on the ground can't cover anything, so it goes first */
-    if (!(opcode & 0x40) && objTransform[0] == -viewPosZ)
+    if (!(opcode & MODELF_RAISED) && objTransform[0] == -viewPosZ)
         drawSceneObject();
     else
         queueObject();

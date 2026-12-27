@@ -62,7 +62,7 @@ int main(void) {
     }
     spriteSheetBufPtr = allocBuffer(spriteSize);
     endSide = 3;
-    if (commonInfo->landingType == 2) {
+    if (commonInfo->landingType == LANDING_EJECTED) {
         findEndTerritory();
     }
     clearKeybuf();

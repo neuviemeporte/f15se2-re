@@ -70,7 +70,7 @@ struct TileObject *findNearestTileObject(uint32 worldX, uint32 worldY) {
             if (tileNum != -1) {
                 nextTileObj = terrainTileStarts[lodIdx][tileNum];
                 for (entryIdx = 0; tileObjectCounts[lodIdx][tileNum] > entryIdx; entryIdx++) {
-                    if (unitSideTable[nextTileObj->shape & 0x7f] != 0) {
+                    if (unitSideTable[nextTileObj->shape & OBJECT_ID_MASK] != 0) {
                         relX = offsetX + nextTileObj->x;
                         relY = nextTileObj->y + offsetY;
                         tileDist = abs(relX) + abs(relY);
@@ -80,11 +80,11 @@ struct TileObject *findNearestTileObject(uint32 worldX, uint32 worldY) {
                             relX <<= 2;
                             relY <<= 2;
                         }
-                        // BUGFIX: bit 0x80 is set for the tile type, so it is also seen in other cells that use the same
+                        // BUGFIX: TILESHAPE_REPLACED is set for the tile type, so it is also seen in other cells that use the same
                         // tile. Nothing is found for those and curShape keeps the bit, which reads past the end of regionShapeOffsets and
-                        // stores a wrong hitTileObject.id. It should be masked with 0x7f.
+                        // stores a wrong hitTileObject.id. It should be masked with OBJECT_ID_MASK.
                         curShape = nextTileObj->shape;
-                        if ((nextTileObj->shape & 0x80) != 0 &&
+                        if ((nextTileObj->shape & TILESHAPE_REPLACED) != 0 &&
                             findReplacedTileObject(lodIdx, entryIdx, tileCol, gridRow) != 0) {
                             curShape = addedTileList[addedTileIdx].shape;
                         }
@@ -122,7 +122,7 @@ void replaceTileObject(struct TileObject *rec, int16 value, char tag) {
     rec->shapeOff = value;
     rec->flag = tag;
     memcpy(&addedTileList[tileItemsUsed++], &rec->lod, 8);
-    rec->entry->shape |= 0x80;
+    rec->entry->shape |= TILESHAPE_REPLACED;
 }
 
 // ==== seg000:0x3266 ====
@@ -183,7 +183,7 @@ void testInsideNearestObject(uint32 worldX, uint32 worldY, uint32 worldZ) {
         objSizeClass &= 0xff00;
         objDistance = 0;
         advanceModelPointerLod();
-        if (*modelStreamPtr & 0x40) {
+        if (*modelStreamPtr & MODELF_RAISED) {
             objHasRotation = 0;
             findVisiblePlanesFar();
         }
@@ -208,7 +208,7 @@ void drawMapTiles(int16 originX, int16 originY, int16 zoomShift) {
     mapPixelY = originY >> zoomShift;
     for (passNo = 4; passNo >= 0; passNo--) {
         mapDetailLevel = mapTileLodTable[passNo];
-        lodBit = (passNo <= 1) ? 0x40 : 0;
+        lodBit = (passNo <= 1) ? MODELF_RAISED : 0;
         tacmapZoomShiftBits = zoomShift - mapDetailLevel * 2 + 8;
         tileSize = 0x1000 >> tacmapZoomShiftBits;
         if (tileSize > 16) {
@@ -223,7 +223,7 @@ void drawMapTiles(int16 originX, int16 originY, int16 zoomShift) {
                         nextTileObj = terrainTileStarts[mapDetailLevel][tileNum];
                         for (objNum = 0; tileObjectCounts[mapDetailLevel][tileNum] > objNum; objNum++) {
                             if (nextTileObj->z == 0) {
-                                // BUGFIX: shape needs & 0x7f, as in drawTerrainObjects(). Bit 0x80 is set once something in
+                                // BUGFIX: shape needs & OBJECT_ID_MASK, as in drawTerrainObjects(). TILESHAPE_REPLACED is set once something in
                                 // this type of tile has been destroyed, and then this reads past the end of regionShapeOffsets.
                                 modelStreamPtr = (char FAR *)(world3dData + regionShapeOffsets[nextTileObj->shape]);
                                 drawMapTileObject(modelStreamPtr,
@@ -270,13 +270,13 @@ void drawMapTileObject(char FAR *modelData, int16 screenX, int16 screenY) {
     objDistance = 0;
     advanceModelPointerLod();
     if (mapDetailLevel >= 3) {
-        if ((*modelStreamPtr & 0x40) != lodBit)
+        if ((*modelStreamPtr & MODELF_RAISED) != lodBit)
             return;
     }
-    switch ((uint8)*modelStreamPtr & 0x3f) {
-    case 0x3e:
+    switch ((uint8)*modelStreamPtr & MODELTYPE_MASK) {
+    case MODELTYPE_POINT_CLOUD:
         return;
-    case 0x3f:
+    case MODELTYPE_POINT:
         // BUGFIX: the original leaves out the arguments, so where the point is drawn depends on what happens to be on
         // the stack.
 #ifdef BUGFIX
@@ -327,7 +327,7 @@ void findPlanesFacingUp(int16 screenX, int16 screenY) {
 // ==== seg000:0x3816 ====
 void projectModelVertices(int16 screenX, int16 screenY) {
     int16 vtxIdx, packed, vertexData, screenVtxX, screenVtxY;
-    packed = (uint8)*modelStreamPtr & 0x80;
+    packed = (uint8)*modelStreamPtr & MODELF_SHARED_VERTICES;
     modelVtxCount = (uint8)*modelStreamPtr++ & 0x7F;
     for (vtxIdx = 0; vtxIdx < modelVtxCount; vtxIdx++) {
         modelStreamPtr += modelWidePlaneMasks * 2 + 2;

@@ -43,10 +43,10 @@ GLOBAL struct Target targetData[2];
 /* Aircraft. The first two fly with the player */
 GLOBAL struct Aircraft mapPlaneList[20];
 GLOBAL int16 mapPlanesNumber;
-/* What each kind of unit is. Bit 6 is set for friendly ones, the low 4 bits are for targetCompatTable */
+/* What each kind of unit is, see UNITSIDE_* */
 GLOBAL int8 unitSideTable[OBJECT_KIND_COUNT];
 GLOBAL uint8 worldUnitFlags[OBJECT_KIND_COUNT];
-/* The map cells as [y][x], bits 0 and 1 are set where vehicles are friendly */
+/* The map cells as [y][x], see MAPCELL_* */
 GLOBAL char mapCellSides[MAP_GRID_SIZE][MAP_GRID_SIZE];
 GLOBAL int16 routeDistOffset;
 /* The strings in worldStrBuf */
@@ -94,7 +94,7 @@ GLOBAL int16 currentViewBank;
 #ifndef GLOBALS_EGAME
 /* The first word of the .wld file, only passed on. For egame it is groundWreckageObjectShape and waterWreckShape */
 GLOBAL int16 mapFormatNumber;
-/* Which of mapPlaneList the player escorts, always -1 (none) */
+/* Which of mapPlaneList the escorts keep formation with, always -1 (none) */
 GLOBAL int16 escortAircraftSlot;
 /* Only end uses these two */
 GLOBAL char reportString[512];

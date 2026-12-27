@@ -3,6 +3,7 @@
  *             from draw2d.asm (NO_ASM build only)
  */
 
+#include "const.h"
 #include "inttype.h"
 #include "pointers.h"
 #include "slot.h"
@@ -36,8 +37,8 @@ void clearRect(struct PageDesc *pageDesc, int16 x1, int16 y1, int16 x2, int16 y2
     /* slot 0x10 (getCurPageSeg2) is the no-arg getter; slot 0x0f is a setter. */
     pageSeg = (uint16)gfx_getCurPageSeg();
     page = (uint8 FAR *)MK_FP(pageSeg, 0);
-    if (x2 > 319) x2 = 319;
-    if (y2 > 199) y2 = 199;
+    if (x2 > SCREEN_MAXX) x2 = SCREEN_MAXX;
+    if (y2 > SCREEN_MAXY) y2 = SCREEN_MAXY;
     for (row = y1; row <= y2; row++) {
         uint16 off = (uint16)(row * 320) + (uint16)x1;
         for (col = x1; col <= x2; col++) {

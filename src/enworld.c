@@ -29,8 +29,8 @@ void loadWorld(void) {
     transferWorldState();
     placeNames[0] = worldStrBuf;
     nameIdx = 1;
-    for (i = 0; i < 750; i++) {
-        if (worldStrBuf[i] == '\0' && nameIdx < 100) {
+    for (i = 0; i < WORLD_BUFSZ; i++) {
+        if (worldStrBuf[i] == '\0' && nameIdx < PLACE_NAME_COUNT) {
             placeNames[nameIdx++] = &worldStrBuf[i + 1];
         }
     }
@@ -41,16 +41,16 @@ void transferWorldState(void) {
     transferWorldData(&mapObjTotal, 2);
     transferWorldData(&threatObjCount, 2);
     transferWorldData(&firstBaseIndex, 2);
-    transferWorldData(targetObjectTable, mapObjTotal << 4);
+    transferWorldData(targetObjectTable, mapObjTotal * (int16)sizeof(struct MapTarget));
     transferWorldData(&mapPlanesNumber, 2);
     transferWorldData(mapPlaneList, mapPlanesNumber * (int16)sizeof(struct Aircraft));
-    transferWorldData(unitSideTable, 100);
-    transferWorldData(worldUnitFlags, 100);
-    transferWorldData(worldStrBuf, 750);
-    transferWorldData(mapCellSides, 0x100);
+    transferWorldData(unitSideTable, sizeof(unitSideTable));
+    transferWorldData(worldUnitFlags, sizeof(worldUnitFlags));
+    transferWorldData(worldStrBuf, sizeof(worldStrBuf));
+    transferWorldData(mapCellSides, sizeof(mapCellSides));
     transferWorldData(&routeDistOffset, 2);
     transferWorldData(&escortAircraftSlot, 2);
-    transferWorldData(waypoints, 16);
+    transferWorldData(waypoints, sizeof(waypoints));
     transferWorldData(targetData, sizeof(targetData));
     transferWorldData(missionTrackRecords, sizeof(missionTrackRecords));
 }

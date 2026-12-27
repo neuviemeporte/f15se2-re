@@ -67,7 +67,8 @@ int16 airTargetLock = -1;
 int16 groundTargetLock = -1;
 int16 smokeSourceIdx = -1;
 int16 scopeSweepTimer = 1;
-int16 radarPingColor = 0;
+int16 radarPingColor = COLOR_BLACK;
+/* Which of mapPlaneList the escorts keep formation with, always -1 (none) */
 int16 escortAircraftSlot = -1;
 int16 externalCamDist = 4;
 int16 prevLandingBaseIndex = -1;
@@ -104,15 +105,15 @@ void updateMission(void) {
     {
         static int16 sig_was_ok = 1;
         int16 s4 = *(int16 FAR *)((char FAR *)commonInfo - 4);
-        if (sig_was_ok && (uint16)s4 != 0xca01) {
+        if (sig_was_ok && (uint16)s4 != COMM_MCB_VALUE_MAGIC1) {
             sig_was_ok = 0;
             LogError(("SIG CORRUPTED at frame %d: commonInfo-4(MCB)=%04x", frameTick, s4));
         }
     }
 #endif
 
-    jetCoarsePosX = (int16)((playerJetFinePosX + 0x10L) >> 5);
-    jetCoarsePosY = 0x8000 - (int16)((playerJetFinePosY + 0x10L) >> 5);
+    jetCoarsePosX = (int16)((playerJetFinePosX + 0x10L) >> WORLD_COORD_SHIFT);
+    jetCoarsePosY = MAP_SIZE - (int16)((playerJetFinePosY + 0x10L) >> WORLD_COORD_SHIFT);
 
     if (gameStartup == 1) {
         ownAircraftFlags = 0;
@@ -123,7 +124,7 @@ void updateMission(void) {
             commonInfo->trainingFlag |= 1;
         }
         i = (uint8)commonInfo->sndOvlName[0];
-        if (i == 0x69 || i == 0x49) {
+        if (i == 'i' || i == 'I') {
             soundReduction = 1;
         }
         installTargetPhotoModels();
@@ -134,9 +135,9 @@ void updateMission(void) {
         landingBaseIndex = unusedEventFrameA = unusedEventFramesBeforeB = unusedEventsFlagOldestFrame = halfScaleRender = 0;
         aimPointX = aimPointY = aimPointZ = 0;
         prevLandingBaseIndex = smokeSourceIdx = -1;
-        fuelRemaining = 10000;
+        fuelRemaining = FULL_FUEL;
         gunDamageTally = 0;
-        waypointIndex = 1;
+        waypointIndex = WAYPT_PRIMARY;
         curCombatMode = WEAPONTYPE_AIR_TO_AIR;
         drawWeaponSelectMarker(0);
         frameTimingAccum = 12;
@@ -154,9 +155,9 @@ void updateMission(void) {
             playerJetFinePosY -= (int32)(1800 * startYDirection);
         }
         initMissionRandom();
-        logMissionEvent(8, 0);
+        logMissionEvent(EVENT_MISSION_START_END, 0);
         initTacMapView();
-        switchIndicatorColor(3, COLOR_LIGHTGREEN);
+        switchIndicatorColor(LAMP_GEAR, COLOR_LIGHTGREEN);
         setActivePanel(PANEL_TRACKCAM);
         groundTargetLock = airTargetLock = -1;
         difficultyTier = 2;
@@ -164,28 +165,28 @@ void updateMission(void) {
         gameVars->flightRealism = 1;
         graphicsDetails = commonInfo->setupDetail;
         setupLodDistances();
-        commonInfo->landingType = 1;
-        gunAmmo = 1000;
+        commonInfo->landingType = LANDING_CRASHED;
+        gunAmmo = FULL_GUN_AMMO;
         /* Rookie and demo missions start in the air, the first one with aircraft ahead of the player. */
         if (difficulty == DIFFICULTY_ROOKIE || demoMode != 0) {
-            startYDirection = ((uint16)(jetCoarsePosY - waypoints[1].mapY) < 0x8000u) ? 1 : -1;
+            startYDirection = ((uint16)(jetCoarsePosY - waypoints[WAYPT_PRIMARY].mapY) < 0x8000u) ? 1 : -1;
             altitude = 2000;
-            airspeed = 8100;
+            airspeed = 300 * AIRSPEED_PER_KNOT;
             throttle = 100;
             drawThrottleGauge();
             ownAircraftFlags |= PLAYERF_GEAR_UP;
             ownAircraftFlags &= ~PLAYERF_BRAKES;
             if (gameVars->totalScore == 0 && gameVars->theater != THEATER_DESERT_STORM) {
-                for (i = 0; i < mapPlanesNumber - 4; i++) {
+                for (i = 0; i < mapPlanesNumber - LANDING_BASE_AIRCRAFT; i++) {
                     if ((i & 1) == 0) {
                         mapPlaneList[i].flags |= AIRCRAFTF_PRESENT;
                         mapPlaneList[i].alt = 2200;
                         mapPlaneList[i].speed = 300;
                         mapPlaneList[i].mapX = i * 12 + jetCoarsePosX - 36;
                         mapPlaneList[i].mapY = jetCoarsePosY - (i * 0x20 + 150) * startYDirection;
-                        mapPlaneList[i].worldX = (int32)mapPlaneList[i].mapX * 32;
-                        mapPlaneList[i].worldY = (int32)mapPlaneList[i].mapY * 32;
-                        mapPlaneList[i].heading = ourHeading + 0x8000;
+                        mapPlaneList[i].worldX = (int32)mapPlaneList[i].mapX << WORLD_COORD_SHIFT;
+                        mapPlaneList[i].worldY = (int32)mapPlaneList[i].mapY << WORLD_COORD_SHIFT;
+                        mapPlaneList[i].heading = ourHeading + BEARING_SOUTH;
                     }
                 }
             }
@@ -196,8 +197,8 @@ void updateMission(void) {
             mapPlaneList[1].speed = 700;
             mapPlaneList[1].mapX = jetCoarsePosX;
             mapPlaneList[1].mapY = 80 * startYDirection + jetCoarsePosY;
-            mapPlaneList[1].worldX = (int32)mapPlaneList[1].mapX * 32;
-            mapPlaneList[1].worldY = (int32)mapPlaneList[1].mapY * 32;
+            mapPlaneList[1].worldX = (int32)mapPlaneList[1].mapX << WORLD_COORD_SHIFT;
+            mapPlaneList[1].worldY = (int32)mapPlaneList[1].mapY << WORLD_COORD_SHIFT;
             mapPlaneList[1].heading = ourHeading;
         }
         startYDirection = tmp;
@@ -210,12 +211,12 @@ void updateMission(void) {
     val = clampRange(jetCoarsePosX, 0x100, 0x7e00);
     if (val != jetCoarsePosX) {
         jetCoarsePosX = val;
-        playerJetFinePosX = (int32)val << 5;
+        playerJetFinePosX = (int32)val << WORLD_COORD_SHIFT;
     }
     val = clampRange(jetCoarsePosY, 0x200, 0x7d00);
     if (val != jetCoarsePosY) {
         jetCoarsePosY = val;
-        playerJetFinePosY = (int32)(0x8000 - jetCoarsePosY) << 5;
+        playerJetFinePosY = (int32)(MAP_SIZE - jetCoarsePosY) << WORLD_COORD_SHIFT;
     }
 
     *MAKEFAR(char, SEG_LOWMEM, OFF_BDA_KEYFLAGS) &= 0xf;
@@ -254,7 +255,7 @@ void updateMission(void) {
     }
     if (destroyedCueDeadline != 0 && frameTick == destroyedCueDeadline) {
         destroyedCueDeadline = 0;
-        playVoiceCue(2);
+        playVoiceCue(VOICECUE_TARGET_DESTROYED);
     }
 
     if ((frameTick & 7) == 0) {
@@ -274,14 +275,14 @@ void updateMission(void) {
         }
         if (prevLandingBaseIndex != landingBaseIndex) {
             targetData[1].baseIdx = landingBaseIndex;
-            waypoints[3].mapX = targetObjectTable[landingBaseIndex].mapX;
-            waypoints[3].mapY = targetObjectTable[landingBaseIndex].mapY;
+            waypoints[WAYPT_BASE].mapX = targetObjectTable[landingBaseIndex].mapX;
+            waypoints[WAYPT_BASE].mapY = targetObjectTable[landingBaseIndex].mapY;
         }
 
         /* Magic signature check, only done when the plane is moving? */
         if ((char)frameTick == 0 && frameTick != 0) {
             if (*((int32 HUGE *)commonInfo - 1) != COMM_MCB_VALUE_MAGIC) {
-                finalizeMission(1);
+                finalizeMission(OUTCOME_CRASHED);
                 exitCode = 0;
             }
         }
@@ -304,14 +305,14 @@ void updateMission(void) {
                 if ((targetObjectTable[landingBaseIndex].flags & TARGETF_CARRIER) != 0) {
                     mapPlaneList[unitNo].mapX += startYDirection * 5;
                     mapPlaneList[unitNo].mapY += (i & 1) * startYDirection * 0x10;
-                    mapPlaneList[unitNo].alt = 132;
+                    mapPlaneList[unitNo].alt = CARRIER_DECK_ALTITUDE + 4;
                 } else {
                     mapPlaneList[unitNo].mapX += 10;
                     mapPlaneList[unitNo].mapY += ((i + landingBaseIndex) & 3) * 0x10;
                     mapPlaneList[unitNo].alt = 4;
                 }
-                mapPlaneList[unitNo].worldX = (int32)mapPlaneList[unitNo].mapX << 5;
-                mapPlaneList[unitNo].worldY = (int32)mapPlaneList[unitNo].mapY << 5;
+                mapPlaneList[unitNo].worldX = (int32)mapPlaneList[unitNo].mapX << WORLD_COORD_SHIFT;
+                mapPlaneList[unitNo].worldY = (int32)mapPlaneList[unitNo].mapY << WORLD_COORD_SHIFT;
                 mapPlaneList[unitNo].heading = -randomRange(0x4000);
                 mapPlaneList[unitNo].spec = targetObjectTable[landingBaseIndex].flags & TARGETF_FRIENDLY ? AIRCRAFTTYPE_F18 : AIRCRAFTTYPE_MIG23_UNARMED;
                 if (targetObjectTable[landingBaseIndex].flags & TARGETF_NEUTRAL) {
@@ -347,11 +348,11 @@ void updateMission(void) {
             landingStripHalfSizeY = 0x400;
         }
         if (targetObjectTable[landingBaseIndex].flags & TARGETF_CARRIER) {
-            surfaceGroundHeight = 0x80;
+            surfaceGroundHeight = CARRIER_DECK_ALTITUDE;
             landingStripHalfSizeX = 0x100;
             landingStripHalfSizeY = 0x3c0;
             /* The arresting wires stop the aircraft. */
-            if (scaledAltitude == 0x80 && currentSpeedKnots > 0x50) {
+            if (scaledAltitude == CARRIER_DECK_ALTITUDE && currentSpeedKnots > 80) {
                 if ((uint16)(jetCoarsePosY - targetObjectTable[landingBaseIndex].mapY) * startYDirection >= 0x10 && (uint16)(jetCoarsePosY - targetObjectTable[landingBaseIndex].mapY) * startYDirection <= 0x14) {
                     if (abs((int16)(ourHeading - ((1 - startYDirection) << 0xe))) < 0x2000) {
                         arrestingWireSnagged = 1;
@@ -364,8 +365,8 @@ void updateMission(void) {
             landingStripHalfSizeX += 0x100;
             landingStripHalfSizeY += 0x200;
         }
-        if (abs(jetCoarsePosX - targetObjectTable[landingBaseIndex].mapX) > (landingStripHalfSizeX >> 5) ||
-            (abs(jetCoarsePosY - targetObjectTable[landingBaseIndex].mapY) > (landingStripHalfSizeY >> 5))) {
+        if (abs(jetCoarsePosX - targetObjectTable[landingBaseIndex].mapX) > (landingStripHalfSizeX >> WORLD_COORD_SHIFT) ||
+            (abs(jetCoarsePosY - targetObjectTable[landingBaseIndex].mapY) > (landingStripHalfSizeY >> WORLD_COORD_SHIFT))) {
             surfaceGroundHeight = 0;
             inLandingCorridor = 0;
         } else {
@@ -378,16 +379,16 @@ void updateMission(void) {
                     showTopMessage("Safe Landing");
                     autopilotAltitude = 0;
                     autoLandingActive = 0;
-                    playVoiceCue(4);
+                    playVoiceCue(VOICECUE_SAFE_LANDING);
                 }
                 if ((ownAircraftFlags & (PLAYERF_SECONDARY_DONE | PLAYERF_PRIMARY_DONE)) == (PLAYERF_SECONDARY_DONE | PLAYERF_PRIMARY_DONE)) {
                     if (landingTimer > framesPerSecond) {
-                        finalizeMission(0);
+                        finalizeMission(OUTCOME_SURVIVED);
                     }
                 } else {
                     if (landingTimer == 2) {
                         resupplyCount++;
-                        logMissionEvent(10, landingBaseIndex);
+                        logMissionEvent(EVENT_RESUPPLIED, landingBaseIndex);
                     }
                     if (landingTimer > framesPerSecond) {
                         resupplyAircraft();
@@ -404,8 +405,8 @@ void updateMission(void) {
         if ((landingDoneFlag == 0) && (difficulty == DIFFICULTY_ROOKIE) && ownAircraftFlags & (PLAYERF_SECONDARY_DONE | PLAYERF_PRIMARY_DONE)) {
             if (abs(jetCoarsePosX - targetObjectTable[landingBaseIndex].mapX) < 0x10 && abs(jetCoarsePosY - targetObjectTable[landingBaseIndex].mapY) < 0x10) {
                 throttle = airspeed = altitude = 0;
-                playerJetFinePosX = (int32)targetObjectTable[landingBaseIndex].mapX << 5;
-                playerJetFinePosY = (int32)(0x8000 - targetObjectTable[landingBaseIndex].mapY) << 5;
+                playerJetFinePosX = (int32)targetObjectTable[landingBaseIndex].mapX << WORLD_COORD_SHIFT;
+                playerJetFinePosY = (int32)(MAP_SIZE - targetObjectTable[landingBaseIndex].mapY) << WORLD_COORD_SHIFT;
             } else {
                 showTopMessage("Automatic Landing Engaged");
                 autoLandingActive = 1;
@@ -413,13 +414,13 @@ void updateMission(void) {
                 if (i > 14) {
                     i = 14;
                 }
-                airspeed = 5400;
+                airspeed = 200 * AIRSPEED_PER_KNOT;
                 altitude -= (altitude - surfaceGroundHeight) / i;
                 if (altitude < surfaceGroundHeight + 5) {
                     altitude = surfaceGroundHeight + 5;
                 }
-                playerJetFinePosX -= (playerJetFinePosX - ((int32)targetObjectTable[landingBaseIndex].mapX << 5)) / (int32)i;
-                playerJetFinePosY -= (playerJetFinePosY - ((int32)(0x8000 - targetObjectTable[landingBaseIndex].mapY) << 5)) / (int32)i;
+                playerJetFinePosX -= (playerJetFinePosX - ((int32)targetObjectTable[landingBaseIndex].mapX << WORLD_COORD_SHIFT)) / (int32)i;
+                playerJetFinePosY -= (playerJetFinePosY - ((int32)(MAP_SIZE - targetObjectTable[landingBaseIndex].mapY) << WORLD_COORD_SHIFT)) / (int32)i;
             }
         }
     } else {
@@ -435,9 +436,9 @@ void updateMission(void) {
                 LogInfo(("DEATH: altitude-zero crash, tick=%d var547=%d 3AA5A=%d", frameTick, scaledAltitude, currentSpeedKnots));
                 makeSound(SOUND_BIG_EXPLOSION, 2);
                 setDrawColor(COLOR_BLACK);
-                fillRectBoth(0, 0, 319, 199);
+                fillRectBoth(0, 0, SCREEN_MAXX, SCREEN_MAXY);
                 waitTimerTicks(120);
-                finalizeMission(1);
+                finalizeMission(OUTCOME_CRASHED);
             }
         } else {
             landingTimer = 1;
@@ -451,7 +452,7 @@ void updateMission(void) {
             makeSound(SOUND_BIG_EXPLOSION, 2);
             gfx_waitRetrace();
             waitTimerTicks(120);
-            finalizeMission(2);
+            finalizeMission(OUTCOME_COLLISION);
         } else {
             altitude += 500;
             autopilotAltitude = 0;
@@ -464,10 +465,10 @@ void updateMission(void) {
     if (frameTick % framesPerSecond == 0) {
         missionFrameTick++;
         if ((missionFrameTick & 0x1f) == 0) {
-            logMissionEvent(9, 0);
+            logMissionEvent(EVENT_TIMESTAMP, 0);
         }
         if (missionFrameTick == 1) {
-            playVoiceCue(0);
+            playVoiceCue(VOICECUE_MISSION_START);
             updateEngineSound();
         }
         if (demoMode != 0 && (missionFrameTick & 3) == 0) {
@@ -481,7 +482,7 @@ void updateMission(void) {
         if (frameTimingAccum < 4) {
             frameTimingAccum = 4;
         }
-        val = clampRange(((framesPerSecond * 0x3c0) / (frameTimingAccum * timeAccelMode)), 1, 0xff);
+        val = clampRange(((framesPerSecond * 960) / (frameTimingAccum * timeAccelMode)), 1, 0xff);
         frameRateAccum = frameTimingAccum = 0;
         if (abs(framesPerSecond * 4 - val) > 3) {
             framesPerSecond = (int16)(val + 2) >> 2;
@@ -489,15 +490,15 @@ void updateMission(void) {
         }
         /* Set while a site or an aircraft is about to fire. */
         enemyWarningState = 0;
-        for (i = 3; i < threatObjCount; i++) {
-            if (targetObjectTable[i].use.radar.alertLevel > 0xc0 &&
+        for (i = FIRST_REAL_ITEM; i < threatObjCount; i++) {
+            if (targetObjectTable[i].use.radar.alertLevel > ALERT_FIRE &&
                 (targetObjectTable[i].flags & TARGETF_DESTROYED) == 0) {
                 enemyWarningState++;
                 break;
             }
         }
         for (i = 0; i < mapPlanesNumber; i++) {
-            if (mapPlaneList[i].lockLevel > 0xc0 &&
+            if (mapPlaneList[i].lockLevel > ALERT_FIRE &&
                 (mapPlaneList[i].flags & AIRCRAFTF_PRESENT) != 0) {
                 enemyWarningState++;
                 break;
@@ -590,10 +591,10 @@ void updateBulletsAndFire(void) {
     bulletIdx = (frameTick >> 1) % bulletEntryCount;
     triggerPressed = readButton(0);
     if (triggerPressed && gunAmmo > 0 && ejected == 0) {
-        gunAmmo = clampRange(gunAmmo - 40 / framesPerSecond, 0, 1000);
+        gunAmmo = clampRange(gunAmmo - 40 / framesPerSecond, 0, FULL_GUN_AMMO);
         makeSound(SOUND_GUN, 2);
         shotVelocity = 186 / framesPerSecond;
-        tracerTrailList[bulletIdx].velZ = sinMul(ourPitch, shotVelocity) << 5;
+        tracerTrailList[bulletIdx].velZ = sinMul(ourPitch, shotVelocity) << WORLD_COORD_SHIFT;
         shotVelocity = cosMul(ourPitch, shotVelocity);
         tracerTrailList[bulletIdx].velX = sinMul(ourHeading, shotVelocity);
         tracerTrailList[bulletIdx].velY = -cosMul(ourHeading, shotVelocity);
@@ -679,8 +680,8 @@ void resupplyAircraft() {
         weaponSlots[i].weaponIdx = commonInfo->weaponType[i];
         weaponSlots[i].ammo = commonInfo->weaponCount[i];
     }
-    gunAmmo = 1000;
-    fuelRemaining = 10000;
+    gunAmmo = FULL_GUN_AMMO;
+    fuelRemaining = FULL_FUEL;
     decoyCount[DECOY_CHAFF] = 18;
     decoyCount[DECOY_FLARE] = 12;
     drawWeaponAmmo();
@@ -710,13 +711,13 @@ int16 weaponMarkerSel = 0;
 // ==== seg000:0x1a88 ====
 void drawWeaponSelectMarker(int16 weaponIdx) {
     if (cockpitVisible == 0) return;
-    pageFront->color = 0;
+    pageFront->color = COLOR_BLACK;
     drawScreenLineBothPages(weaponMarkerBoxX[weaponMarkerSel], 196, weaponMarkerBoxX[weaponMarkerSel] + 6, 196);
-    pageFront->color = 7;
+    pageFront->color = COLOR_LIGHTGRAY;
     drawScreenLineBothPages(weaponMarkerBoxX[weaponMarkerSel], 197, weaponMarkerBoxX[weaponMarkerSel] + 6, 197);
-    pageFront->color = 0x0c;
+    pageFront->color = COLOR_LIGHTRED;
     drawScreenLineBothPages(weaponMarkerBoxX[weaponIdx], 196, weaponMarkerBoxX[weaponIdx] + 6, 196);
-    pageFront->color = 4;
+    pageFront->color = COLOR_RED;
     drawScreenLineBothPages(weaponMarkerBoxX[weaponIdx], 197, weaponMarkerBoxX[weaponIdx] + 6, 197);
     weaponMarkerSel = weaponIdx;
 }
@@ -724,21 +725,21 @@ void drawWeaponSelectMarker(int16 weaponIdx) {
 // ==== seg000:0x1b37 ====
 void finalizeMission(int16 outcome) {
     LogInfo(("DEATH/END finalizeMission: outcome=%d, ejected=%d, tick=%d", outcome, ejected, frameTick));
-    if (ejected != 0 && outcome != 0) {
+    if (ejected != 0 && outcome != OUTCOME_SURVIVED) {
         return;
     }
     missionDoneSignal[0] = 1;
     commonInfo->missionOutcome = outcome;
-    if (outcome == 0 && ejected == 0) {
-        commonInfo->landingType = 3;
+    if (outcome == OUTCOME_SURVIVED && ejected == 0) {
+        commonInfo->landingType = LANDING_SAFE;
     }
     commonInfo->mapX = jetCoarsePosX;
     commonInfo->mapY = jetCoarsePosY;
     commonInfo->bombDamage = playerDamageMask;
     commonInfo->gunHits = gunDamageTally;
-    commonInfo->weaponCount[0] = enemyThreatRating;
-    commonInfo->weaponCount[1] = resupplyCount;
-    logMissionEvent(8, 0);
+    commonInfo->weaponCount[WEAPONCOUNT_THREAT_RATING] = enemyThreatRating;
+    commonInfo->weaponCount[WEAPONCOUNT_LOADS] = resupplyCount;
+    logMissionEvent(EVENT_MISSION_START_END, 0);
 }
 
 // ==== seg000:0x1bc3 ====
@@ -808,9 +809,9 @@ void logMissionEvent(int16 eventType, int16 eventArg) {
 
 // ==== seg000:0x1d6e buildTargetLabel ====
 void buildTargetLabel(int16 targetIdx) {
-    strcpy(stringBuffer, placeNames[(targetObjectTable[targetIdx].objectIdx) & 0x7f]);
+    strcpy(stringBuffer, placeNames[(targetObjectTable[targetIdx].objectIdx) & OBJECT_ID_MASK]);
     if (strlen(placeNames[targetObjectTable[targetIdx].placeIdx])) {
-        if (strlen(placeNames[(targetObjectTable[targetIdx].objectIdx) & 0x7f])) {
+        if (strlen(placeNames[(targetObjectTable[targetIdx].objectIdx) & OBJECT_ID_MASK])) {
             strcat(stringBuffer, " at ");
         }
         strcat(stringBuffer, placeNames[targetObjectTable[targetIdx].placeIdx]);
@@ -829,20 +830,20 @@ void loadMissionWorld() {
     transferWorldState();
     placeNames[0] = worldStrBuf;
     nameIdx = 1;
-    for (i = 0; i < 750; ++i) {
-        if (worldStrBuf[i] == 0 && nameIdx < 100) {
+    for (i = 0; i < WORLD_BUFSZ; ++i) {
+        if (worldStrBuf[i] == 0 && nameIdx < PLACE_NAME_COUNT) {
             placeNames[nameIdx++] = &worldStrBuf[i + 1];
         }
     }
     if (gameVars->difficulty != DIFFICULTY_ROOKIE) { // 1e6c
-        playerJetFinePosX = ((int32)(targetObjectTable[targetData[0].baseIdx].mapX) << 5) + 2;
-        playerJetFinePosY = (0x8000 - (int32)(targetObjectTable[targetData[0].baseIdx].mapY)) << 5;
+        playerJetFinePosX = ((int32)(targetObjectTable[targetData[0].baseIdx].mapX) << WORLD_COORD_SHIFT) + 2;
+        playerJetFinePosY = (MAP_SIZE - (int32)(targetObjectTable[targetData[0].baseIdx].mapY)) << WORLD_COORD_SHIFT;
     } else {
-        playerJetFinePosX = ((int32)waypoints[0].mapX << 5) + 2;
-        playerJetFinePosY = (0x8000 - (int32)waypoints[0].mapY) << 5;
+        playerJetFinePosX = ((int32)waypoints[WAYPT_START].mapX << WORLD_COORD_SHIFT) + 2;
+        playerJetFinePosY = (MAP_SIZE - (int32)waypoints[WAYPT_START].mapY) << WORLD_COORD_SHIFT;
     }
-    jetCoarsePosX = (playerJetFinePosX + 0x10) >> 5;
-    jetCoarsePosY = 0x8000 - ((playerJetFinePosY + 0x10) >> 5);
+    jetCoarsePosX = (playerJetFinePosX + 0x10) >> WORLD_COORD_SHIFT;
+    jetCoarsePosY = MAP_SIZE - ((playerJetFinePosY + 0x10) >> WORLD_COORD_SHIFT);
 }
 
 // ==== seg000:0x1f3e ====
@@ -853,15 +854,15 @@ void installTargetPhotoModels() {
     for (slot = 0; slot < 2; slot++) {
         if (targetData[slot].missionCode >> 8 != 0) {
             placedTileResult = findNearestTileObject(
-                (uint32)targetObjectTable[targetData[slot].targetIdx].mapX << 5,
-                (0x8000L - (uint32)targetObjectTable[targetData[slot].targetIdx].mapY) << 5);
+                (uint32)targetObjectTable[targetData[slot].targetIdx].mapX << WORLD_COORD_SHIFT,
+                (MAP_SIZE - (uint32)targetObjectTable[targetData[slot].targetIdx].mapY) << WORLD_COORD_SHIFT);
             if (placedTileResult != 0) {
                 unitSideTable[nameIdx] = unitSideTable[placedTileResult->id];
                 strcpy(placeNames[nameIdx], placeNames[placedTileResult->id]);
                 placeNames[nameIdx + 1] = placeNames[nameIdx] + strlen(placeNames[nameIdx]) + 1;
-                replaceTileObject(placedTileResult, shapeDataOffset(nameIdx + 0x100), nameIdx + 0x100);
+                replaceTileObject(placedTileResult, shapeDataOffset(nameIdx + SHAPEF_REGION), nameIdx + SHAPEF_REGION);
             }
-            targetObjectTable[targetData[slot].targetIdx].objectIdx = nameIdx + 0x100;
+            targetObjectTable[targetData[slot].targetIdx].objectIdx = nameIdx + SHAPEF_REGION;
             nameIdx++;
         }
     }

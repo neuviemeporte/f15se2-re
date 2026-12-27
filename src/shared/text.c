@@ -203,17 +203,17 @@ void formatLong(int32 value, char *buf) {
         *out = '-';
         out++;
     }
-    digits[0] = value % 0xa;
-    value /= 0xa;
-    digits[1] = value % 0xa;
-    value /= 0xa;
-    digits[2] = value % 0xa;
-    value /= 0xa;
-    digits[3] = value % 0xa;
-    value /= 0xa;
-    digits[4] = value % 0xa;
-    value /= 0xa;
-    digits[5] = value % 0xa;
+    digits[0] = value % 10;
+    value /= 10;
+    digits[1] = value % 10;
+    value /= 10;
+    digits[2] = value % 10;
+    value /= 10;
+    digits[3] = value % 10;
+    value /= 10;
+    digits[4] = value % 10;
+    value /= 10;
+    digits[5] = value % 10;
     hasDigit = 0;
     for (digitNo = 5; digitNo > 0; digitNo--) {
         if (digits[digitNo] != 0) break;
@@ -237,34 +237,34 @@ void formatInt(int16 value, char *buf) {
     out = buf;
     if (value < 0) {
         value = -value;
-        *out = 0x2d;
+        *out = '-';
         out++;
     }
-    digits[0] = value % 0xa;
-    value /= 0xa;
-    digits[1] = value % 0xa;
-    value /= 0xa;
-    digits[2] = value % 0xa;
-    value /= 0xa;
-    digits[3] = value % 0xa;
-    value /= 0xa;
-    digits[4] = value % 0xa;
-    value /= 0xa;
-    digits[5] = value % 0xa;
+    digits[0] = value % 10;
+    value /= 10;
+    digits[1] = value % 10;
+    value /= 10;
+    digits[2] = value % 10;
+    value /= 10;
+    digits[3] = value % 10;
+    value /= 10;
+    digits[4] = value % 10;
+    value /= 10;
+    digits[5] = value % 10;
     hasDigit = 0;
     for (digitNo = 5; digitNo > 0; digitNo--) {
         if (digits[digitNo] != 0) break;
     }
     do {
         if (digitNo == 2 && hasDigit == 1) {
-            *out = 0x2c;
+            *out = ',';
             out++;
         }
-        *out = digits[digitNo] + 0x30;
+        *out = digits[digitNo] + '0';
         hasDigit = 1;
         out++;
     } while (--digitNo >= 0);
-    *out = 0;
+    *out = '\0';
 }
 
 /* not used. Wait for more than this many timer ticks */

@@ -74,7 +74,7 @@ void drawWorldObject(int16 shapeId, int32 worldX, int32 worldY, int16 altitude, 
     dataOff = shapeDataOffset(shapeId);
     drawPg = (currentBufPage == 0) ? pageFront : pageBack;
     relX = worldX - playerJetFinePosX;
-    relY = worldY + playerJetFinePosY - 0x01000000L;
+    relY = worldY + playerJetFinePosY - DRAW_WORLD_SIZE;
     relHeight = altitude - scaledAltitude;
     if ((curViewNo & VIEWF_EXTERNAL) != 0) {
         relX += playerJetFinePosX - camWorldX;
@@ -128,7 +128,7 @@ void drawTargetView(int16 shapeId, int16 mapX, int16 mapY, int16 altitude, int16
         trackCamRollAngle = 0;
         relX = mapX - jetCoarsePosX;
         relY = mapY - jetCoarsePosY;
-        relZ = (int16)(altitude - scaledAltitude) >> 5;
+        relZ = (int16)(altitude - scaledAltitude) >> WORLD_COORD_SHIFT;
         bearing = computeBearing(relX, -relY);
         pitch = computeBearing(relZ, rangeApprox(relX, relY));
         viewRange = rangeApprox(relZ, rangeApprox(relX, relY));
@@ -182,28 +182,28 @@ void drawTargetView(int16 shapeId, int16 mapX, int16 mapY, int16 altitude, int16
     }
     if (mode == 1 || mode == 3) {
         horizonY = (int16)((int32)trackZoom * (int32)(trackCamPitch >> 2) >> 5) + 156;
-        if (horizonY < 128 || trackCamPitch < (int16)0xe800) {
-            horizonY = 128;
+        if (horizonY < TARGET_PANEL_Y1 || trackCamPitch < (int16)0xe800) {
+            horizonY = TARGET_PANEL_Y1;
         }
-        if (horizonY > 184 || trackCamPitch > 0x1800) {
-            horizonY = 184;
+        if (horizonY > TARGET_PANEL_Y2 || trackCamPitch > 0x1800) {
+            horizonY = TARGET_PANEL_Y2;
         }
-        targetViewParams->color = colorLut[3];
-        if (horizonY != 128) {
-            fillSpanRect(targetViewParams, 232, 128, 304, horizonY);
+        targetViewParams->color = colorLut[COLOR_CYAN];
+        if (horizonY != TARGET_PANEL_Y1) {
+            fillSpanRect(targetViewParams, TARGET_PANEL_X1, TARGET_PANEL_Y1, TARGET_PANEL_X2, horizonY);
         }
-        horizonColor = world3dData[0x2f];
-        objGroup = unitSideTable[shapeId & 0x7f];
-        if (objGroup & 0x10) {
-            horizonColor = 8;
+        horizonColor = world3dData[GROUND_COLOR_OFFSET];
+        objGroup = unitSideTable[shapeId & OBJECT_ID_MASK];
+        if (objGroup & UNITSIDE_PAVED) {
+            horizonColor = COLOR_DARKGRAY;
         }
-        modelGroup = objGroup & 0xf;
-        if (modelGroup == 12 || modelGroup == 9 || modelGroup == 11) {
-            horizonColor = 1;
+        modelGroup = objGroup & UNITSIDE_KIND_MASK;
+        if (modelGroup == TARGETKIND_SHIP || modelGroup == TARGETKIND_OIL_RIG || modelGroup == TARGETKIND_SUB_PEN) {
+            horizonColor = COLOR_BLUE;
         }
         targetViewParams->color = colorLut[horizonColor];
-        if (horizonY != 184) {
-            fillSpanRect(targetViewParams, 232, horizonY, 304, 184);
+        if (horizonY != TARGET_PANEL_Y2) {
+            fillSpanRect(targetViewParams, TARGET_PANEL_X1, horizonY, TARGET_PANEL_X2, TARGET_PANEL_Y2);
         }
     }
 
@@ -216,15 +216,15 @@ void drawTargetView(int16 shapeId, int16 mapX, int16 mapY, int16 altitude, int16
     if (mode == 1) {
         strcpy(stringBuffer, "BRG ");
         strcat(stringBuffer, itoa((uint16)trackBearing / 0xb6, intStringTmp, 10));
-        drawStringActivePage(stringBuffer, 248, 176, 0xf);
+        drawStringActivePage(stringBuffer, 248, 176, COLOR_WHITE);
     }
     extraScaleShift = 0;
 }
 
 // ==== seg000:0xcf32 ====
 int16 shapeDataOffset(int16 shapeId) {
-    if (shapeId & 0x100) {
-        return regionShapeOffsets[shapeId & 0x7f];
+    if (shapeId & SHAPEF_REGION) {
+        return regionShapeOffsets[shapeId & OBJECT_ID_MASK];
     }
     return (int16)(&aircraftModels[sharedShapeOffsets[shapeId]] - world3dData);
 }
@@ -278,7 +278,7 @@ int16 computeBearing(int16 deltaX, int16 deltaY) {
     int32 scaled;
     int16 isSteep, larger, ratio;
     if (deltaX == 0) {
-        if (deltaY > 0) return 0;
+        if (deltaY > 0) return BEARING_NORTH;
         return BEARING_SOUTH;
     }
     if (deltaY == 0) {

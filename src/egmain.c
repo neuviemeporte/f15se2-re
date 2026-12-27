@@ -72,7 +72,7 @@ int main(void) {
     if (commonInfo->setupUseJoy == 1) {
         loadJoystickData(commonInfo->joyData);
     } else {
-        joyAxes[0] = joyAxes[1] = 0x80;
+        joyAxes[0] = joyAxes[1] = JOY_CENTER;
     }
     gfxInit();
     gfx_initOverlay();
@@ -106,7 +106,7 @@ void loadFlightAssets() {
     strcpy(regionFileName, theaterFiles[gameVars->theater]);
     loadRegion3D();
     voiceDataSize = loadF15DgtlBin();
-    horizonGroundColor = world3dData[47];
+    horizonGroundColor = world3dData[GROUND_COLOR_OFFSET];
     if ((dacSupported = gfx_getModeFlag()) != 0) {
         setupDac();
     }
@@ -117,8 +117,8 @@ void loadFlightAssets() {
     } else {
         openShowPic("cockpit.PIC", 1);
     }
-    gfx_copyRect(1, 0, 96, 0, 0, 96, 320, 104);
-    gfx_copyRect(1, 0, 96, 2, 0, 96, 320, 104);
+    gfx_copyRect(1, 0, VIEW_BOTTOM, 0, 0, VIEW_BOTTOM, SCREEN_WIDTH, COCKPIT_HEIGHT + 1);
+    gfx_copyRect(1, 0, VIEW_BOTTOM, 2, 0, VIEW_BOTTOM, SCREEN_WIDTH, COCKPIT_HEIGHT + 1);
 }
 
 // ==== seg000:0x211 ====

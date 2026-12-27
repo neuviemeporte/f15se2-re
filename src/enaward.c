@@ -12,10 +12,10 @@ char stringBuffer[100];
 struct PageDesc awardPageDesc = {
     0,                    /* page */
     TEXTMODE_TRANSPARENT, /* textMode */
-    7,                    /* color */
-    0,                    /* bgColor */
+    COLOR_LIGHTGRAY,      /* color */
+    COLOR_BLACK,          /* bgColor */
     0, 0,                 /* x, y */
-    1,                    /* font */
+    FONT_NORMAL,          /* font */
     0, 0, 0, 0            /* clipTop, clipBottom, clipLeft, clipRight */
 };
 struct PageDesc *awardPage = &awardPageDesc;
@@ -23,10 +23,10 @@ struct PageDesc *awardPage = &awardPageDesc;
 struct PageDesc awardPageDesc2 = {
     0,                    /* page */
     TEXTMODE_TRANSPARENT, /* textMode */
-    9,                    /* color */
-    0,                    /* bgColor */
+    COLOR_LIGHTBLUE,      /* color */
+    COLOR_BLACK,          /* bgColor */
     0, 0,                 /* x, y */
-    3,                    /* font */
+    FONT_TINY,            /* font */
     0, 0, 0, 0            /* clipTop, clipBottom, clipLeft, clipRight */
 };
 struct PageDesc *awardPage2 = &awardPageDesc2;
@@ -77,22 +77,22 @@ extern const int16 mapViewY2 = 178;
 // 1e78
 void showPostMissionAwards(void) {
     int16 idx;
-    awardPage->bgColor = 0;
+    awardPage->bgColor = COLOR_BLACK;
     if (commonInfo->trainingFlag == 0) {
-        if (gameVars->careerState == 1) {
+        if (gameVars->careerState == CAREER_DESK_JOB) {
             gfx_setFadeSteps(3);
             openShowPic("desk.pic", awardPage->page);
             drawStringCentered(awardPage, "After ditching three very expensive aircraft,", 36, 179, 250);
             drawStringCentered(awardPage, "you are assigned a desk job.", 36, 188, 250);
             // 1ef4
-            awardPageDesc.font = 4;
-            awardPageDesc.color = 0;
+            awardPageDesc.font = FONT_SMALL;
+            awardPageDesc.color = COLOR_BLACK;
             // 1f05
             for (idx = 0; (stringBuffer[idx] = gameVars->pilotName[idx]) != 0; idx++) {}
             drawStringCentered(awardPage, stringBuffer, 193, 153, 95);
-            awardPageDesc.color = 7;
-            awardPageDesc.font = 1;
-        } else if (gameVars->careerState == 2) {
+            awardPageDesc.color = COLOR_LIGHTGRAY;
+            awardPageDesc.font = FONT_NORMAL;
+        } else if (gameVars->careerState == CAREER_DEAD) {
             gfx_setFadeSteps(2);
             openShowPic("death.pic", awardPage->page);
             drawStringCentered(awardPage, "In the wake of the horrible crash,", 36, 173, 250);
@@ -102,7 +102,7 @@ void showPostMissionAwards(void) {
             if ((gameVars->rank < 6) && (promoThresholds[gameVars->rank] < gameVars->totalScore)) {
                 gfx_setFadeSteps(6);
                 openShowPic("promo.pic", awardPage->page);
-                awardPageDesc.color = 1;
+                awardPageDesc.color = COLOR_BLUE;
                 drawStringCentered(awardPage, "For your consistently successful missions,", 36, 174, 250);
                 strcpy(stringBuffer, "you have been promoted to ");
                 strcat(stringBuffer, rankNames[++gameVars->rank]);
@@ -120,7 +120,7 @@ void showPostMissionAwards(void) {
             gfx_waitRetrace();
             gfx_setFadeSteps(10);
             openShowPic("medal.pic", awardPage->page);
-            awardPageDesc.color = 0x0f;
+            awardPageDesc.color = COLOR_WHITE;
             drawStringCentered(awardPage, "For your outstanding performance, you receive", 36, 174, 250);
             strcpy(stringBuffer, "the ");
             strcat(stringBuffer, medalNames[idx]);
@@ -132,14 +132,14 @@ void showPostMissionAwards(void) {
         waitForKeyOrJoy();
     }
 done:
-    clearRect(awardPage, 0, 0, 319, 199);
+    clearRect(awardPage, 0, 0, SCREEN_MAXX, SCREEN_MAXY);
     gfx_flipPage();
 }
 
 void findEndTerritory(void) {
     uint16 gridX, gridY;
 
-    gridX = commonInfo->mapX >> 0x0b;
-    gridY = commonInfo->mapY >> 0x0b;
-    endSide = mapCellSides[gridY][gridX] & 3;
+    gridX = commonInfo->mapX >> MAP_CELL_SHIFT;
+    gridY = commonInfo->mapY >> MAP_CELL_SHIFT;
+    endSide = mapCellSides[gridY][gridX] & MAPCELL_SIDE_MASK;
 }

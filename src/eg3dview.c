@@ -13,7 +13,7 @@
 
 int16 unusedViewState[3] = {0, 0, 0};
 /* The main view. mapViewParams and targetViewParams are the ones of the panels. */
-struct PageDesc viewParamsMain = {0, TEXTMODE_VIEW, 2, 0, 0, 0, 1, 0, 111, 0, 319};
+struct PageDesc viewParamsMain = {0, TEXTMODE_VIEW, 2, 0, 0, 0, 1, 0, 111, 0, SCREEN_MAXX};
 struct PageDesc *viewParams = &viewParamsMain;
 
 /* unusedRenderToggle: a one-byte toggle flag (eg3dview flips it each call). */

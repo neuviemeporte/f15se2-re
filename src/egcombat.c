@@ -51,8 +51,8 @@ void updateProjectiles(void) {
     (void)unusedI;
     (void)unusedJ;
 
-    switchIndicatorColor(0, COLOR_DARKGRAY);
-    switchIndicatorColor(1, COLOR_DARKGRAY);
+    switchIndicatorColor(LAMP_RADAR_MISSILE, COLOR_DARKGRAY);
+    switchIndicatorColor(LAMP_HEAT_MISSILE, COLOR_DARKGRAY);
     if (decoys[0].ttl != 0) {
         quarryPosX = decoys[0].mapX;
         quarryPosY = decoys[0].mapY;
@@ -61,7 +61,7 @@ void updateProjectiles(void) {
         quarryPosY = jetCoarsePosY;
     }
 
-    for (rocketNo = 0; rocketNo < 12; rocketNo++) {
+    for (rocketNo = 0; rocketNo < PROJECTILE_COUNT; rocketNo++) {
         if (projectiles[rocketNo].ttl != 0) {
             specIndex = projectiles[rocketNo].specIdx;
             locked = 0;
@@ -71,7 +71,7 @@ void updateProjectiles(void) {
 
             /* Enemy missiles home on the player, unless a flare or chaff draws them away or the launcher
                stops tracking. */
-            if (rocketNo < 8) {
+            if (rocketNo < PROJECTILE_ENEMY_COUNT) {
                 // BUGFIX: the original leaves out the last argument, so whether the missile is plotted as
                 // one pixel or as a 2x2 block depends on what happens to be on the stack.
 #ifdef BUGFIX
@@ -100,7 +100,7 @@ void updateProjectiles(void) {
                 }
 
                 if (bestDist > 0x200) {
-                    if (projectiles[rocketNo].targetRef > 2 &&
+                    if (projectiles[rocketNo].targetRef > FIRST_REAL_ITEM - 1 &&
                         !(targetObjectTable[projectiles[rocketNo].targetRef].flags & TARGETF_TRACKING))
                         locked = 0;
                     if (projectiles[rocketNo].targetRef <= 0 &&
@@ -173,12 +173,12 @@ void updateProjectiles(void) {
             }
 
             /* Cockpit warning lights and sound. */
-            if (locked != 0 && rocketNo < 8 &&
+            if (locked != 0 && rocketNo < PROJECTILE_ENEMY_COUNT &&
                 abs(seekerTargetBearing - projectiles[rocketNo].heading) < 0x1000 && decoys[0].ttl == 0) {
                 if (mode <= WCLASS_HEAT_REAR && (frameTick & 2))
-                    switchIndicatorColor(1, COLOR_LIGHTRED);
+                    switchIndicatorColor(LAMP_HEAT_MISSILE, COLOR_LIGHTRED);
                 if (mode != WCLASS_HEAT_REAR && !(frameTick & 2))
-                    switchIndicatorColor(0, COLOR_YELLOW);
+                    switchIndicatorColor(LAMP_RADAR_MISSILE, COLOR_YELLOW);
                 if ((frameTick & 3) == 0 && bestDist < (uint16)(projectiles[rocketNo].speed << 5)) {
                     makeSound(SOUND_MISSILE_CLOSE, 1);
                     directorViewObject(rocketNo, 2);
@@ -190,17 +190,17 @@ void updateProjectiles(void) {
             // of it. Only locked should be checked.
             if (newBearing != 0 && locked != 0) {
                 turnBy = newBearing - projectiles[rocketNo].heading;
-                if (rocketNo < 8)
+                if (rocketNo < PROJECTILE_ENEMY_COUNT)
                     turnBy = clampRange(turnBy, -(difficulty + 1) << 8,
                                         (difficulty + 1) << 8);
                 turnBy = clampRange(turnBy, -(weaponSpecs[specIndex].turnRate * 0x80),
                                     weaponSpecs[specIndex].turnRate * 0x80);
                 projectiles[rocketNo].heading += (turnBy << 2) / framesPerSecond;
                 projectiles[rocketNo].bank = turnBy << 1;
-                if (rocketNo < 8 && bestDist < 0x400) {
+                if (rocketNo < PROJECTILE_ENEMY_COUNT && bestDist < 0x400) {
                     newBearing = computeBearing((bestAlt - projectiles[rocketNo].alt) >> 4, abs((int16)bestDist));
                 } else {
-                    newBearing = computeBearing(((bestAlt - projectiles[rocketNo].alt) >> 5) +
+                    newBearing = computeBearing(((bestAlt - projectiles[rocketNo].alt) >> WORLD_COORD_SHIFT) +
                                                     (abs((int16)bestDist) > 0x140 ? abs((int16)bestDist) >> 3 : 0),
                                                 abs((int16)bestDist));
                 }
@@ -235,7 +235,7 @@ void updateProjectiles(void) {
             projectiles[rocketNo].mapY -= cosMul(projectiles[rocketNo].heading, flatRange);
             projectiles[rocketNo].ttl--;
             DEBUG_CHECK();
-            if (rocketNo < 8) {
+            if (rocketNo < PROJECTILE_ENEMY_COUNT) {
                 if (locked == 0)
                     projectiles[rocketNo].alt &= ~1;
                 else
@@ -272,8 +272,8 @@ void updateProjectiles(void) {
                     } else {
                         groundNum = findOrPlaceTarget(recentBlastSiteXPos, recentBlastSiteYPos);
                         if (groundNum != -1 && !(targetObjectTable[groundNum].flags & TARGETF_DESTROYED)) {
-                            siteX = (int16)(placedTileResult->x >> 5);
-                            siteY = 0x8000 - (int16)(placedTileResult->y >> 5);
+                            siteX = (int16)(placedTileResult->x >> WORLD_COORD_SHIFT);
+                            siteY = MAP_SIZE - (int16)(placedTileResult->y >> WORLD_COORD_SHIFT);
                             impactDist = rangeApprox(recentBlastSiteXPos - siteX, recentBlastSiteYPos - siteY);
                             if (impactDist < (uint16)(0x180 / (difficulty + 2))) {
                                 destroyGroundTarget(groundNum);
@@ -286,14 +286,14 @@ void updateProjectiles(void) {
                         }
                     }
                     showTopMessage(stringBuffer);
-                } else if (rocketNo >= 8 && projectiles[rocketNo].ttl > framesPerSecond * 2) {
+                } else if (rocketNo >= PROJECTILE_ENEMY_COUNT && projectiles[rocketNo].ttl > framesPerSecond * 2) {
                     strcat(stringBuffer, " ground impact");
                     showTopMessage(stringBuffer);
                 }
             }
 
             /* Hit the target. */
-            if ((uint16)((abs(bestAlt - projectiles[rocketNo].alt) >> 5) + bestDist) <
+            if ((uint16)((abs(bestAlt - projectiles[rocketNo].alt) >> WORLD_COORD_SHIFT) + bestDist) <
                     (uint16)((projectiles[rocketNo].speed << 4) / framesPerSecond) &&
                 locked != 0) {
                 recentBlastSiteXPos = projectiles[rocketNo].mapX;
@@ -304,7 +304,7 @@ void updateProjectiles(void) {
                 if (projectiles[rocketNo].ttl != 0)
                     lastProjectileHitTimeLeft = projectiles[rocketNo].ttl;
                 projectiles[rocketNo].ttl = 0;
-                if (rocketNo < 8) {
+                if (rocketNo < PROJECTILE_ENEMY_COUNT) {
                     if (decoys[0].ttl == 0) {
                         strcpy(stringBuffer, "Hit by ");
                         strcat(stringBuffer, weaponSpecs[specIndex].name);
@@ -315,7 +315,7 @@ void updateProjectiles(void) {
                         particles[smokeNum].mapY = recentBlastSiteYPos;
                         particles[smokeNum].alt = recentBlastSiteZPos;
                         if (!(ownAircraftFlags & PLAYERF_TRAINING))
-                            logMissionEvent(5, specIndex);
+                            logMissionEvent(EVENT_HIT_BY_MISSILE, specIndex);
                     }
                 } else {
                     if (mode == WCLASS_AIR_TO_AIR) {
@@ -348,7 +348,7 @@ void updateProjectiles(void) {
                 }
             }
 
-            if (rocketNo < 8 && projectiles[rocketNo].ttl != 0) {
+            if (rocketNo < PROJECTILE_ENEMY_COUNT && projectiles[rocketNo].ttl != 0) {
                 projectiles[rocketNo].targetLock =
                     readMapPixelColor(projectiles[rocketNo].mapX, projectiles[rocketNo].mapY);
                 if (frameTick & 1)
@@ -376,7 +376,7 @@ int16 projectileCanTrack(int16 slot, int16 targetX, int16 targetY, int16 targetA
     }
     bearDiff = abs((int16)(seekerTargetBearing - projectiles[slot].heading));
     if (bearDiff > 0x1000 && weaponClass != WCLASS_RADAR_3) {
-        if (bearDiff > 0x6000 && slot < 8) {
+        if (bearDiff > 0x6000 && slot < PROJECTILE_ENEMY_COUNT) {
             if ((projectiles[slot].speed << 4) / framesPerSecond < targetDist) {
                 projectiles[slot].ttl = clampRange(projectiles[slot].ttl, 0, framesPerSecond << 4);
             }
@@ -400,8 +400,7 @@ int16 projectileCanTrack(int16 slot, int16 targetX, int16 targetY, int16 targetA
     return 0;
 }
 
-/* ammoCountX2[3]: screen x-coordinate of the ammo-count readout for each
- * weaponSlotIndex (0..2). */
+/* The same values as ammoCountX in egtacmap.c, for the count after firing. The original has both. */
 const int16 ammoCountX2[3] = {65, 26, 101};
 
 // ==== seg000:0x86f8 ====
@@ -410,7 +409,7 @@ void destroyAircraft(int16 objIdx) {
 
     if (!(mapPlaneList[objIdx].flags & AIRCRAFTF_SHOT_DOWN)) {
         aircraftTypes[mapPlaneList[objIdx].spec].killCount += 1;
-        if (mapPlaneList[objIdx].flags & 0x800) {
+        if (mapPlaneList[objIdx].flags & AIRCRAFTF_UNUSED_COUNTED) {
             enemyAirTotal--;
         }
         if (objIdx == escortAircraftSlot) {
@@ -422,8 +421,8 @@ void destroyAircraft(int16 objIdx) {
         shotDownPlaneY = mapPlaneList[objIdx].mapY;
         shotDownPlaneHeight = mapPlaneList[objIdx].alt;
         debrisClimbRate = 0x80;
-        eventType = 3;
-        logMissionEvent(eventType, (mapPlaneList[objIdx].flags & AIRCRAFTF_DETECTED_PLAYER ? 0x80 : 0) + mapPlaneList[objIdx].spec);
+        eventType = EVENT_AIRCRAFT_SHOT_DOWN;
+        logMissionEvent(eventType, (mapPlaneList[objIdx].flags & AIRCRAFTF_DETECTED_PLAYER ? EVENT_ARG_DETECTED_PLAYER : 0) + mapPlaneList[objIdx].spec);
         /* A moving aircraft falls down first. */
         if (mapPlaneList[objIdx].speed == 0) {
             DEBUG_CHECK();
@@ -440,26 +439,26 @@ void destroyAircraft(int16 objIdx) {
 void destroyGroundTarget(int16 targetIdx) {
     int16 missionSlot, eventType, symbol;
     buildTargetLabel(targetIdx);
-    eventType = 1;
+    eventType = EVENT_TARGET_DESTROYED;
     if ((targetObjectTable[targetIdx].flags & TARGETF_DESTROYED) == 0) {
-        if (targetObjectTable[targetIdx].flags & 0x1000) {
+        if (targetObjectTable[targetIdx].flags & TARGETF_UNUSED_COUNTED) {
             enemyGroundTargetTotals--;
         }
 
         placedTileResult = findNearestTileObject(
-            (int32)targetObjectTable[targetIdx].mapX << 5,
-            (0x8000L - (int32)targetObjectTable[targetIdx].mapY) << 5);
+            (int32)targetObjectTable[targetIdx].mapX << WORLD_COORD_SHIFT,
+            (MAP_SIZE - (int32)targetObjectTable[targetIdx].mapY) << WORLD_COORD_SHIFT);
 
         if (targetIdx != 0) {
             if (targetObjectTable[targetIdx].threatType == 0) {
-                eventType = 12;
+                eventType = EVENT_UNARMED_TARGET_DESTROYED;
             }
             targetObjectTable[targetIdx].flags |= TARGETF_DESTROYED;
             targetObjectTable[targetIdx].threatType = 0;
             for (missionSlot = 0; missionSlot < 2; missionSlot++) {
                 if (targetData[missionSlot].targetIdx == targetIdx) {
                     markObjectiveDone(missionSlot);
-                    eventType |= (missionSlot != 0 ? 0x40 : 0x80);
+                    eventType |= (missionSlot != 0 ? STATUS_SECONDARY_HIT : STATUS_PRIMARY_HIT);
                     destroyedCueDeadline = frameTick + framesPerSecond;
                     makeSound(SOUND_BIG_EXPLOSION, 2);
                 }
@@ -474,9 +473,9 @@ void destroyGroundTarget(int16 targetIdx) {
             }
             if (symbol != placedTileResult->id) {
                 worldUnitFlags[placedTileResult->id]++;
-                logMissionEvent(2, placedTileResult->id);
+                logMissionEvent(EVENT_OBJECT_DESTROYED, placedTileResult->id);
             }
-            symbol |= 0x100;
+            symbol |= SHAPEF_REGION;
             targetObjectTable[targetIdx].objectIdx = symbol;
         }
 
@@ -503,20 +502,20 @@ int16 markObjectiveDone(int16 objective) {
     if (ownAircraftFlags & (PLAYERF_PRIMARY_DONE >> objective)) {
         return 0;
     }
-    if (targetData[objective].missionType == 4 || targetData[objective].missionType == 3) {
-        logMissionEvent((objective != 0 ? 0x40 : 0x80) + 0x0b, 0);
+    if (targetData[objective].missionType == MISSION_LANDING || targetData[objective].missionType == MISSION_SUPPLY_DROP) {
+        logMissionEvent((objective != 0 ? STATUS_SECONDARY_HIT : STATUS_PRIMARY_HIT) + EVENT_DELIVERY_DONE, 0);
     }
     if (objective != 0) {
         strcpy(stringBuffer, "Second. target");
-        waypointIndex = 1;
+        waypointIndex = WAYPT_PRIMARY;
         ownAircraftFlags |= PLAYERF_SECONDARY_DONE;
     } else {
         strcpy(stringBuffer, "Primary target");
-        waypointIndex = 2;
+        waypointIndex = WAYPT_SECONDARY;
         ownAircraftFlags |= PLAYERF_PRIMARY_DONE;
     }
     if ((ownAircraftFlags & (PLAYERF_SECONDARY_DONE | PLAYERF_PRIMARY_DONE)) == (PLAYERF_SECONDARY_DONE | PLAYERF_PRIMARY_DONE)) {
-        waypointIndex = 3;
+        waypointIndex = WAYPT_BASE;
     }
     return 1;
 }
@@ -571,7 +570,7 @@ void fireWeapon() {
     }
 
     newIdx = -1;
-    for (n = 8; n < 12; n++) {
+    for (n = PROJECTILE_ENEMY_COUNT; n < PROJECTILE_COUNT; n++) {
         if (projectiles[n].ttl == 0) {
             newIdx = n;
         }
@@ -636,5 +635,5 @@ void fireWeapon() {
 // ==== seg000:0x8df4 ====
 void testInsideObject(int16 mapX, int16 mapY, int16 alt) {
     insideObjectCount &= 0xff00;
-    testInsideNearestObject((int32)mapX << 5, (0x8000L - mapY) << 5, (int32)alt);
+    testInsideNearestObject((int32)mapX << WORLD_COORD_SHIFT, ((int32)MAP_SIZE - mapY) << WORLD_COORD_SHIFT, (int32)alt);
 }

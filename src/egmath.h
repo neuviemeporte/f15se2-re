@@ -18,4 +18,8 @@ int16 randomRange(int16);
 int16 rangeApprox(int16 dx, int16 dy);
 int16 sinMul(int16 angle, int16 value);
 
+/* What drawWorldObject() takes for WORLD_SIZE. It has a zero too many, but only the low 16 bits of the
+ * scaled distance are used, and those are the same. */
+#define DRAW_WORLD_SIZE 0x01000000L
+
 #endif /* F15_SE2_EGMATH */

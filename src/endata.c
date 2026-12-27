@@ -22,8 +22,10 @@ int16 trackReplayPosition;
 int16 unusedIntPU;
 int16 totalEvents;
 int32 unusedIntRS;
+/* Whose territory an ejected pilot came down in: 0 for the enemy's, see mapCellSides. 3 if the pilot didn't eject */
 int16 endSide;
 char unusedAB;
+/* The next event to show is the first one again */
 char doReplayRestart;
 int16 unusedBR;
 int32 unusedA;

@@ -20,7 +20,7 @@ void drawRadarScope(char page) {
     int16 symbolNum, startX, altClass, startY, altDiff, n, gridX, gridCount, minLo, scopeZoom, gridY;
     scopeZoom = radarScopeRange + 1;
     setDrawColor(COLOR_BLACK);
-    fillSpanRect(page == 0 ? pageFront : pageBack, 120, 104, 199, 175);
+    fillSpanRect(page == 0 ? pageFront : pageBack, SCOPE_PANEL_X1, SCOPE_PANEL_Y1, SCOPE_PANEL_X2, SCOPE_PANEL_Y2);
     setDrawColor(COLOR_DARKGRAY);
     gridCount = 1;
     if (radarScopeRange < 2 && graphicsDetails != 0) {
@@ -35,7 +35,7 @@ void drawRadarScope(char page) {
         startX = vtxScratch.vproj.x.lo;
         startY = vtxScratch.vproj.y.lo;
         projectScopePoint(n * 0x400 + gridX, gridY - 0x1800);
-        drawClippedLineRegion(startX, startY, vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, 120, 199, 104, 175, 0);
+        drawClippedLineRegion(startX, startY, vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, SCOPE_PANEL_X1, SCOPE_PANEL_X2, SCOPE_PANEL_Y1, SCOPE_PANEL_Y2, 0);
         n += 2;
     }
     n = minLo * 2;
@@ -44,7 +44,7 @@ void drawRadarScope(char page) {
         startX = vtxScratch.vproj.x.lo;
         startY = vtxScratch.vproj.y.lo;
         projectScopePoint(gridX - 0x1800, n * 0x400 + gridY);
-        drawClippedLineRegion(startX, startY, vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, 120, 199, 104, 175, 0);
+        drawClippedLineRegion(startX, startY, vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, SCOPE_PANEL_X1, SCOPE_PANEL_X2, SCOPE_PANEL_Y1, SCOPE_PANEL_Y2, 0);
         n += 2;
     }
     for (n = 0; n < mapPlanesNumber; n++) {
@@ -52,7 +52,7 @@ void drawRadarScope(char page) {
             projectScopePoint(mapPlaneList[n].mapX, mapPlaneList[n].mapY);
             if (screenProjectedDist != -1) {
                 if (curCombatMode == WEAPONTYPE_AIR_TO_AIR && n == airTargetLock) {
-                    drawScopeMarkerBox(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, 7);
+                    drawScopeMarkerBox(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, COLOR_LIGHTGRAY);
                 }
                 if (scopeSweepTimer > 0 && n == 0xffff - arcLabelTarget) {
                     drawScopeMarkerBox(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, arcLineColor);
@@ -70,7 +70,7 @@ void drawRadarScope(char page) {
             }
         }
     }
-    for (n = 0; n < 12; n++) {
+    for (n = 0; n < PROJECTILE_COUNT; n++) {
         if (projectiles[n].ttl != 0) {
             projectScopePoint(projectiles[n].mapX, projectiles[n].mapY);
             if (screenProjectedDist != -1) {
@@ -85,7 +85,7 @@ void drawRadarScope(char page) {
                 if (!(projectiles[n].alt & 1)) {
                     setDrawColor(COLOR_LIGHTGRAY);
                 }
-                if (n >= 8) {
+                if (n >= PROJECTILE_ENEMY_COUNT) {
                     setDrawColor(COLOR_WHITE);
                 }
                 symbolNum = projectiles[n].heading - ourHeading;
@@ -98,7 +98,7 @@ void drawRadarScope(char page) {
             projectScopePoint(targetObjectTable[n].mapX, targetObjectTable[n].mapY);
             if (screenProjectedDist != -1) {
                 if (curCombatMode == WEAPONTYPE_AIR_TO_GROUND && n == groundTargetLock) {
-                    drawScopeMarkerBox(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, 7);
+                    drawScopeMarkerBox(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, COLOR_LIGHTGRAY);
                 }
                 symbolNum = 5;
                 if (targetObjectTable[n].flags & (TARGETF_AIRFIELD | TARGETF_CARRIER)) {
@@ -191,7 +191,7 @@ void blitSprite(int16 destX, int16 destY, int16 srcX, int16 srcY, int16 spriteWi
     blitSpriteParams.dstY = destY;
     blitSpriteParams.width = spriteWidth;
     blitSpriteParams.height = spriteHeight;
-    blitSpriteParams.pad19[0] = (char)transparent;
+    blitSpriteParams.transparent = (uint8)transparent;
     if (transparent != 0) {
         blitSpriteParams.flags = 1;
         gfx_blitSpriteClipped(&blitSpriteParams);
@@ -203,16 +203,16 @@ void blitSprite(int16 destX, int16 destY, int16 srcX, int16 srcY, int16 spriteWi
 
 // ==== seg000:0xa934 ====
 void saveMapPanel(void) {
-    gfx_copyRect(pageFront->page, 24, 112, pageOffscreen->page, 24, 112, 73, 57);
+    gfx_copyRect(pageFront->page, MAP_PANEL_X1, MAP_PANEL_Y1, pageOffscreen->page, MAP_PANEL_X1, MAP_PANEL_Y1, MAP_PANEL_WIDTH, MAP_PANEL_HEIGHT);
 }
 
 // ==== seg000:0xa962 ====
 void restoreMapPanelBothPages(void) {
-    gfx_copyRect(pageOffscreen->page, 24, 112, pageFront->page, 24, 112, 73, 57);
-    gfx_copyRect(pageFront->page, 24, 112, pageBack->page, 24, 112, 73, 57);
+    gfx_copyRect(pageOffscreen->page, MAP_PANEL_X1, MAP_PANEL_Y1, pageFront->page, MAP_PANEL_X1, MAP_PANEL_Y1, MAP_PANEL_WIDTH, MAP_PANEL_HEIGHT);
+    gfx_copyRect(pageFront->page, MAP_PANEL_X1, MAP_PANEL_Y1, pageBack->page, MAP_PANEL_X1, MAP_PANEL_Y1, MAP_PANEL_WIDTH, MAP_PANEL_HEIGHT);
 }
 
 // ==== seg000:0xa9bc ====
 void restoreMapPanelActivePage(void) {
-    gfx_copyRect(pageOffscreen->page, 24, 112, currentBufPage ? pageBack->page : pageFront->page, 24, 112, 73, 57);
+    gfx_copyRect(pageOffscreen->page, MAP_PANEL_X1, MAP_PANEL_Y1, currentBufPage ? pageBack->page : pageFront->page, MAP_PANEL_X1, MAP_PANEL_Y1, MAP_PANEL_WIDTH, MAP_PANEL_HEIGHT);
 }

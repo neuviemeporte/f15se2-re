@@ -114,7 +114,7 @@ void load3DG() {
 }
 
 int16 showMsgWaitKey(const char *msg) {
-    drawMessageStub(msg, 0, 96, 0x0f);
+    drawMessageStub(msg, 0, 96, COLOR_WHITE);
     return getch();
 }
 

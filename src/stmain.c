@@ -27,10 +27,10 @@ uint8 joyReadyDone[4];
 struct PageDesc bufPageDesc = {
     0,                    /* page */
     TEXTMODE_TRANSPARENT, /* textMode */
-    0x0F,                 /* color */
-    0,                    /* bgColor */
+    COLOR_WHITE,          /* color */
+    COLOR_BLACK,          /* bgColor */
     0, 0,                 /* x, y */
-    1,                    /* font */
+    FONT_NORMAL,          /* font */
     0, 0, 0, 0            /* clipTop, clipBottom, clipLeft, clipRight */
 };
 struct PageDesc *bufPtr = &bufPageDesc;
@@ -40,10 +40,10 @@ struct PageDesc *bufPtr = &bufPageDesc;
 struct PageDesc unusedPageDesc = {
     0,                    /* page */
     TEXTMODE_TRANSPARENT, /* textMode */
-    9,                    /* color */
-    0,                    /* bgColor */
+    COLOR_LIGHTBLUE,      /* color */
+    COLOR_BLACK,          /* bgColor */
     0, 0,                 /* x, y */
-    1,                    /* font */
+    FONT_NORMAL,          /* font */
     0, 0, 0, 0            /* clipTop, clipBottom, clipLeft, clipRight */
 };
 struct PageDesc *unusedPagePtr = &unusedPageDesc;
@@ -88,7 +88,7 @@ int main(void) {
     audio_setup(0, 0);
 #ifndef DEBUG_AUTOSTART
     if (*freshStart == 1) {
-        gameVars->careerState = 1;
+        gameVars->careerState = CAREER_DESK_JOB; /* no career yet, so main() stays in the same theater */
         gameVars->difficulty = 0xffff;
         gameVars->theater = 0xffff;
         gfx_setFadeSteps(5);
@@ -158,7 +158,7 @@ int main(void) {
     gameVars->theater = THEATER_LIBYA;
     gameVars->missionReady = 1;
     gameVars->isCampaignMission = 0;
-    gameVars->careerState = 0;
+    gameVars->careerState = CAREER_ACTIVE;
     gameVars->rand = 12345;
     commonInfo->startDone = 1;
     joyAxes[0] = joyAxes[1] = JOY_CENTER;
@@ -169,7 +169,7 @@ int main(void) {
     initialTheater = gameVars->theater;
     /* A flown mission moves the pilot on to the next theater. After the last one the tour starts over
        at a higher difficulty. */
-    if (commonInfo->trainingFlag == 0 && gameVars->careerState == 0 && gameVars->theater < NUM_THEATERS &&
+    if (commonInfo->trainingFlag == 0 && gameVars->careerState == CAREER_ACTIVE && gameVars->theater < NUM_THEATERS &&
         ++(gameVars->theater) == NUM_THEATERS) {
         gameVars->theater = THEATER_LIBYA;
         if (gameVars->difficulty < MAX_DIFFICULTY) {
@@ -193,10 +193,10 @@ int main(void) {
     selectMission();
     gameVars->missionReady = 1;
     gameVars->isCampaignMission = 1;
-    gameVars->careerState = 0;
+    gameVars->careerState = CAREER_ACTIVE;
     commonInfo->startDone = 1;
     /* Check if same diff and thea picked as last time */
-    if (gameVars->difficulty == initialDifficulty && gameVars->theater == initialTheater && missionPick == -1 && askRepeatMission() != 0)
+    if (gameVars->difficulty == initialDifficulty && gameVars->theater == initialTheater && missionPick == HISTORICAL_NONE && askRepeatMission() != 0)
         goto doSrand;
     gameVars->rand = rand();
 doSrand:
@@ -208,7 +208,7 @@ doSrand:
     }
     checkDiskA();
 #endif
-    returnStatus[0] = 12;
+    returnStatus[0] = EXIT_MENU;
     restoreCBreakHandler();
     *freshStart = 0;
     gfx_setFadeSteps(8);
@@ -218,8 +218,8 @@ doSrand:
         loadPic("f15.spr", commonInfo->gfxInitResult);
     }
     exportWorldToComm("temp.wld");
-    commonInfo->landingType = 3;
-    commonInfo->missionOutcome = 0;
+    commonInfo->landingType = LANDING_SAFE;
+    commonInfo->missionOutcome = OUTCOME_SURVIVED;
     commonInfo->enemyMissilesLaunched = 0;
     if (gameVars->missionReady > 1) {
         commonInfo->trainingFlag = 1;

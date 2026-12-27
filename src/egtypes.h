@@ -25,6 +25,40 @@
 #define MODEL_SMOKE_OLD 17    /* only gray */
 #define MODEL_F15_SHADOW 21
 
+/* Where in world3dData the color of the ground is: the last byte of the first model of the region, a flat square with
+ * this color. */
+#define GROUND_COLOR_OFFSET 47
+
+/* The first byte of a model, after its size class and the choices by distance. The low 5 bits are the number of planes,
+ * except for the two types that are only points. */
+#define MODELF_RAISED 0x40 /* not flat on the ground, so it can cover other objects */
+#define MODELTYPE_MASK 0x3f
+#define MODELTYPE_POINT_CLOUD 0x3e /* a number of shared vertices, drawn as points */
+#define MODELTYPE_POINT 0x3f
+/* In the number of vertices of a model: they are indexes of shared vertices instead of coordinates */
+#define MODELF_SHARED_VERTICES 0x80
+
+/* alertLevel of a radar site and lockLevel of an aircraft */
+#define ALERT_FIRE 0xc0 /* fires at the player above this */
+#define ALERT_MAX 0xff
+
+#define THROTTLE_AFTERBURNER 0x90 /* without it, 100 is the highest */
+#define AIRSPEED_PER_KNOT 27      /* units of airspeed */
+
+/* A full load */
+#define FULL_FUEL 10000
+#define FULL_GUN_AMMO 1000
+
+/* The hardest touchdown that isn't a crash, in units of climbRateY */
+#define MAX_SINK_RATE_CARRIER 256
+#define MAX_SINK_RATE_RUNWAY 128
+
+/* What an aircraft is doing, in updateAircraft() */
+#define FLIGHT_NONE 0   /* always replaced by one of the others */
+#define FLIGHT_ATTACK 1 /* going for where the player was last seen, or the decoy */
+#define FLIGHT_RETURN 2 /* landing at its base */
+#define FLIGHT_PATROL 3 /* also keeping formation as an escort */
+
 /* Bits in ownAircraftFlags. 0x10 and 0x200 have no name because nothing sets them:
  * 0x10 halves how fast enemy aircraft radar locks on, 0x200 draws a small white cross
  * in the HUD and is cleared every frame. */
@@ -61,6 +95,35 @@ typedef enum {
 #define VIEWOBJ_TARGET 0x40
 #define VIEWOBJ_AIRCRAFT_MASK 0x1f
 #define VIEWOBJ_TARGET_MASK 0x3f
+
+/* airTargetLock and groundTargetLock are an index into mapPlaneList and targetObjectTable, or -1 for none.
+ * TARGETLOCK_NEXT is added to ask for the next target. -1 has that bit too, so without it there is a target. */
+#define TARGETLOCK_NEXT 0x80
+#define TARGETLOCK_MASK 0x7f
+
+/* The panels for fillPanelBox() and drawPanelText() */
+#define MAP_PANEL 1
+#define SCOPE_PANEL 2
+#define TARGET_PANEL 3
+
+/* The panels of the cockpit, up to and including X2 and Y2 */
+#define COCKPIT_TOP 97
+#define COCKPIT_HEIGHT (SCREEN_HEIGHT - COCKPIT_TOP)
+#define VIEW_BOTTOM (COCKPIT_TOP - 1) /* the last row of the view above it */
+#define MAP_PANEL_X1 24
+#define MAP_PANEL_Y1 112
+#define MAP_PANEL_X2 96
+#define MAP_PANEL_Y2 168
+#define MAP_PANEL_WIDTH (MAP_PANEL_X2 - MAP_PANEL_X1 + 1)
+#define MAP_PANEL_HEIGHT (MAP_PANEL_Y2 - MAP_PANEL_Y1 + 1)
+#define SCOPE_PANEL_X1 120
+#define SCOPE_PANEL_Y1 104
+#define SCOPE_PANEL_X2 199
+#define SCOPE_PANEL_Y2 175
+#define TARGET_PANEL_X1 232
+#define TARGET_PANEL_Y1 128
+#define TARGET_PANEL_X2 304
+#define TARGET_PANEL_Y2 184
 
 /* Values of graphicsDetails. */
 #define DETAIL_LOW 0
@@ -103,6 +166,17 @@ typedef enum {
 #define SOUND_CATAPULT 28
 #define SOUND_GEAR 32
 #define SOUND_EJECT 34
+
+/* Samples for playVoiceCue(). Named after when the game plays them. */
+#define VOICECUE_MISSION_START 0
+#define VOICECUE_TARGET_DESTROYED 2 /* the primary or secondary target */
+#define VOICECUE_SAFE_LANDING 4
+
+/* The lamps for switchIndicatorColor(), an index into panelIndicators[] */
+#define LAMP_RADAR_MISSILE 0
+#define LAMP_HEAT_MISSILE 1
+#define LAMP_BRAKES 2
+#define LAMP_GEAR 3
 
 // A lamp on the panel: the rectangle it covers and the color it has now
 struct PanelIndicator {

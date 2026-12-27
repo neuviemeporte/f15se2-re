@@ -178,16 +178,16 @@ void handleControls(uint16 scanCode) {
             break;
         case SCAN_W:
             waypointIndex++;
-            if (waypointIndex > 3)
-                waypointIndex = 1;
+            if (waypointIndex > WAYPT_BASE)
+                waypointIndex = WAYPT_PRIMARY;
             switch (waypointIndex) {
-            case 1:
+            case WAYPT_PRIMARY:
                 showTopMessage("Waypoint: Primary Target");
                 break;
-            case 2:
+            case WAYPT_SECONDARY:
                 showTopMessage("Waypoint: Secondary Target");
                 break;
-            case 3:
+            case WAYPT_BASE:
                 showTopMessage("Waypoint: Friendly Airbase");
                 targetData[1].baseIdx = landingBaseIndex;
                 break;
@@ -203,7 +203,7 @@ void handleControls(uint16 scanCode) {
             }
             break;
         case SCAN_T:
-            groundTargetLock |= 0x80;
+            groundTargetLock |= TARGETLOCK_NEXT;
             break;
         case SCAN_BACKSPACE:
             buttonKeys[0] = 1;
@@ -249,9 +249,11 @@ void handleControls(uint16 scanCode) {
                 makeSound(SOUND_EXPLOSION, 2);
                 makeSound(SOUND_EJECT, 2);
                 if ((abs(ourRoll) >> 5) + (abs(ourPitch) >> 5) + currentSpeedKnots > randomRange(500) + 500) {
-                    finalizeMission(6);
+                    // BUGFIX: landingType stays LANDING_CRASHED, so the debriefing says "Crashed" and can never show its
+                    // "Bailed & Died". It should be set to LANDING_EJECTED here too.
+                    finalizeMission(OUTCOME_EJECTION_FATAL);
                 } else {
-                    commonInfo->landingType = 2;
+                    commonInfo->landingType = LANDING_EJECTED;
                 }
                 ejected = 1;
                 pilotViewXMap = jetCoarsePosX;
@@ -294,17 +296,17 @@ void handleControls(uint16 scanCode) {
         fireCooldown = 4;
     }
 
-    switchIndicatorColor(3, (ownAircraftFlags & PLAYERF_GEAR_UP)           ? 4
-                            : (currentSpeedKnots < 250 || (frameTick & 1)) ? 2
-                                                                           : 10);
+    switchIndicatorColor(LAMP_GEAR, (ownAircraftFlags & PLAYERF_GEAR_UP)           ? COLOR_RED
+                                    : (currentSpeedKnots < 250 || (frameTick & 1)) ? COLOR_GREEN
+                                                                                   : COLOR_LIGHTGREEN);
 
-    switchIndicatorColor(2, (ownAircraftFlags & PLAYERF_BRAKES) ? 14
-                            : (uint8)gfxModeUnset != 0          ? 3
-                                                                : 2);
+    switchIndicatorColor(LAMP_BRAKES, (ownAircraftFlags & PLAYERF_BRAKES) ? COLOR_YELLOW
+                                      : (uint8)gfxModeUnset != 0          ? COLOR_CYAN
+                                                                          : COLOR_GREEN);
 }
 
 /* voiceCueThresholds[0..2]: per-weapon digital-voice-cue thresholds (vs voiceDataSize). */
-// BUGFIX: playVoiceCue(4) reads past the end of this array.
+// BUGFIX: playVoiceCue(VOICECUE_SAFE_LANDING) reads past the end of this array.
 const uint16 voiceCueThresholds[3] = {0x31F3, 0x4796, 0x5C92};
 
 // ==== seg000:0xd9db ====
@@ -364,7 +366,7 @@ void setupLodDistances(void) {
     }
     lodDistances[6] = lodDistances[5] + lodDistances[4];
     lodDistances[7] = clampRange(lodDistances[5] << 1, 0x1000, 9999);
-    cullDistances[0] = (graphicsDetails > DETAIL_HIGH ? DETAIL_HIGH : graphicsDetails) * 0xD05 + 0xD05;
+    cullDistances[0] = (graphicsDetails > DETAIL_HIGH ? DETAIL_HIGH : graphicsDetails) * 3333 + 3333;
 }
 
 // ==== seg000:0xdb9c ====
@@ -389,5 +391,5 @@ void setWaypointToTarget(int16 waypoint, int16 target) {
 void resetVideoMode(void) {
     callRegsSet.h.ah = 0;
     callRegsSet.h.al = 0x8D;
-    int86(0x10, &callRegsSet, &callRegsSet);
+    int86(INT_VIDEO, &callRegsSet, &callRegsSet);
 }

@@ -1,6 +1,7 @@
 #include "eg3dvp.h"
 #include "egdata.h"
 #include "slot.h"
+#include "const.h"
 
 int16 cullPaddingTableX[16] = {2, 44, 172, 344, 685, 1368, 2736, 5472,
                             2, 30, 117, 233, 465, 929, 1857, 3714};
@@ -17,7 +18,7 @@ void setupViewport(const struct PageDesc *page) {
     viewCenterX = ((viewWidth + 1) >> 1) - 1;
     viewCenterY = ((viewHeight + 1) >> 1) - 1;
     if (page->clipTop == 0) {
-        viewCenterY = page->clipBottom == 199 ? 100 : 56;
+        viewCenterY = page->clipBottom == SCREEN_MAXY ? 100 : 56;
     }
     gfx_setOvlVal2(viewWidth - 1);
     gfx_setBlitOffset(gfx_calcRowAddr(page->clipLeft, page->clipTop));

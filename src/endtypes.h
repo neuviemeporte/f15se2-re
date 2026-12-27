@@ -5,21 +5,6 @@
 #include "struct.h"
 #include "sassert.h"
 
-/* Flight record status field bitmasks */
-#define STATUS_TYPE_MASK 0x3F     /* lower 6 bits: event type */
-#define STATUS_PRIMARY_HIT 0x80   /* primary target was hit */
-#define STATUS_SECONDARY_HIT 0x40 /* secondary target was hit */
-
-/* Flight record event types (status & STATUS_TYPE_MASK) */
-#define EVENT_TARGET_DESTROYED 1
-#define EVENT_OBJECT_DESTROYED 2
-#define EVENT_AIRCRAFT_SHOT_DOWN 3
-#define EVENT_HIT_BY_MISSILE 5
-#define EVENT_MISSION_START_END 8
-#define EVENT_TIMESTAMP 9
-#define EVENT_RESUPPLIED 10
-#define EVENT_UNARMED_TARGET_DESTROYED 12
-
 /* Map coordinate conversion divisors */
 #define MAP_SCALE_X 0x92 /* horizontal: (coord << 7) / 0x92 */
 #define MAP_SCALE_Y 0xC3 /* vertical:   (coord << 7) / 0xC3 */
@@ -32,19 +17,27 @@
 #define POPUP_HEIGHT 40
 #define POPUP_SAVE_Y 150 /* Y offset for popup save area */
 
+/* The pictures for the popup in dbicons.spr, six in a row. The places in between are empty. */
+#define POPUP_PIC_RADAR_DESTROYED 0
+#define POPUP_PIC_PLANE_SHOT_DOWN 1
+#define POPUP_PIC_EXPLOSION 2
+#define POPUP_PIC_HIT_BY_MISSILE 3
+#define POPUP_PIC_LANDING 7
+#define POPUP_PIC_TAKEOFF 8
+#define POPUP_PIC_REARMING 10
+#define POPUP_PIC_CAPTURED 11
+#define POPUP_PIC_EJECTED 13
+#define POPUP_PIC_CRASHED 14
+#define POPUP_PIC_SHIP_DESTROYED 15
+
 /* VGA double-buffer size in paragraphs */
 #define VGA_BUF_SIZE 15500
-
-/* Normal debrief exit code */
-#define EXIT_DEBRIEF 0x23
 
 /* Color of the titles in the panel */
 #define COLOR_PANEL_TITLE 13
 
-/* Landing type values (commonInfo->landingType) */
-#define LANDING_CRASHED 1
-#define LANDING_EJECTED 2
-#define LANDING_SAFE 3
+/* Color of a menu item that isn't selected. The selected one is COLOR_LIGHTBLUE */
+#define COLOR_MENU_NORMAL 6
 
 /* Max record count sentinel for drawFlightPath */
 #define ALL_RECORDS 9999
@@ -61,6 +54,12 @@ typedef uint16 MenuItemFlags;
 #define MENUITEM_HAS_SPRITE 0x0800   // 0b0000100000000000
 #define MENUITEM_SPRITE_BLINK 0x1000 // 0b0001000000000000
 
+/* Values of MenuItem.state */
+#define MENUSTATE_NORMAL 0
+#define MENUSTATE_HIGHLIGHTED 1
+#define MENUSTATE_INITIAL 2 /* initMenu() starts on this item, and highlights it */
+#define MENUSTATE_KEEP 3    /* initMenu() doesn't reset it; nothing sets this */
+
 #pragma pack(1)
 typedef struct MenuItem {
     int16 hitX1; /* 0x00 */
@@ -75,6 +74,7 @@ typedef struct MenuItem {
     int16 colorTableIdx; /* 0x10 */
     int16 colorPair;     /* 0x12 */
 
+    /* Nothing reads the label fields. The first looks like a rectangle (x1, y1, x2, y2) and a color. */
     int16 labelData1[5];               /* 0x14-0x1D */
     struct PageDesc *pagePtr;          /* 0x1E */
     int16 labelData2[4];               /* 0x20-0x27 */
@@ -82,7 +82,7 @@ typedef struct MenuItem {
     struct SpriteParams *spriteBlink;  /* 0x2A */
 
     int16 groupId;       /* 0x2c: items sharing a groupId blink together */
-    int16 state;         /* 0x2e */
+    int16 state;         /* 0x2e: MENUSTATE_* */
     MenuItemFlags flags; /* 0x30 */
 } MenuItem;
 #pragma pack()

@@ -92,7 +92,8 @@ uint16 lastKeyPress;
 /* Depth of the last projected point, negative when it is visible. For the radar scope it is 0, or -1 when outside */
 int16 screenProjectedDist;
 int16 unusedAP;
-/* pilotViewXMap, pilotViewYCoord and pilotViewZMap: where the camera stays after the pilot has ejected */
+/* pilotViewXMap, pilotViewYCoord and pilotViewZMap: where the camera stays after the pilot has ejected.
+ * No names that only differ in the axis have hashes that fit all three places */
 int16 pilotViewXMap;
 /* The shape of a destroyed target on land, see waterWreckShape */
 char groundWreckageObjectShape[2];

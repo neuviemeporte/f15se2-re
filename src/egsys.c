@@ -3,6 +3,7 @@
  * isolated here so a fork can replace just this file.
  */
 
+#include "const.h"
 #include "egtypes.h"
 #include "egcode.h"
 #include "egdata.h"
@@ -163,7 +164,7 @@ void setupDac(void) {
     r.x.bx = 0x10;
     r.x.cx = 0x50;
     r.x.dx = PTR_OFF(dacValues1);
-    int86x(0x10, &r, &r, &s);
+    int86x(INT_VIDEO, &r, &r, &s);
     if (horizonGroundColor != 2) {
         for (i = 0; i < 0x30; i++)
             dacValues[0x30 + i] = dacGroundPaletteSrc[i];
@@ -172,5 +173,5 @@ void setupDac(void) {
     r.x.bx = 0x60;
     r.x.cx = 0xA0;
     r.x.dx = PTR_OFF(nightMode != 0 ? otherDacValues : (const uint8 *)dacValues);
-    int86x(0x10, &r, &r, &s);
+    int86x(INT_VIDEO, &r, &r, &s);
 }

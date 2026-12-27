@@ -16,6 +16,7 @@
 
 #include "gfx_impl.h"
 #include "gfx_blit.h"
+#include "const.h"
 #include "struct.h"
 #include "slot.h"
 #include <dos.h>
@@ -563,7 +564,7 @@ int16 FAR CDECL gfx_charWidth(uint16 ch, uint16 fontIdx) {
     GfxState FAR *s = gfx_getState();
     const struct Font FAR *font = F15_DATA(struct Font, s, fonts) + fontIdx;
     if (fontIdx >= 8) return NO_GLYPH_WIDTH;
-    if (ch >= 0x80) return 0; /* changes the colour */
+    if (ch >= TEXT_COLOR_CODE) return 0; /* changes the colour */
     if (ch < 0x20 || !font->widths) return NO_GLYPH_WIDTH;
     return F15_DATA(uint8, s, font->widths)[ch - 0x20];
 }
@@ -620,8 +621,8 @@ void gfx_drawStringClipped_impl(struct PageDesc *text, const char *string, int16
     rowPixels = pixelAt(s->pageSegs[text->page], 0, text->y + firstRow);
 
     for (length = 0; length < 256 && (ch = (uint8)*string) != 0; length++, string++) {
-        if (ch & 0x80) {
-            color = ch & 0x7f;
+        if (ch & TEXT_COLOR_CODE) {
+            color = ch & ~TEXT_COLOR_CODE;
             continue;
         }
         if (x > right) break;

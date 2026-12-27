@@ -10,8 +10,6 @@
 
 using namespace std;
 
-static_assert(sizeof(MapTarget) == MAPTARGET_SIZE, "Invalid MapTarget size");
-static_assert(sizeof(Aircraft) == AIRCRAFT_SIZE, "Invalid Aircraft size");
 
 template <typename T>
 string hexStr(const T &value) {

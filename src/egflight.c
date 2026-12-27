@@ -94,11 +94,11 @@ char unusedAttitudeFlag2 = 1;
    next frame rebuilds the rotation matrix; cleared by rebuildOrientation(). */
 char orientationDirty = 0;
 int16 unusedAttitudeWord = 0;
+int16 joyElevatorDemand;
 
 /* throttle: throttle setting, which jetThrottleSpeed follows. joyCalibTimer: a frame timer. */
 int16 throttle = 0;
 int16 joyCalibTimer = 0;
-int16 joyElevatorDemand;
 
 void stepFlightModel(void) {
     int16 turnAngle, climbDiff, unusedL0, yaw, baseIdx, wayDir, pitchDelta, rollDelta, unusedO;
@@ -131,11 +131,11 @@ void stepFlightModel(void) {
 
         if (gameVars->difficulty == DIFFICULTY_ROOKIE) {
 
-            ourHeading = ((jetCoarsePosY - (waypoints[1].mapY)) < 0x8000) ? 0 : 0x8000;
+            ourHeading = ((jetCoarsePosY - (waypoints[WAYPT_PRIMARY].mapY)) < 0x8000) ? BEARING_NORTH : BEARING_SOUTH;
         } else {
             ourHeading = (gameVars->theater == THEATER_DESERT_STORM)
-                            ? 0                                       // If true, the result is 0
-                            : ((gameVars->theater & 1) ? 0 : 0x8000); // Else, evaluate the second condition
+                            ? BEARING_NORTH
+                            : ((gameVars->theater & 1) ? BEARING_NORTH : BEARING_SOUTH);
         }
 
         if (targetObjectTable[targetData[0].baseIdx].flags & TARGETF_CARRIER) {
@@ -150,7 +150,7 @@ void stepFlightModel(void) {
     /* Read one key per step and act on it. */
     lastKeyPress = 0;
     if (kbhit()) {
-        lastKeyPress = _bios_keybrd(0);
+        lastKeyPress = _bios_keybrd(_KEYBRD_READ);
         if (demoMode == 1) {
             demoMode = directorMode = 0;
             curViewNo = VIEW_COCKPIT;
@@ -158,7 +158,7 @@ void stepFlightModel(void) {
     }
 
     while (kbhit()) {
-        _bios_keybrd(0); // Flush keyboard buffer
+        _bios_keybrd(_KEYBRD_READ); // Flush keyboard buffer
     }
 
     // Main key dispatch logic
@@ -173,7 +173,7 @@ void stepFlightModel(void) {
         ownAircraftFlags &= ~PLAYERF_BRAKES;
         break;
     case SCAN_A:
-        throttle = 0x90;
+        throttle = THROTTLE_AFTERBURNER;
         drawThrottleGauge();
         ownAircraftFlags &= ~PLAYERF_BRAKES;
         break;
@@ -191,7 +191,7 @@ void stepFlightModel(void) {
         ownAircraftFlags ^= PLAYERF_BRAKES;
     post_key_B_check:
         if (!(ownAircraftFlags & PLAYERF_BRAKES) && surfaceGroundHeight != 0 && throttle == 100) {
-            airspeed = 1350;
+            airspeed = 50 * AIRSPEED_PER_KNOT;
             makeSound(SOUND_CATAPULT, 2);
         }
         break;
@@ -202,20 +202,20 @@ void stepFlightModel(void) {
         }
         break;
     case SCAN_ALT_Q:
-        finalizeMission(1);
+        finalizeMission(OUTCOME_CRASHED);
         exitCode = 0;
         break;
     case SCAN_ALT_B:
         if (cockpitVisible != 0) {
-            gfx_copyRect(pageFront->page, 0, 97, pageOffscreen->page, 0, 97, 320, 103);
+            gfx_copyRect(pageFront->page, 0, COCKPIT_TOP, pageOffscreen->page, 0, COCKPIT_TOP, SCREEN_WIDTH, COCKPIT_HEIGHT);
         }
         setDrawColor(COLOR_BLACK);
-        fillRectBoth(0, 0, 319, 199);
+        fillRectBoth(0, 0, SCREEN_MAXX, SCREEN_MAXY);
         blitSprite(0, 0, 113, 55, 12, 7, 0);
         pauseUntilKey();
         if (cockpitVisible != 0) {
-            gfx_copyRect(pageOffscreen->page, 0, 97, pageFront->page, 0, 97, 320, 103);
-            gfx_copyRect(pageOffscreen->page, 0, 97, pageBack->page, 0, 97, 320, 103);
+            gfx_copyRect(pageOffscreen->page, 0, COCKPIT_TOP, pageFront->page, 0, COCKPIT_TOP, SCREEN_WIDTH, COCKPIT_HEIGHT);
+            gfx_copyRect(pageOffscreen->page, 0, COCKPIT_TOP, pageBack->page, 0, COCKPIT_TOP, SCREEN_WIDTH, COCKPIT_HEIGHT);
             drawThrottleGauge();
         }
         break;
@@ -295,7 +295,7 @@ void stepFlightModel(void) {
         joyElevatorDemand = clampRange((climbDiff - ourPitch) >> 7, -8, 8);
 
         /* Landing base: line up with the runway, then control descent, throttle, brakes and gear. */
-        if (waypointIndex == 3) {
+        if (waypointIndex == WAYPT_BASE) {
             landingSign = startYDirection;
             baseIdx = targetData[1].baseIdx;
 
@@ -312,7 +312,7 @@ void stepFlightModel(void) {
             if (landingSign == -1) {
                 wayX = -wayX;
                 wayY = -wayY;
-                headingErr = abs((int16)(ourHeading - 0x8000));
+                headingErr = abs((int16)(ourHeading - BEARING_SOUTH));
             }
 
             climbDiff = clampRange((abs(wayX) + abs(wayY)) * 2 + headingErr / 32, 50, 0x1000);
@@ -414,7 +414,7 @@ void stepFlightModel(void) {
         if (pilotViewZMap < 0) {
             pilotViewZMap = 0;
             if ((missionFrameTick & 7) == 0) {
-                finalizeMission(0);
+                finalizeMission(OUTCOME_SURVIVED);
             }
         }
 
@@ -456,8 +456,8 @@ void stepFlightModel(void) {
 
     /* Battle damage limits the thrust. */
     if (gunDamageTally != 0) {
-        if (throttle > 0x90 - gunDamageTally * 4) {
-            throttle = 0x90 - gunDamageTally * 4;
+        if (throttle > THROTTLE_AFTERBURNER - gunDamageTally * 4) {
+            throttle = THROTTLE_AFTERBURNER - gunDamageTally * 4;
             if (throttle < 0)
                 throttle = 0;
             drawThrottleGauge();
@@ -516,8 +516,8 @@ void stepFlightModel(void) {
         thrustForce -= thrustForce >> 3;
     }
 
-    stallSpeedScaled = slowestLevelAirspeed * 27;
-    goalVelocity = clampRange(thrustForce, 0, 899) * 27;
+    stallSpeedScaled = slowestLevelAirspeed * AIRSPEED_PER_KNOT;
+    goalVelocity = clampRange(thrustForce, 0, 899) * AIRSPEED_PER_KNOT;
 
     airspeed += ((((int32)goalVelocity - (int16)airspeed) / 16) / (int32)framesPerSecond);
 
@@ -528,8 +528,8 @@ void stepFlightModel(void) {
 
     if (ownAircraftFlags & PLAYERF_BRAKES) {
         if (surfaceGroundHeight == scaledAltitude) {
-            airspeed -= ((32 - gameVars->flightRealism * 8) * 27) / framesPerSecond;
-            if (surfaceGroundHeight != 0 && airspeed < 0x1B0) {
+            airspeed -= ((32 - gameVars->flightRealism * 8) * AIRSPEED_PER_KNOT) / framesPerSecond;
+            if (surfaceGroundHeight != 0 && airspeed < 16 * AIRSPEED_PER_KNOT) {
                 airspeed = 0;
             }
         } else {
@@ -537,10 +537,10 @@ void stepFlightModel(void) {
         }
     }
 
-    if (airspeed > 0xAFC8) airspeed = 0;
+    if (airspeed > 45000U) airspeed = 0;
 
     horizVel = cosMul(ourPitch, airspeed);
-    currentSpeedKnots = airspeed / 27;
+    currentSpeedKnots = airspeed / AIRSPEED_PER_KNOT;
 
     audio_setEnginePitch(currentSpeedKnots, jetThrottleSpeed);
 
@@ -633,10 +633,10 @@ void stepFlightModel(void) {
         playerJetFinePosY += fixedMulQ15Round(horizVel, cosine(ourHeading)) / 10 / framesPerSecond;
     }
 
-    if (altitude > 0xf230 || altitude < surfaceGroundHeight) {
+    if (altitude > 62000U || altitude < surfaceGroundHeight) {
         altitude = surfaceGroundHeight;
     }
-    if (altitude > 0xEA60) altitude = 0xEA60;
+    if (altitude > 60000U) altitude = 60000U;
 
     if (altitude < 0x2000) {
         scaledAltitude = altitude;
@@ -652,13 +652,13 @@ void stepFlightModel(void) {
             makeSound(SOUND_TOUCHDOWN, 2);
             // temp_bx = landingBaseIndex << 4;
 
-            if (((((targetObjectTable[landingBaseIndex].flags & TARGETF_CARRIER) ? 0x100 : 0x80) < ((int16)(-climbRateY * difficulty) / 2))) ||
+            if (((((targetObjectTable[landingBaseIndex].flags & TARGETF_CARRIER) ? MAX_SINK_RATE_CARRIER : MAX_SINK_RATE_RUNWAY) < ((int16)(-climbRateY * difficulty) / 2))) ||
                 ((gameVars->flightRealism != 0 &&
                   (((ownAircraftFlags & PLAYERF_GEAR_UP) != 0) ||
                    (((int16)abs(ourRoll)) > (int16)((0x30 / (difficulty + 1)) << 8)))))) {
                 makeSound(SOUND_BIG_EXPLOSION, 2);
                 waitTimerTicks(60);
-                finalizeMission(5);
+                finalizeMission(OUTCOME_CRASH_LANDING);
             }
         }
         climbRateY = 0;
@@ -703,7 +703,7 @@ void applyRotationDelta(const int16 *matA, const int16 *matB) {
         orientationDirty = 1;
     }
     multiplyMatrix3x3Far(matA, matB, matrixScratch);
-    memcpy(orientMatrix, matrixScratch, 18);
+    memcpy(orientMatrix, matrixScratch, sizeof(matrixScratch));
 }
 
 // BUGFIX: two cases give the wrong heading or roll:
@@ -724,10 +724,10 @@ void computeAttitudeAngles(void) {
             ourHeading = arccosine(abs(divideQ15(orientMatrix[8], cosPitch)));
         }
         if (orientMatrix[2] <= 0 && orientMatrix[8] < 0) {
-            ourHeading += 0x8000;
+            ourHeading += BEARING_SOUTH;
         }
         if (orientMatrix[2] > 0 && orientMatrix[8] < 0) {
-            ourHeading = 0x8000 - ourHeading;
+            ourHeading = BEARING_SOUTH - ourHeading;
         }
         if (orientMatrix[2] < 0 && orientMatrix[8] > 0) {
             ourHeading = -ourHeading;
@@ -750,10 +750,10 @@ void computeAttitudeAngles(void) {
         ourRoll = 0;
         ourHeading = arcsine(orientMatrix[1]);
         if (orientMatrix[3] <= 0 && orientMatrix[4] < 0) {
-            ourHeading += 0x8000;
+            ourHeading += BEARING_SOUTH;
         }
         if (orientMatrix[3] > 0 && orientMatrix[4] < 0) {
-            ourHeading = 0x8000 - ourHeading;
+            ourHeading = BEARING_SOUTH - ourHeading;
         }
         if (orientMatrix[3] < 0 && orientMatrix[4] > 0) {
             ourHeading = -ourHeading;
@@ -847,7 +847,7 @@ void renderView() {
     int16 camDist, camOffset, viewRange, savedCamDist, dx, snapshotNo, dy;
     camWorldX = lookTargetWorldX = playerJetFinePosX;
     camWorldY = playerJetFinePosY;
-    lookTargetWorldY = 0x100000 - playerJetFinePosY;
+    lookTargetWorldY = WORLD_SIZE - playerJetFinePosY;
     camWorldZ = scaledAltitude + 0x18;
     lookTargetWorldZ = scaledAltitude;
     camDist = externalCamDist = clampRange(externalCamDist, 2, 8);
@@ -859,17 +859,17 @@ void renderView() {
         currentViewBank = ourRoll;
         break;
     case VIEW_REAR:
-        lookHeadingAngle = ourHeading + 0x8000;
+        lookHeadingAngle = ourHeading + BEARING_SOUTH;
         lookPitchAngle = -ourPitch;
         currentViewBank = -ourRoll;
         break;
     case VIEW_RIGHT:
-        lookHeadingAngle = ourHeading + 0x4000;
+        lookHeadingAngle = ourHeading + BEARING_EAST;
         lookPitchAngle = -ourRoll;
         currentViewBank = ourPitch;
         break;
     case VIEW_LEFT:
-        lookHeadingAngle = ourHeading - 0x4000;
+        lookHeadingAngle = ourHeading - BEARING_EAST;
         lookPitchAngle = ourRoll;
         currentViewBank = -ourPitch;
         break;
@@ -883,14 +883,14 @@ void renderView() {
         camWorldZ = oldSnapshotsRing[snapshotNo].alt;
         break;
     case VIEW_EXT_SIDE:
-        lookHeadingAngle = ourHeading - 0x4000;
+        lookHeadingAngle = ourHeading - BEARING_EAST;
         lookPitchAngle = 0;
         currentViewBank = 0;
-        camWorldX = sinMul(ourHeading + 0x4000, 0x18 << camDist) + playerJetFinePosX;
-        camWorldY = cosMul(ourHeading + 0x4000, 0x18 << camDist) + playerJetFinePosY;
+        camWorldX = sinMul(ourHeading + BEARING_EAST, 0x18 << camDist) + playerJetFinePosX;
+        camWorldY = cosMul(ourHeading + BEARING_EAST, 0x18 << camDist) + playerJetFinePosY;
         break;
     case VIEW_EXT_UNUSED:
-        lookHeadingAngle = 0x8000;
+        lookHeadingAngle = BEARING_SOUTH;
         lookPitchAngle = 0;
         currentViewBank = 0;
         camWorldY = (0x18 << camDist) + playerJetFinePosY;
@@ -899,8 +899,8 @@ void renderView() {
         lookHeadingAngle = ourHeading;
         lookPitchAngle = 0;
         currentViewBank = 0;
-        camWorldX = sinMul(ourHeading + 0x8000, 0x18 << camDist) + playerJetFinePosX;
-        camWorldY = cosMul(ourHeading + 0x8000, 0x18 << camDist) + playerJetFinePosY;
+        camWorldX = sinMul(ourHeading + BEARING_SOUTH, 0x18 << camDist) + playerJetFinePosX;
+        camWorldY = cosMul(ourHeading + BEARING_SOUTH, 0x18 << camDist) + playerJetFinePosY;
         camWorldZ = (4 << camDist) + scaledAltitude;
         break;
     case VIEW_EXT_TARGET:
@@ -909,9 +909,9 @@ void renderView() {
         if (curViewNo != VIEW_MISSILE) {
             if (curCombatMode == WEAPONTYPE_AIR_TO_AIR) {
                 // XXX: test byte ptr airTargetLock, 80h -> check which byte is tested, other byte ptr instructions in this routine
-                if (!(airTargetLock & 0x80)) viewTargetObj = airTargetLock + VIEWOBJ_AIRCRAFT;
+                if (!(airTargetLock & TARGETLOCK_NEXT)) viewTargetObj = airTargetLock + VIEWOBJ_AIRCRAFT;
             } else {
-                if (!(groundTargetLock & 0x80)) viewTargetObj = groundTargetLock + VIEWOBJ_TARGET;
+                if (!(groundTargetLock & TARGETLOCK_NEXT)) viewTargetObj = groundTargetLock + VIEWOBJ_TARGET;
             }
         } else {
             if (directorMode == 0) viewTargetObj = firedMissileSlot;
@@ -920,8 +920,8 @@ void renderView() {
         if (!(viewTargetObj & VIEWOBJ_TARGET)) {
             if (!(viewTargetObj & VIEWOBJ_AIRCRAFT)) {
                 if (projectiles[viewTargetObj].ttl != 0) {
-                    lookTargetWorldX = (uint32)(projectiles[viewTargetObj].mapX) << 5;
-                    lookTargetWorldY = (uint32)(projectiles[viewTargetObj].mapY) << 5;
+                    lookTargetWorldX = (uint32)(projectiles[viewTargetObj].mapX) << WORLD_COORD_SHIFT;
+                    lookTargetWorldY = (uint32)(projectiles[viewTargetObj].mapY) << WORLD_COORD_SHIFT;
                     lookTargetWorldZ = projectiles[viewTargetObj].alt;
                 } else {
                     projectiles[viewTargetObj].heading = ourHeading;
@@ -936,59 +936,59 @@ void renderView() {
                 camDist = 5;
             }
         } else {
-            lookTargetWorldX = (uint32)targetObjectTable[viewTargetObj & VIEWOBJ_TARGET_MASK].mapX << 5;
-            lookTargetWorldY = (uint32)targetObjectTable[viewTargetObj & VIEWOBJ_TARGET_MASK].mapY << 5;
+            lookTargetWorldX = (uint32)targetObjectTable[viewTargetObj & VIEWOBJ_TARGET_MASK].mapX << WORLD_COORD_SHIFT;
+            lookTargetWorldY = (uint32)targetObjectTable[viewTargetObj & VIEWOBJ_TARGET_MASK].mapY << WORLD_COORD_SHIFT;
             lookTargetWorldZ = targetObjectTable[viewTargetObj & VIEWOBJ_TARGET_MASK].flags & TARGETF_CARRIER ? 200 : 50;
             camDist = 7;
             if (demoMode != 0 && directorEventDeadline == -1) camDist = 6;
         }
         if (directorMode == 0) camDist = savedCamDist;
-        dx = (lookTargetWorldX >> 5) - jetCoarsePosX;
-        dy = (lookTargetWorldY >> 5) - jetCoarsePosY;
+        dx = (lookTargetWorldX >> WORLD_COORD_SHIFT) - jetCoarsePosX;
+        dy = (lookTargetWorldY >> WORLD_COORD_SHIFT) - jetCoarsePosY;
         viewRange = rangeApprox(dx, dy);
         lookHeadingAngle = computeBearing(dx, -dy);
-        lookPitchAngle = -computeBearing((int16)(lookTargetWorldZ - scaledAltitude) >> 5, viewRange);
+        lookPitchAngle = -computeBearing((int16)(lookTargetWorldZ - scaledAltitude) >> WORLD_COORD_SHIFT, viewRange);
         currentViewBank = 0;
         camOffset = cosMul(lookPitchAngle, 0x18 << camDist);
         if (viewTargetObj & (VIEWOBJ_AIRCRAFT | VIEWOBJ_TARGET) || directorMode != 0) {
             if (curViewNo == VIEW_EXT_TARGET) {
-                camWorldX = sinMul(lookHeadingAngle + 0x8000, camOffset) + playerJetFinePosX;
-                camWorldY = cosMul(lookHeadingAngle + 0x8000, camOffset) + playerJetFinePosY;
+                camWorldX = sinMul(lookHeadingAngle + BEARING_SOUTH, camOffset) + playerJetFinePosX;
+                camWorldY = cosMul(lookHeadingAngle + BEARING_SOUTH, camOffset) + playerJetFinePosY;
                 camWorldZ = sinMul(lookPitchAngle, 0x18 << camDist) + (4 << camDist) + scaledAltitude;
                 lookPitchAngle = -lookPitchAngle;
             } else {
                 camWorldX = sinMul(lookHeadingAngle, camOffset) + lookTargetWorldX;
-                camWorldY = cosMul(lookHeadingAngle, camOffset) - lookTargetWorldY + 0x100000;
+                camWorldY = cosMul(lookHeadingAngle, camOffset) - lookTargetWorldY + WORLD_SIZE;
                 camWorldZ = (4 << camDist) - sinMul(lookPitchAngle, 0x18 << camDist) + lookTargetWorldZ;
-                if (viewTargetObj & VIEWOBJ_TARGET && targetObjectTable[viewTargetObj & VIEWOBJ_TARGET_MASK].flags & TARGETF_CARRIER && camWorldZ < 132) {
-                    camWorldZ = 132;
+                if (viewTargetObj & VIEWOBJ_TARGET && targetObjectTable[viewTargetObj & VIEWOBJ_TARGET_MASK].flags & TARGETF_CARRIER && camWorldZ < CARRIER_DECK_ALTITUDE + 4) {
+                    camWorldZ = CARRIER_DECK_ALTITUDE + 4;
                 }
-                lookHeadingAngle += 0x8000;
+                lookHeadingAngle += BEARING_SOUTH;
             }
         } else {
             lookHeadingAngle = projectiles[viewTargetObj].heading;
             lookPitchAngle = projectiles[viewTargetObj].pitch - 0x400;
             camOffset = cosMul(lookPitchAngle, 0x10 << camDist);
             camWorldX = lookTargetWorldX - sinMul(lookHeadingAngle, camOffset);
-            camWorldY = 0x100000 - (cosMul(lookHeadingAngle, camOffset) + lookTargetWorldY);
+            camWorldY = WORLD_SIZE - (cosMul(lookHeadingAngle, camOffset) + lookTargetWorldY);
             camWorldZ = lookTargetWorldZ - sinMul(lookPitchAngle, 0x10 << camDist);
         }
         break;
     case VIEW_EJECT:
         lookPitchAngle = 0xf400;
         currentViewBank = 0;
-        camWorldX = (int32)pilotViewXMap << 5;
-        camWorldY = (0x8000 - (int32)pilotViewYCoord) << 5;
+        camWorldX = (int32)pilotViewXMap << WORLD_COORD_SHIFT;
+        camWorldY = (MAP_SIZE - (int32)pilotViewYCoord) << WORLD_COORD_SHIFT;
         camWorldZ = pilotViewZMap;
         break;
     }
     if (abs(lookPitchAngle) > 0x4000 || lookPitchAngle == (int16)0x8000) {
         lookPitchAngle = 0x8000 - lookPitchAngle;
-        lookHeadingAngle += 0x8000;
+        lookHeadingAngle += BEARING_SOUTH;
         currentViewBank = 0x8000 - currentViewBank;
     }
     if (curViewNo == VIEW_COCKPIT) {
-        memcpy(camOrientMatrix, orientMatrix, 18);
+        memcpy(camOrientMatrix, orientMatrix, sizeof(orientMatrix));
     } else {
         buildRotationMatrixFar(camOrientMatrix, lookHeadingAngle, lookPitchAngle, currentViewBank);
     }
@@ -1000,8 +1000,8 @@ void renderView() {
         if (cockpitVisible != 0) {
             gfx_nop23();
             // the pointer arguments are probably rastports, RectCopy?
-            gfx_copyRect(pageOffscreen->page, 0, 97, pageFront->page, 0, 97, 320, 103);
-            gfx_copyRect(pageOffscreen->page, 0, 97, pageBack->page, 0, 97, 320, 103);
+            gfx_copyRect(pageOffscreen->page, 0, COCKPIT_TOP, pageFront->page, 0, COCKPIT_TOP, SCREEN_WIDTH, COCKPIT_HEIGHT);
+            gfx_copyRect(pageOffscreen->page, 0, COCKPIT_TOP, pageBack->page, 0, COCKPIT_TOP, SCREEN_WIDTH, COCKPIT_HEIGHT);
             drawThrottleGauge();
             drawWeaponAmmo();
             drawWeaponSelectMarker(weaponSlotIndex);
@@ -1009,10 +1009,10 @@ void renderView() {
                 redrawTacMap(jetCoarsePosX, jetCoarsePosY);
             }
             groundTargetLock = airTargetLock = -1;
-            fillPanelBox(3, 3);
+            fillPanelBox(TARGET_PANEL, COLOR_CYAN);
             trackedTargetIsKilled = 0;
         } else {
-            gfx_copyRect(pageFront->page, 0, 97, pageOffscreen->page, 0, 97, 320, 103);
+            gfx_copyRect(pageFront->page, 0, COCKPIT_TOP, pageOffscreen->page, 0, COCKPIT_TOP, SCREEN_WIDTH, COCKPIT_HEIGHT);
         }
     }
     if (curViewNo != prevCameraViewKind) {
@@ -1027,22 +1027,22 @@ void renderView() {
                                                                                                         : "Rear.Pic",
                             pageFront->page);
             }
-            gfx_copyRect(pageFront->page, 0, 97, pageBack->page, 0, 97, 320, 103);
-            pageFront->clipBottom = pageBack->clipBottom = 96;
+            gfx_copyRect(pageFront->page, 0, COCKPIT_TOP, pageBack->page, 0, COCKPIT_TOP, SCREEN_WIDTH, COCKPIT_HEIGHT);
+            pageFront->clipBottom = pageBack->clipBottom = VIEW_BOTTOM;
         } else {
-            pageFront->clipBottom = pageBack->clipBottom = cockpitVisible != 0 ? 96 : 199;
+            pageFront->clipBottom = pageBack->clipBottom = cockpitVisible != 0 ? VIEW_BOTTOM : SCREEN_MAXY;
         }
         prevCameraViewKind = curViewNo;
     }
-    horizonGroundColor = world3dData[47];
-    skyFillNo = 3;
+    horizonGroundColor = world3dData[GROUND_COLOR_OFFSET];
+    skyFillNo = COLOR_CYAN;
     if (graphicsDetails == DETAIL_LOW && commonInfo->gfxModeNum != 0) {
-        horizonGroundColor = 3;
-        skyFillNo = 0x0b;
+        horizonGroundColor = COLOR_CYAN;
+        skyFillNo = COLOR_LIGHTCYAN;
     }
     selectColorLut(nightMode);
     insideObjectCount &= 0xff00;
-    render3DView(-lookHeadingAngle, lookPitchAngle, currentViewBank, camWorldX, camWorldY, (int32)camWorldZ, 0, 0, 320, pageFront->clipBottom + 1);
+    render3DView(-lookHeadingAngle, lookPitchAngle, currentViewBank, camWorldX, camWorldY, (int32)camWorldZ, 0, 0, SCREEN_WIDTH, pageFront->clipBottom + 1);
     extraScaleShift = 0;
     viewInSolidFlag = insideObjectCount;
     if (curViewNo == VIEW_REAR) {
@@ -1066,7 +1066,7 @@ void renderView() {
         currentBufPage = snapshotNo;
     }
     gfx_flipPage();
-    hudBottomY = (rightPanelState == PANEL_TRACKCAM || leftScreenDisplayState == MAPMODE_RADAR || cockpitVisible == 0) ? 200 : 97;
+    hudBottomY = (rightPanelState == PANEL_TRACKCAM || leftScreenDisplayState == MAPMODE_RADAR || cockpitVisible == 0) ? SCREEN_HEIGHT : COCKPIT_TOP;
 }
 
 void drawThrottleGauge(void) {
@@ -1119,7 +1119,7 @@ void pauseUntilKey(void) {
     savedTiming = frameTimingAccum;
 loop:
     while (kbhit() == 0);
-    if (_bios_keybrd(0) == SCAN_ALT_P)
+    if (_bios_keybrd(_KEYBRD_READ) == SCAN_ALT_P)
         goto loop;
     updateEngineSound();
     frameTimingAccum = savedTiming;

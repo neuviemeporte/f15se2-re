@@ -72,22 +72,22 @@ void initMenu(MenuItem *items, int16 unused, int16 itemCount, int16 cursorStartX
     (void)unusedO;
     crCode[0] = 0x0d;
     crCode[1] = 0;
-    blueCode[0] = 0x89;
+    blueCode[0] = TEXT_COLOR_CODE | COLOR_LIGHTBLUE;
     blueCode[1] = 0;
-    purpleCode[0] = 0x8d;
+    purpleCode[0] = TEXT_COLOR_CODE | COLOR_PANEL_TITLE;
     purpleCode[1] = 0;
-    blackCode[0] = 0x80;
+    blackCode[0] = TEXT_COLOR_CODE | COLOR_BLACK;
     blackCode[1] = 0;
     idx = 0;
     for (; idx < itemCount; idx++) {
-        if (items[idx].state == 2) {
+        if (items[idx].state == MENUSTATE_INITIAL) {
             curDebriefItem = idx;
-            items[idx].state = 0;
+            items[idx].state = MENUSTATE_NORMAL;
             toggleItemHighlight(&items[idx], gfxPage);
             drawDebriefPanel(items, idx, gfxPage);
         } else {
-            if (items[idx].state != 3) {
-                items[idx].state = 0;
+            if (items[idx].state != MENUSTATE_KEEP) {
+                items[idx].state = MENUSTATE_NORMAL;
             }
         }
     }
@@ -114,11 +114,11 @@ int16 selectMenuItem(MenuItem *items, int16 unused, int16 itemCount, const struc
     (void)unusedK;
     crCode[0] = 0x0d;
     crCode[1] = 0;
-    blueCode[0] = 0x89;
+    blueCode[0] = TEXT_COLOR_CODE | COLOR_LIGHTBLUE;
     blueCode[1] = 0;
-    purpleCode[0] = 0x8d;
+    purpleCode[0] = TEXT_COLOR_CODE | COLOR_PANEL_TITLE;
     purpleCode[1] = 0;
-    blackCode[0] = 0x80;
+    blackCode[0] = TEXT_COLOR_CODE | COLOR_BLACK;
     blackCode[1] = 0;
     gfx_commitPage();
     colorAnimEnabled = 0;
@@ -145,13 +145,13 @@ int16 selectMenuItem(MenuItem *items, int16 unused, int16 itemCount, const struc
             } // 2320
             // 232c
             if (items[curDebriefItem].colorTableIdx == 0) {
-                fromColor = 0x0b;
-                toColor = 9;
-                gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, 0x0b, 9);
-                fromColor = 3;
-                gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, 3, toColor);
-                fromColor = 0x0d;
-                gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, 0x0d, toColor);
+                fromColor = COLOR_LIGHTCYAN;
+                toColor = COLOR_LIGHTBLUE;
+                gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, COLOR_LIGHTCYAN, COLOR_LIGHTBLUE);
+                fromColor = COLOR_CYAN;
+                gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, COLOR_CYAN, toColor);
+                fromColor = COLOR_PANEL_TITLE;
+                gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, COLOR_PANEL_TITLE, toColor);
             }
             // 23bc
             break;
@@ -162,26 +162,26 @@ int16 selectMenuItem(MenuItem *items, int16 unused, int16 itemCount, const struc
             if (curIdx != curDebriefItem) {
                 if ((items[curIdx].flags & MENUITEM_SELECTABLE) != 0) {
                     for (otherIdx = 0; otherIdx < itemCount; otherIdx++) {
-                        if (items[otherIdx].state != 0 &&
+                        if (items[otherIdx].state != MENUSTATE_NORMAL &&
                             items[curIdx].groupId == items[otherIdx].groupId) {
                             toggleItemHighlight(&items[otherIdx], gfxPage);
                         }
                     }
                     if (items[curDebriefItem].colorTableIdx == 0) {
-                        fromColor = 9;
-                        toColor = 6;
-                        gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, 9, 6);
-                        fromColor = 3;
-                        gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, 3, toColor);
-                        fromColor = 0x0d;
-                        gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, 0x0d, toColor);
-                        fromColor = 0x0b;
-                        gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, 0x0b, toColor);
+                        fromColor = COLOR_LIGHTBLUE;
+                        toColor = COLOR_MENU_NORMAL;
+                        gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, COLOR_LIGHTBLUE, COLOR_MENU_NORMAL);
+                        fromColor = COLOR_CYAN;
+                        gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, COLOR_CYAN, toColor);
+                        fromColor = COLOR_PANEL_TITLE;
+                        gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, COLOR_PANEL_TITLE, toColor);
+                        fromColor = COLOR_LIGHTCYAN;
+                        gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, COLOR_LIGHTCYAN, toColor);
                     }
                     if (items[curDebriefItem].colorTableIdx == 1) {
-                        fromColor = 8;
-                        toColor = 7;
-                        gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, 8, 7);
+                        fromColor = COLOR_DARKGRAY;
+                        toColor = COLOR_LIGHTGRAY;
+                        gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, COLOR_DARKGRAY, COLOR_LIGHTGRAY);
                     }
                     toggleItemHighlight(&items[curIdx], gfxPage);
                 }
@@ -200,15 +200,15 @@ void toggleItemHighlight(MenuItem *item, struct PageDesc *gfxPage) {
 
     (void)unusedN;
     (void)unused;
-    if (item->state == 0) {
-        item->state = 1;
+    if (item->state == MENUSTATE_NORMAL) {
+        item->state = MENUSTATE_HIGHLIGHTED;
         fromColor = (uint16)item->colorPair >> 4;
         toColor = item->colorPair & 0xF;
         if (item->colorPair != 0) {
             gfx_switchColor(gfxPage, item->colorX1, item->colorY1, item->colorX2, item->colorY2, fromColor, toColor);
         }
     } else {
-        item->state = 0;
+        item->state = MENUSTATE_NORMAL;
         fromColor = item->colorPair & 0xF;
         toColor = (uint16)item->colorPair >> 4;
     }
@@ -300,7 +300,7 @@ int16 isCursorOnItem(const MenuItem *p) {
             case EVENT_UNARMED_TARGET_DESTROYED:
                 spriteTargetBlink->dstX = cellXToScreen(missionTrackRecords[trackReplayPosition].mapCellX) + mapViewX1 - 2;
                 spriteTargetBlink->dstY = cellYToScreen(missionTrackRecords[trackReplayPosition].mapCellY) + mapViewY1 - 2;
-                if (targetObjectTable[missionTrackRecords[trackReplayPosition].arg & UNIT_ID_MASK].flags & 8) {
+                if (targetObjectTable[missionTrackRecords[trackReplayPosition].arg & UNIT_ID_MASK].flags & TARGETF_BOAT) {
                     spriteTargetBlink->srcX = 286;
                 } else {
                     spriteTargetBlink->srcX = 301;
@@ -427,18 +427,18 @@ void drawDebriefPanel(const MenuItem *items, uint16 index, struct PageDesc *gfxP
     (void)unusedO;
     newline[0] = 0x0a;
     newline[1] = 0;
-    blueCode[0] = 0x89;
+    blueCode[0] = TEXT_COLOR_CODE | COLOR_LIGHTBLUE;
     blueCode[1] = 0;
-    purpleCode[0] = 0x8d;
+    purpleCode[0] = TEXT_COLOR_CODE | COLOR_PANEL_TITLE;
     purpleCode[1] = 0;
-    blackCode[0] = 0x80;
+    blackCode[0] = TEXT_COLOR_CODE | COLOR_BLACK;
     blackCode[1] = 0;
     // 2c07
     if ((items[index].flags & MENUITEM_HAS_SPRITE) != 0) {
         // 2c1d
         if ((items[index].flags & MENUITEM_TYPE_MASK) == MENUITEM_TYPE_EXIT) {
             /* Section 1: mission complete display */
-            clearRect(gfxPage, 235, 10, 319, 149);
+            clearRect(gfxPage, 235, 10, SCREEN_MAXX, 149);
             gfxPage->color = 0;
             strcpy(reportString, blueCode);
             strcat(reportString, "Press Selector to exit Debriefing");
@@ -451,23 +451,23 @@ void drawDebriefPanel(const MenuItem *items, uint16 index, struct PageDesc *gfxP
             trackReplayPosition = 0;
             totalEvents = drawFlightPath(gfxPage, ALL_RECORDS);
             totalPoints = calcMissionScore(totalEvents);
-            strcpy(reportString, "\x8d");
+            strcpy(reportString, TEXT_PANEL_TITLE);
             strcat(reportString, "OVERALL");
             drawStringCentered(gfxPage, reportString, 232, 70, 87);
             strcpy(reportString, "MISSION RATING");
             drawStringCentered(gfxPage, reportString, 232, 78, 87);
-            strcpy(reportString, "\x80");
+            strcpy(reportString, TEXT_BLACK);
             formatLong(totalPoints, numBuf);
             strcat(reportString, numBuf);
             drawStringCentered(gfxPage, reportString, 232, 86, 87);
             if (commonInfo->trainingFlag != 0) {
-                drawStringCentered(gfxPage, "\x84Training Score", 232, 96, 87);
+                drawStringCentered(gfxPage, TEXT_RED "Training Score", 232, 96, 87);
                 drawStringCentered(gfxPage, "NOT Recorded !", 232, 104, 87);
             } else {
-                strcpy(reportString, "\x8d");
+                strcpy(reportString, TEXT_PANEL_TITLE);
                 strcat(reportString, "CAREER TOTAL");
                 drawStringCentered(gfxPage, reportString, 232, 108, 87);
-                strcpy(reportString, "\x80");
+                strcpy(reportString, TEXT_BLACK);
                 formatLong(gameVars->totalScore + totalPoints, numBuf);
                 strcat(reportString, numBuf);
                 drawStringCentered(gfxPage, reportString, 232, 116, 87);
@@ -502,23 +502,23 @@ void drawDebriefPanel(const MenuItem *items, uint16 index, struct PageDesc *gfxP
             eventPopupShown = 0;
             gfx_blitSprite(spriteMapArea);
             trackReplayPosition = prevTrackX = prevTrackY = 0;
-            clearRect(gfxPage, 235, 10, 319, 149);
+            clearRect(gfxPage, 235, 10, SCREEN_MAXX, 149);
             totalPoints = calcMissionScore(SCORE_ALL_EVENTS);
-            strcpy(reportString, "\x8d");
+            strcpy(reportString, TEXT_PANEL_TITLE);
             strcat(reportString, "OVERALL");
             drawStringCentered(gfxPage, reportString, 232, 100, 87);
             strcpy(reportString, "MISSION RATING");
             drawStringCentered(gfxPage, reportString, 232, 108, 87);
-            strcpy(reportString, "\x80");
+            strcpy(reportString, TEXT_BLACK);
             formatLong(totalPoints, numBuf);
             strcat(reportString, numBuf);
             drawStringCentered(gfxPage, reportString, 232, 116, 87);
         }
-        clearRect(gfxPage, 235, 10, 319, 99);
+        clearRect(gfxPage, 235, 10, SCREEN_MAXX, 99);
         gfxPage->color = COLOR_PANEL_TITLE;
         strcpy(reportString, "MISSION EVENT");
         drawStringCentered(gfxPage, reportString, 232, 20, 87);
-        strcpy(reportString, "TIME: \x80");
+        strcpy(reportString, "TIME: " TEXT_BLACK);
         strcat(reportString, formatFlightTime(missionTrackRecords[trackReplayPosition].tick, numBuf));
         drawStringAt(gfxPage, reportString, 240, 30);
         unitId = missionTrackRecords[trackReplayPosition].arg & UNIT_ID_MASK;
@@ -528,10 +528,10 @@ void drawDebriefPanel(const MenuItem *items, uint16 index, struct PageDesc *gfxP
             if (targetObjectTable[unitId].placeIdx != 0) {
                 strcpy(reportString, placeNames[targetObjectTable[unitId].placeIdx]);
                 strcat(reportString, " ");
-                strcat(reportString, placeNames[targetObjectTable[unitId].objectIdx & UNIT_ID_MASK]);
+                strcat(reportString, placeNames[targetObjectTable[unitId].objectIdx & OBJECT_ID_MASK]);
                 strcat(reportString, " destroyed");
             } else {
-                strcpy(reportString, placeNames[targetObjectTable[unitId].objectIdx & UNIT_ID_MASK]);
+                strcpy(reportString, placeNames[targetObjectTable[unitId].objectIdx & OBJECT_ID_MASK]);
                 strcat(reportString, " destroyed");
             }
             break;
@@ -549,10 +549,10 @@ void drawDebriefPanel(const MenuItem *items, uint16 index, struct PageDesc *gfxP
             if (targetObjectTable[unitId].placeIdx != 0) {
                 strcpy(reportString, placeNames[targetObjectTable[unitId].placeIdx]);
                 strcat(reportString, " ");
-                strcat(reportString, placeNames[targetObjectTable[unitId].objectIdx & UNIT_ID_MASK]);
+                strcat(reportString, placeNames[targetObjectTable[unitId].objectIdx & OBJECT_ID_MASK]);
                 strcat(reportString, " - Rearmed/Refueled");
             } else {
-                strcpy(reportString, placeNames[targetObjectTable[unitId].objectIdx & UNIT_ID_MASK]);
+                strcpy(reportString, placeNames[targetObjectTable[unitId].objectIdx & OBJECT_ID_MASK]);
                 strcat(reportString, " - Rearmed/Refueled");
             }
             break;
@@ -576,9 +576,9 @@ void drawDebriefPanel(const MenuItem *items, uint16 index, struct PageDesc *gfxP
                     strcat(reportString, "Crashed");
                     break;
                 case LANDING_EJECTED:
-                    if (commonInfo->missionOutcome == 0 && endSide != 0) {
+                    if (commonInfo->missionOutcome == OUTCOME_SURVIVED && endSide != 0) {
                         strcat(reportString, "Good Bailout");
-                    } else if (commonInfo->missionOutcome == 0 && endSide == 0) {
+                    } else if (commonInfo->missionOutcome == OUTCOME_SURVIVED && endSide == 0) {
                         strcat(reportString, "Captured");
                     } else {
                         strcat(reportString, "Bailed & Died");
@@ -593,22 +593,22 @@ void drawDebriefPanel(const MenuItem *items, uint16 index, struct PageDesc *gfxP
         }
         drawWrappedText(gfxPage, reportString, 80, 240, 38, 8);
         if (missionTrackRecords[trackReplayPosition].type & STATUS_PRIMARY_HIT) {
-            strcpy(reportString, "\x8c"
-                                 "PRIMARY OBJECTIVE");
+            strcpy(reportString, TEXT_LIGHTRED
+                   "PRIMARY OBJECTIVE");
             drawStringCentered(gfxPage, reportString, 232, gfxPage->y, 87);
         }
         if (missionTrackRecords[trackReplayPosition].type & STATUS_SECONDARY_HIT) {
-            strcpy(reportString, "\x8c"
-                                 "SECNDRY OBJECTIVE");
+            strcpy(reportString, TEXT_LIGHTRED
+                   "SECNDRY OBJECTIVE");
             drawStringCentered(gfxPage, reportString, 232, gfxPage->y, 87);
         }
         totalPoints = calcMissionScore(trackReplayPosition);
-        strcpy(reportString, "\x8d");
+        strcpy(reportString, TEXT_PANEL_TITLE);
         strcat(reportString, "CUMULATIVE");
         drawStringCentered(gfxPage, reportString, 232, 70, 87);
         strcpy(reportString, "MISSION RATING");
         drawStringCentered(gfxPage, reportString, 232, 78, 87);
-        strcpy(reportString, "\x80");
+        strcpy(reportString, TEXT_BLACK);
         formatLong(totalPoints, numBuf);
         strcat(reportString, numBuf);
         drawStringCentered(gfxPage, reportString, 232, 86, 87);
@@ -625,7 +625,7 @@ void drawEventSprite(int16 recordIdx) {
     case EVENT_UNARMED_TARGET_DESTROYED:
         spriteTarget->dstX = cellXToScreen(missionTrackRecords[recordIdx].mapCellX) + mapViewX1 - 2;
         spriteTarget->dstY = cellYToScreen(missionTrackRecords[recordIdx].mapCellY) + mapViewY1 - 2;
-        if (targetObjectTable[missionTrackRecords[trackReplayPosition].arg & UNIT_ID_MASK].flags & 8) {
+        if (targetObjectTable[missionTrackRecords[trackReplayPosition].arg & UNIT_ID_MASK].flags & TARGETF_BOAT) {
             spriteTarget->srcX = 286;
         } else {
             spriteTarget->srcX = 301;
@@ -670,17 +670,16 @@ void replayToNextEvent(struct PageDesc *gfxPage) {
         gfx_copyRect(1, 0, POPUP_SAVE_Y, 0, eventPicX, eventPicY, POPUP_WIDTH, POPUP_HEIGHT);
         eventPopupShown = 0;
     }
-    clearRect(gfxPage, 233, 30, 319, 69);
-    drawStringAt(gfxPage, "\x80"
-                          "In-Flight",
+    clearRect(gfxPage, 233, 30, SCREEN_MAXX, 69);
+    drawStringAt(gfxPage, TEXT_BLACK "In-Flight",
                  240, 38);
 loop_top:
     trackReplayPosition++;
     if (missionTrackRecords[trackReplayPosition].type & STATUS_TYPE_MASK) {
         if ((missionTrackRecords[trackReplayPosition].type & STATUS_TYPE_MASK) == EVENT_TIMESTAMP) {
-            clearRect(gfxPage, 240, 30, 319, 37);
-            strcpy(reportString, "\x8d"
-                                 "TIME: \x80");
+            clearRect(gfxPage, 240, 30, SCREEN_MAXX, 37);
+            strcpy(reportString, TEXT_PANEL_TITLE
+                   "TIME: " TEXT_BLACK);
             strcat(reportString, formatFlightTime(missionTrackRecords[trackReplayPosition].tick, numBuf));
             drawStringAt(gfxPage, reportString, 240, 30);
             gfx_setColor(COLOR_BLACK);
@@ -696,10 +695,10 @@ loop_top:
                 prevTrackY = legEndMapY;
             }
             totalPoints = calcMissionScore(trackReplayPosition);
-            strcpy(reportString, "\x80");
+            strcpy(reportString, TEXT_BLACK);
             formatLong(totalPoints, numBuf);
             strcat(reportString, numBuf);
-            clearRect(gfxPage, 232, 86, 319, 94);
+            clearRect(gfxPage, 232, 86, SCREEN_MAXX, 94);
             drawStringCentered(gfxPage, reportString, 232, 86, 87);
             timerCounter = 0;
         wait_loop:
@@ -760,10 +759,10 @@ char *formatFlightTime(uint16 timeValue, char *buffer) {
 
     timeBits = targetData[0].missionNum + targetData[1].missionNum;
     nightMode = (timeBits & 3) == 0;
-    if (targetData[0].missionType == 1 || targetData[1].missionType == 1) {
+    if (targetData[0].missionType == MISSION_PHOTOGRAPH || targetData[1].missionType == MISSION_PHOTOGRAPH) {
         nightMode = 0;
     }
-    if (targetData[0].missionType == 4 || targetData[1].missionType == 4) {
+    if (targetData[0].missionType == MISSION_LANDING || targetData[1].missionType == MISSION_LANDING) {
         nightMode = 1;
     }
     timeValue += (timeBits & 0xF) << 8;
@@ -826,9 +825,9 @@ void drawClippedLineEx(int16 x1, int16 y1, int16 x2, int16 y2, int16 clipLeft, i
     lineY2 = y2;
     drawClipLine();
     gfx_nop23();
-    clipMaxX = 319;
-    clipMaxY = 199;
-    gfx_setOvlVal1(199);
+    clipMaxX = SCREEN_MAXX;
+    clipMaxY = SCREEN_MAXY;
+    gfx_setOvlVal1(SCREEN_MAXY);
     gfx_setOvlVal2(clipMaxX);
     gfx_setBlitOffset(0);
 }
@@ -851,7 +850,7 @@ int32 calcMissionScore(uint16 lastRecord) {
     weaponLoadsUsed = 1;
     score = 0;
 
-    enemyThreatValue = commonInfo->weaponCount[0];
+    enemyThreatValue = commonInfo->weaponCount[WEAPONCOUNT_THREAT_RATING];
     if (enemyThreatValue > 15) {
         enemyThreatValue = 15;
     }
@@ -872,9 +871,9 @@ int32 calcMissionScore(uint16 lastRecord) {
             } else if (missionTrackRecords[recordIdx].type & STATUS_SECONDARY_HIT) {
                 secondaryGoalBombed = 1;
                 enemyTargetBombedTotal++;
-            } else if (unitSideTable[unitId & UNIT_ID_MASK] & 0x40) {
+            } else if (unitSideTable[unitId & UNIT_ID_MASK] & UNITSIDE_FRIENDLY) {
                 ownTargetBombedTotal++;
-            } else if (!(targetObjectTable[unitId].flags & 0x500)) {
+            } else if (!(targetObjectTable[unitId].flags & (TARGETF_NEUTRAL | TARGETF_FRIENDLY))) {
                 enemyTargetBombedTotal++;
             } else {
                 ownTargetBombedTotal++;
@@ -900,10 +899,10 @@ int32 calcMissionScore(uint16 lastRecord) {
             } else if (missionTrackRecords[recordIdx].type & STATUS_SECONDARY_HIT) {
                 secondaryGoalBombed = 1;
                 enemyStructuresLost++;
-            } else if (unitSideTable[unitId & UNIT_ID_MASK] & 0x40) {
+            } else if (unitSideTable[unitId & UNIT_ID_MASK] & UNITSIDE_FRIENDLY) {
                 ownStructuresLost++;
             } else {
-                if (!(mapCellSides[(uint8)missionTrackRecords[recordIdx].mapCellY >> 4][(uint8)missionTrackRecords[recordIdx].mapCellX >> 4] & 3)) {
+                if (!(mapCellSides[(uint8)missionTrackRecords[recordIdx].mapCellY >> 4][(uint8)missionTrackRecords[recordIdx].mapCellX >> 4] & MAPCELL_SIDE_MASK)) {
                     enemyStructuresLost++;
                 } else {
                     ownStructuresLost++;
@@ -953,45 +952,45 @@ void showEventPopup(void) {
     spriteIdx = missionTrackRecords[trackReplayPosition].type & STATUS_TYPE_MASK;
     switch (spriteIdx) {
     case EVENT_TARGET_DESTROYED:
-        if (targetObjectTable[missionTrackRecords[trackReplayPosition].arg & UNIT_ID_MASK].flags & 8) {
-            spriteIdx = 15;
+        if (targetObjectTable[missionTrackRecords[trackReplayPosition].arg & UNIT_ID_MASK].flags & TARGETF_BOAT) {
+            spriteIdx = POPUP_PIC_SHIP_DESTROYED;
         } else {
-            spriteIdx = 0;
+            spriteIdx = POPUP_PIC_RADAR_DESTROYED;
         }
         break;
     case EVENT_UNARMED_TARGET_DESTROYED:
-        spriteIdx = 2;
+        spriteIdx = POPUP_PIC_EXPLOSION;
         break;
     case EVENT_AIRCRAFT_SHOT_DOWN:
-        spriteIdx = 1;
+        spriteIdx = POPUP_PIC_PLANE_SHOT_DOWN;
         break;
     case EVENT_OBJECT_DESTROYED:
-        spriteIdx = 2;
+        spriteIdx = POPUP_PIC_EXPLOSION;
         break;
     case EVENT_HIT_BY_MISSILE:
-        spriteIdx = 3;
+        spriteIdx = POPUP_PIC_HIT_BY_MISSILE;
         break;
     case EVENT_MISSION_START_END:
         if (trackReplayPosition == 0) {
-            spriteIdx = 8;
+            spriteIdx = POPUP_PIC_TAKEOFF;
         } else {
             if (commonInfo->landingType == LANDING_SAFE) {
                 doReplayRestart = 1;
-                spriteIdx = 7;
+                spriteIdx = POPUP_PIC_LANDING;
             } else if (commonInfo->landingType == LANDING_CRASHED) {
                 doReplayRestart = 1;
-                spriteIdx = 14;
+                spriteIdx = POPUP_PIC_CRASHED;
             } else if (endSide == 0) {
                 doReplayRestart = 1;
-                spriteIdx = 11;
+                spriteIdx = POPUP_PIC_CAPTURED;
             } else {
                 doReplayRestart = 1;
-                spriteIdx = 13;
+                spriteIdx = POPUP_PIC_EJECTED;
             }
         }
         break;
     case EVENT_RESUPPLIED:
-        spriteIdx = 10;
+        spriteIdx = POPUP_PIC_REARMING;
         break;
     }
     if ((cellXToScreen(missionTrackRecords[trackReplayPosition].mapCellX) + mapViewX1) < 115 &&
