@@ -139,10 +139,11 @@ void load3D3(char *fileName) {
         fread(g_modelCornerPoolZ, 2, size3d3_6, diskFilePtr);
     }
     fclose(diskFilePtr);
+    // BUGFIX: this file is never closed, it is opened again below.
     while ((diskFilePtr = fopen("photo.3d3", "rb")) == NULL) {
-        setDrawColor(0);
+        setDrawColor(COLOR_BLACK);
         fillRectBoth(0, 40, 319, 45);
-        drawStringBothPages("Please insert F15 Disk B", 108, 40, 0x0f);
+        drawStringBothPages("Please insert F15 Disk B", 108, 40, COLOR_WHITE);
         gfx_flipPage();
         misc_getKey();
     }
@@ -157,6 +158,9 @@ void load3D3(char *fileName) {
             g_modelOffsetTable[photoEntries] = size3d3_2;
             for (partIdx = 0; partIdx <= photoIdx; partIdx++) {
                 chunk = g_modelOffsetTable[partIdx + 1] - g_modelOffsetTable[partIdx];
+                // BUGFIX: a part over 0x800 bytes is read over itself, so only what is left after the last full
+                // 0x800 bytes gets copied. PHOTO.3D3 has two of these, parts 3 and 12. Each chunk should be
+                // copied as it is read.
                 while (chunk > 0x800) {
                     fread(flt15_buf2, 1, 0x800, diskFilePtr);
                     chunk -= 0x800;
@@ -226,8 +230,8 @@ void load3DG() {
     int16 unused_1, unused_2, unused_3;
     strcpyFromDot(regnStr, ".3dG");
     while ((diskFilePtr = fopen(regnStr, "rb")) == NULL) {
-        drawStringBothPages("Please insert scenario disk", 104, 40, 0x0f);
-        drawStringBothPages("  Press a key when ready", 104, 50, 0x0f);
+        drawStringBothPages("Please insert scenario disk", 104, 40, COLOR_WHITE);
+        drawStringBothPages("  Press a key when ready", 104, 50, COLOR_WHITE);
         gfx_flipPage();
         misc_getKey();
     }
@@ -250,7 +254,7 @@ void load3DG() {
 // ==== seg000:0x2f8c ====
 void printError(const char *msg) {
     gfx_flipPage();
-    drawStringBothPages(msg, 0, 96, 0xf);
+    drawStringBothPages(msg, 0, 96, COLOR_WHITE);
     getch();
 }
 

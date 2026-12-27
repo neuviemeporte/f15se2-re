@@ -154,14 +154,14 @@ int16 missionMenuSelect(const char **names, const char **desc, const char *title
     int16 yPos, row, input;
     Log(("missionMenuSelect(): entering, selection %d", selection));
     enableHighlight = 1;
-    page1Desc.color = COLOR_TITLE;
+    page1Desc.color = COLOR_BLUE;
     drawStringCentered(page1NumPtr, title, 113, 14, 185);
     drawLine(page1NumPtr, 173, 22, 235, 22, 1);
     Log(("missionMenuSelect(): drawn title %s", title));
     yPos = 26;
     for (row = 0; row < 5; row++) {
         if (menuRowMissing[row] == 0) {
-            page1Desc.color = COLOR_TITLE;
+            page1Desc.color = COLOR_BLUE;
             drawStringCentered(page1NumPtr, names[row], 113, yPos, 185);
             page1Desc.font = FONT_SMALL;
             page1Desc.color = COLOR_BRIEF_DESC_NORMAL;
@@ -292,7 +292,7 @@ void missionDecode() {
 void printMission() {
     int16 armStep;
     clearBriefing();
-    page1Desc.color = COLOR_TITLE;
+    page1Desc.color = COLOR_BLUE;
     drawStringCentered(page1NumPtr, "TODAY'S MISSION", 113, 14, 185);
     drawLine(page1NumPtr, 160, 22, 249, 22, 1);
     drawStringAt(page1NumPtr, "Takeoff from:", 130, 32);
@@ -302,27 +302,27 @@ void printMission() {
     strcpy(stringBuffer, "ONC ");
     strcat(stringBuffer, getItemCoordStr(targetData[0].baseIdx));
     page1Desc.font = FONT_SMALL;
-    page1Desc.color = COLOR_COORDS;
+    page1Desc.color = COLOR_CYAN;
     drawStringCentered(page1NumPtr, stringBuffer, 113, 52, 185);
     page1Desc.font = FONT_NORMAL;
-    page1Desc.color = COLOR_TITLE;
+    page1Desc.color = COLOR_BLUE;
     drawStringAt(page1NumPtr, "Primary Target:", 130, 64);
     page1Desc.color = COLOR_BRIEF_DESC_HL;
     buildTargetLabel(targetData[0].targetIdx);
     drawStringCentered(page1NumPtr, stringBuffer, 113, 74, 185);
     page1Desc.font = FONT_SMALL;
-    page1Desc.color = COLOR_COORDS;
+    page1Desc.color = COLOR_CYAN;
     strcpy(stringBuffer, "ONC ");
     strcat(stringBuffer, targetData[0].coord);
     drawStringCentered(page1NumPtr, stringBuffer, 113, 84, 185);
     page1Desc.font = FONT_NORMAL;
-    page1Desc.color = COLOR_TITLE;
+    page1Desc.color = COLOR_BLUE;
     drawStringAt(page1NumPtr, "Secondary Target:", 130, 96);
     page1Desc.color = COLOR_BRIEF_DESC_HL;
     buildTargetLabel(targetData[1].targetIdx);
     drawStringCentered(page1NumPtr, stringBuffer, 113, 106, 185);
     page1Desc.font = FONT_SMALL;
-    page1Desc.color = COLOR_COORDS;
+    page1Desc.color = COLOR_CYAN;
     strcpy(stringBuffer, "ONC ");
     strcat(stringBuffer, targetData[1].coord);
     drawStringCentered(page1NumPtr, stringBuffer, 113, 116, 185);
@@ -400,6 +400,8 @@ int16 pollMenuInput() {
         // blink cursor on top of current pilot selection
         blinkPilot();
     }
+    // BUGFIX: the second joystick button (joy1) also ends the wait, but nothing sets key for it, so what is
+    // left on the stack is returned. It should probably be KEYCODE_ESC.
     if (misc_checkKeyBuf() == 0) {
         key = misc_getKey();
         Log(("pollMenuInput(): got key 0x%x", key));

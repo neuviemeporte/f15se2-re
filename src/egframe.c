@@ -362,7 +362,7 @@ void updateFrame(void) {
         initFrameRandom();
         appendMapEvent(8, 0);
         initTacMapView();
-        switchIndicatorColor(3, 10);
+        switchIndicatorColor(3, COLOR_LIGHTGREEN);
         setActivePanel(PANEL_TRACKCAM);
         g_groundTargetLock = g_airTargetLock = -1;
         g_difficultyTier = 2;
@@ -372,6 +372,7 @@ void updateFrame(void) {
         setupLodDistances();
         commonInfo->landingType = 1;
         g_gunAmmo = 1000;
+        /* Rookie and demo missions start in the air, the first one with aircraft ahead of the player. */
         if (g_difficulty == DIFFICULTY_ROOKIE || g_autopilotEngaged != 0) {
             g_takeoffNorthDir = ((uint16)(playerMapYNow - waypoints[1].mapY) < 0x8000u) ? 1 : -1;
             g_altitude = 2000;
@@ -464,6 +465,7 @@ void updateFrame(void) {
 
     if ((frameTick & 7) != 0) goto skip_target_section;
 
+    /* The nearest friendly or neutral base becomes the landing waypoint. */
     g_prevThreatIndex = landingBaseIndex;
     g_friendlyBaseDistance = 0x7fff;
     for (i = 0; i < mapObjTotal; i++) {
@@ -491,6 +493,7 @@ void updateFrame(void) {
         }
     }
 
+    /* Populate a newly chosen landing base: two patrol slots and two parked aircraft. */
     if (g_prevThreatIndex != landingBaseIndex && (targetObjectTable[landingBaseIndex].flags & TARGETF_AIRSTRIP) == 0) {
         for (i = 1; i <= 2; i++) {
             mapPlaneList[mapPlanesNumber - i].flags.b[0] &= ~AIRCRAFTF_PRESENT;
@@ -524,6 +527,7 @@ void updateFrame(void) {
         }
     }
 
+    /* Send in one of the base's patrol aircraft if its slot is free. */
     if ((frameTick & 0x7f) == 0) {
         if ((targetObjectTable[landingBaseIndex].flags & TARGETF_AIRSTRIP) == 0) {
             unitNo = frameTick & 0x80 ? mapPlanesNumber - 1 : mapPlanesNumber - 2;
@@ -541,6 +545,7 @@ void updateFrame(void) {
     }
 
 skip_target_section:
+    /* Find out if there is a runway or deck under the aircraft. */
     if (g_friendlyBaseDistance < 0x200 || surfaceGroundHeight == g_playerViewAlt) {
         surfaceGroundHeight = 0;
         landingSizeX = 0xa0;
@@ -552,6 +557,7 @@ skip_target_section:
             surfaceGroundHeight = 0x80;
             landingSizeX = 0x100;
             g_runwayRangeY = 0x3c0;
+            /* The arresting wires stop the aircraft. */
             if (g_playerViewAlt == 0x80 && g_flightKnots > 0x50) {
                 if ((uint16)(playerMapYNow - targetObjectTable[landingBaseIndex].mapY) * g_takeoffNorthDir >= 0x10 && (uint16)(playerMapYNow - targetObjectTable[landingBaseIndex].mapY) * g_takeoffNorthDir <= 0x14) {
                     if (abs((int16)(g_ourHead - ((1 - g_takeoffNorthDir) << 0xe))) < 0x2000) {
@@ -571,6 +577,7 @@ skip_target_section:
             g_inLandingCorridor = 0;
         } else {
             g_inLandingCorridor = 1;
+            /* Stopped at a base: ends the mission if both targets are done, otherwise rearms. */
             if ((g_flightKnots <= 1) && ((frameTick & 7) == 0) && targetObjectTable[landingBaseIndex].flags & (TARGETF_NEUTRAL | TARGETF_FRIENDLY) && g_landingTimer != 0 && !(targetObjectTable[landingBaseIndex].flags & TARGETF_AIRSTRIP)) {
                 g_gearDownArmed = 1;
                 g_landingDoneFlag = 1;
@@ -601,6 +608,7 @@ skip_target_section:
             }
         }
     end_landing_check:
+        /* Rookies are landed automatically once a target is done. */
         if ((g_landingDoneFlag == 0) && (g_difficulty == DIFFICULTY_ROOKIE) && ownAircraftFlags & (PLAYERF_SECONDARY_DONE | PLAYERF_PRIMARY_DONE)) {
             if (abs(playerPlaneTacmapX - targetObjectTable[landingBaseIndex].mapX) < 0x10 && abs(playerMapYNow - targetObjectTable[landingBaseIndex].mapY) < 0x10) {
                 g_setThrust = airspeed = g_altitude = 0;
@@ -628,13 +636,14 @@ skip_target_section:
     }
 
 skip_autopilot:
+    /* Hitting the ground away from a runway. */
     if (g_inLandingCorridor == 0) {
         if (g_playerViewAlt == 0) {
             if ((gameVars->flightRealism != 0 || gunDamageTally > 4 || g_fuelRemaining == 0) &&
                 g_ejectSequence == 0 && g_flightKnots > 50) {
                 LogInfo(("DEATH: altitude-zero crash, tick=%d var547=%d 3AA5A=%d", frameTick, g_playerViewAlt, g_flightKnots));
                 makeSound(SOUND_BIG_EXPLOSION, 2);
-                setDrawColor(0);
+                setDrawColor(COLOR_BLACK);
                 fillRectBoth(0, 0, 319, 199);
                 waitFrameSync(120);
                 finalizeMission(1);
@@ -644,6 +653,7 @@ skip_autopilot:
         }
     }
 
+    /* Flying into an object. */
     if (previousPositionShown != 0 && (g_cameraViewKind & VIEWF_EXTERNAL) == 0) {
         LogInfo(("DEATH-path collision: previousPositionShown=%d flightRealism=%d var548=%d tick=%d", previousPositionShown, gameVars->flightRealism, g_altitude, frameTick));
         if (gameVars->flightRealism != 0 && g_altitude != 0) {
@@ -686,6 +696,7 @@ skip_autopilot:
             g_frameRateScaling = (int16)(val + 2) >> 2;
             recalcTimeScale();
         }
+        /* Set while a site or an aircraft is about to fire. */
         enemyWarningState = 0;
         for (i = 3; i < threatObjCount; i++) {
             if (targetObjectTable[i].alertLevel > 0xc0 &&
@@ -899,10 +910,10 @@ void drawWeaponAmmo() {
         return;
     }
     for (i = 0; i < 3; i++) {
-        setDrawColor(0);
+        setDrawColor(COLOR_BLACK);
         x = g_tacmapIndicators[i];
         fillRectBoth(x - 1, 190, x + 2, 194);
-        drawNumber(missleSpec[i].ammo, x, 190, 0x0c);
+        drawNumber(missleSpec[i].ammo, x, 190, COLOR_LIGHTRED);
     }
 }
 

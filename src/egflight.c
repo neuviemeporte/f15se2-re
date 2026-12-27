@@ -105,6 +105,7 @@ void stepFlightModel(void) {
     (void)unusedF;
     (void)unusedI;
 
+    /* Put the aircraft on the ground, engine off, facing down the runway. */
     if (g_startState == 0) {
         // (MSC stores chained assignments right-to-left:
         // ref store order is thrust, setThrust, velocity, altitude, playerViewAlt, roll, pitch)
@@ -134,6 +135,7 @@ void stepFlightModel(void) {
         g_startState = 1;
     }
 
+    /* Read one key per step and act on it. */
     lastKeyPress = 0;
     if (kbhit()) {
         lastKeyPress = _bios_keybrd(0);
@@ -194,7 +196,7 @@ void stepFlightModel(void) {
         if (g_hudVisible != 0) {
             gfx_copyRect(*g_pageFront, 0, 97, *g_pageOffscreen, 0, 97, 320, 103);
         }
-        setDrawColor(0);
+        setDrawColor(COLOR_BLACK);
         fillRectBoth(0, 0, 319, 199);
         blitSprite(0, 0, 113, 55, 12, 7, 0);
         waitForKeyPress();
@@ -218,6 +220,7 @@ switch_break:
         makeSound(SOUND_ENGINE_START, 2);
     }
 
+    /* Turn the stick position into roll and pitch input. */
     if (g_inputDisabled != 0) {
         joyAxes[0] = 0;
         joyAxes[1] = 0;
@@ -249,6 +252,7 @@ switch_break:
         g_stickPitchUp = 0;
     }
 
+    /* Raise a forgotten gear at speed, and brake when parked with the engine off. */
     if (g_flightKnots > 350 && !(*((uint8 *)&ownAircraftFlags) & PLAYERF_GEAR_UP) && g_gearDownArmed != 0) {
         g_gearDownArmed = 0;
         *((uint8 *)&ownAircraftFlags) |= PLAYERF_GEAR_UP;
@@ -265,6 +269,7 @@ switch_break:
         g_autopilotAltitude = 0;
     }
 
+    /* Autopilot: steer to the waypoint and hold g_autopilotAltitude. */
     if (g_autopilotAltitude != 0) {
         headingErr = (g_autopilotEngaged != 0) ? ((missionFrameTick & 0xF) << 8) - 0x800
                                                : 0;
@@ -277,6 +282,7 @@ switch_break:
 
         g_stickPitchUp = clampRange((climbDiff - g_ourPitch) >> 7, -8, 8);
 
+        /* Landing base: line up with the runway, then control descent, throttle, brakes and gear. */
         if (waypointIndex == 3) {
             landingSign = g_takeoffNorthDir;
             baseIdx = targetData[1].viewIndex;
@@ -356,6 +362,7 @@ switch_break:
             }
         }
     }
+    /* Shake the controls at speed near the ground, or with the gear down. */
     if (gameVars->flightRealism != 0) {
         gust = ((int32)g_flightKnots * (1000 - g_playerViewAlt)) >> 15;
     } else {
@@ -371,6 +378,7 @@ switch_break:
         g_stickPitchUp += (randomRange(gust) - (gust >> 1)) >> 1;
     }
 
+    /* Below the hardest flight realism, pull the nose up when too low. */
     if ((ownAircraftFlags & PLAYERF_GEAR_UP) && g_stickPitchUp <= 0 && ((uint16)stallSpeedScaled) < ((uint16)airspeed) && gameVars->flightRealism < 2 && abs((int16)g_ourRoll) < 0x3000 && shotFiredFlag == 0) {
         climbDiff = ((((rollPitchTrim) - (g_ourPitch)) >> 2) - g_playerViewAlt + 300) >> 2;
         if (climbDiff > 0) {
@@ -378,6 +386,7 @@ switch_break:
         }
     }
 
+    /* After ejecting, tumble the empty aircraft and move the pilot's seat. */
     if (g_ejectSequence != 0) {
         stickRollDemand = 0x40;
 
@@ -433,6 +442,7 @@ switch_break:
         }
     }
 
+    /* Battle damage limits the thrust. */
     if (gunDamageTally != 0) {
         if (g_setThrust > -((gunDamageTally * 4) - 0x90)) {
             g_setThrust = -((gunDamageTally * 4) - 0x90);
@@ -442,6 +452,7 @@ switch_break:
         }
     }
 
+    /* Spool the engine towards the throttle setting and burn fuel. */
     g_curThrustVal += ((g_setThrust - g_curThrustVal) / 4) / g_frameRateScaling;
     if (g_setThrust > g_curThrustVal) g_curThrustVal++;
     if (g_setThrust < g_curThrustVal) g_curThrustVal = g_setThrust;
@@ -456,6 +467,7 @@ switch_break:
         g_fuelRemaining = 0;
     }
 
+    /* G load from bank and pull, limited to 8 G, and its HUD readout. */
     g_currentGeeLoad = g_rollGeeTable[(abs((int16)g_ourRoll) >> 8) & 0x7f];
     if (((uint16)surfaceGroundHeight) < ((uint16)g_playerViewAlt)) {
         g_currentGeeLoad += g_stickPitchUp / 2;
@@ -472,6 +484,8 @@ switch_break:
     strcat(g_geesLabelBuf, itoa((abs(g_currentGeeLoad) & 0xF) >> 1, stringBuffer, 10));
     strcat(g_geesLabelBuf, "G");
 
+    /* Speed from thrust, climb, altitude, fuel weight and drag, with the stall speed and the
+       nose-up trim that follow from it. */
     thrustForce = ((int32)(g_curThrustVal - sinMul(g_ourPitch, 80)) * 800L) / 100L;
 
     g_minimumSafeSpeed = 100;
@@ -537,6 +551,7 @@ switch_break:
             airspeed = 0;
     }
 
+    /* Rotate by the roll and pitch input, and by the turn that comes from banking. */
     rollDelta = (((int32)stickRollDemand) << 7) / ((int32)g_frameRateScaling);
     if (rollDelta != 0) {
         g_rollMatrix[0] = g_rollMatrix[4] = cosine(rollDelta);
@@ -563,6 +578,7 @@ switch_break:
 
     computeAttitudeAngles();
 
+    /* Drop the nose below stall speed. */
     if ((uint16)stallSpeedScaled > (uint16)airspeed && (uint16)surfaceGroundHeight < (uint16)g_playerViewAlt) {
         g_ourPitch -= ((uint16)stallSpeedScaled - (uint16)airspeed) >> ((gameVars->flightRealism == 2 || gunDamageTally > 8) ? 1 : 2);
         g_orientationDirty = 1;
@@ -571,6 +587,7 @@ switch_break:
         }
     }
 
+    /* On the ground, keep the wings level and the nose from dropping. */
     if (surfaceGroundHeight == g_playerViewAlt) {
         if (g_ourRoll != 0) {
             g_ourRoll = 0;
@@ -592,6 +609,7 @@ switch_break:
         rebuildOrientation();
     }
 
+    /* Move the aircraft. */
     oldAlt = g_altitude;
     g_climbDescentRate = fixedMulQ14((((uint16)airspeed) / 10), sine(g_ourPitch - rollPitchTrim));
 
@@ -616,6 +634,7 @@ switch_break:
         g_playerViewAlt = ((g_altitude - 0x4000) >> 2) + 0x3000;
     }
 
+    /* Touchdown: a hard, gear-up or banked landing is a crash. */
     if (surfaceGroundHeight == g_playerViewAlt) {
         if (oldAlt > surfaceGroundHeight && g_inLandingCorridor != 0) {
             makeSound(SOUND_TOUCHDOWN, 2);
@@ -633,6 +652,7 @@ switch_break:
         g_climbDescentRate = 0;
     }
 
+    /* Keep the last 16 steps for the delayed cameras and the seeker circle. */
     ringNo = frameTick & 0xF;
     g_camSnapshots[ringNo].heading = g_ourHead;
     g_camSnapshots[ringNo].pitch = g_ourPitch;
@@ -641,6 +661,7 @@ switch_break:
     *(int32 *)&g_camSnapshots[ringNo].worldY = g_playerPlaneWorldNorth;
     g_camSnapshots[ringNo].alt = g_playerViewAlt;
 
+    /* Offset the seeker circle by how far the aircraft turned during the missile's flight time. */
     if (g_activeWeaponId == WEAPONTYPE_AIR_TO_AIR) {
         if (g_airTargetLock >= 0) {
             ringNo = clampRange((rangeApprox(playerPlaneTacmapX - mapPlaneList[g_airTargetLock].posX, playerMapYNow - mapPlaneList[g_airTargetLock].posY) * g_frameRateScaling) >> 8, 0, 12);
@@ -671,6 +692,12 @@ void applyRotationDelta(const int16 *matA, const int16 *matB) {
     memcpy(g_orientMatrix, g_matrixScratch, 18);
 }
 
+// BUGFIX: two cases give the wrong heading or roll:
+// - None of the sign checks below handle a cosine term of exactly 0 with a negative sine term, so due west
+//   reads as east, and a roll of -90 degrees as +90. They should test for < 0 and >= 0.
+// - signedRatio16() gives 0x8000 when both values are equal, which abs() leaves negative. valueToAngle()
+//   then returns -90 degrees, so due east can read as west with the nose up or down. The ratio should be
+//   limited to 0x7fff.
 void computeAttitudeAngles(void) {
     int16 cosPitch;
 
@@ -794,7 +821,6 @@ int16 isqrt(int16 value) { /* Original: Sqrt(N). Return integer square root usin
     return estimate;
 }
 
-// something to do with view switching?
 int16 g_hudBottomY = 108;
 /* g_rearViewShape: vector-shape display list for drawVectorShape (two outlined boxes,
    colors 7 and 8). Each sub-shape is a color word, then x,y point pairs, ended
@@ -804,6 +830,7 @@ extern const int16 g_rearViewShape[21] = {
     8, 0xF1, 0x15, 0xFB, 0x5E, 0xF1, 0x5E, 0xF1, 0x15, -1, -1};
 ViewMode g_lastViewKey = VIEW_COCKPIT;
 
+/* Places the camera for the current view, switches the cockpit art when the view changes, and draws. */
 void renderFrame() {
     int16 camDist, camOffset, viewRange, savedCamDist, dx, snapshotNo, dy;
     camEyeX = g_viewTargetX = g_playerWorldX;
@@ -1008,7 +1035,7 @@ void renderFrame() {
     previousPositionShown = g_posVisibleFlag;
     if (g_cameraViewKind == VIEW_REAR) {
         drawVectorShape(g_rearViewShape);
-        gfx_setColor(0xf);
+        gfx_setColor(COLOR_WHITE);
         g_lineX1 = 241;
         g_lineY1 = 21;
         g_lineX2 = 251;
@@ -1032,16 +1059,16 @@ void renderFrame() {
 
 void UpdateThrottleState(void) {
     if (g_hudVisible != 0) {
-        setDrawColor(0);
+        setDrawColor(COLOR_BLACK);
 #ifdef BUGFIX
         fillRectBoth(212, 127, 222, 175);
 #else
         fillRectBoth(212, 127, 222, 175, 0xc4);
 #endif
-        setDrawColor(0x0c);
+        setDrawColor(COLOR_LIGHTRED);
         fillRectBoth(212, -(g_setThrust / 3 - 175), 222, 175);
         if (100 < g_setThrust) {
-            setDrawColor(0x0e);
+            setDrawColor(COLOR_YELLOW);
             fillRectBoth(212, -(g_setThrust / 3 - 175), 222, 142);
         }
     }
@@ -1050,9 +1077,9 @@ void drawFuelGauge(void) {
     if (g_hudVisible == 0) {
         return;
     }
-    setDrawColor(0);
+    setDrawColor(COLOR_BLACK);
     fillRectBoth(5, 109, 10, 152);
-    setDrawColor(g_fuelRemaining > 2000 ? 2 : 14);
+    setDrawColor(g_fuelRemaining > 2000 ? COLOR_GREEN : COLOR_YELLOW);
     fillRectBoth(5, -(g_fuelRemaining / 250 - 152), 10, 152);
 }
 

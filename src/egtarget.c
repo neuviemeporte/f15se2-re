@@ -76,6 +76,8 @@ void updateTargetLock(void) {
         g_missileTonePause--;
     }
 
+    /* Select a ground target: searches when there is no lock or the next one was asked for (bit 0x80),
+       and renews an automatic lock every 16th step. */
     if (!(g_groundTargetLock & 0x80)) {
         if (frameTick & 0x0f) goto skip_aam;
         if (g_aamLockOnFlag != 0) goto skip_aam;
@@ -141,7 +143,7 @@ void updateTargetLock(void) {
     }
 
 skip_aam:
-    /* Missile/chaff loop (8 entries, stride 8) */
+    /* Smoke */
     for (candNo = 0; candNo < 8; candNo++) {
         if (g_particles[candNo].posX != 0) {
             projectWorldToHud(g_particles[candNo].posX,
@@ -158,7 +160,7 @@ skip_aam:
         }
     }
 
-    /* Air-to-ground targeting */
+    /* Select an air target and draw the aircraft */
     maxRange = 0x4b << (6 - (uint8)g_nightMode);
 
     depthShift = (g_hudVisible != 0 && (uint16)(g_friendlyBaseDistance + g_playerViewAlt) > 1500) ? 1 : 0;
@@ -166,7 +168,7 @@ skip_aam:
         depthShift = 2;
     }
 
-    /* A2G radar lock range */
+    /* Asked for the next target: only look further away than the current one */
     if ((g_airTargetLock & 0x80) && g_airTargetLock != -1) {
         candNo = g_airTargetLock - 0x80;
         targetScore = computeTargetBearing(mapPlaneList[candNo].posX, mapPlaneList[candNo].posY, 1);
@@ -224,7 +226,7 @@ skip_aam:
                 mapPlaneList[candNo].heading.w, mapPlaneList[candNo].pitch,
                 mapPlaneList[candNo].bank.w, 2 - depthShift);
         } else {
-            setDrawColor(0x0f);
+            setDrawColor(COLOR_WHITE);
             drawViewportLine(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo);
         }
     next2:;
@@ -238,7 +240,7 @@ skip_aam:
         g_airTargetLock = -1;
     }
 
-    /* SAM/missile visual loop (12 entries, stride 0x18) */
+    /* Missiles and bombs */
     for (candNo = 0; candNo < 12; candNo++) {
         if (g_projectiles[candNo].ttl != 0) {
             projectWorldToHud(g_projectiles[candNo].mapX, g_projectiles[candNo].mapY, g_projectiles[candNo].alt);
@@ -255,14 +257,14 @@ skip_aam:
                                 g_projectiles[candNo].bank + 0x2000,
                                 ((g_cameraViewKind & VIEWF_EXTERNAL) && g_cameraViewKind != VIEW_TARGET) ? 3 : 1);
             } else {
-                setDrawColor(candNo < 8 ? 0x0c : 0x0d);
+                setDrawColor(candNo < 8 ? COLOR_LIGHTRED : COLOR_FLAMING);
                 drawViewportLine(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo);
             }
         }
     next3:;
     }
 
-    /* Runway/base visual */
+    /* The falling wreck */
     if (shotDownPosAlt > 0) {
         projectWorldToHud(g_shotDownMapX, g_shotDownMapY, shotDownPosAlt);
         if (g_pointDepth < 0 && g_pointDepth > -0x100) {
@@ -274,7 +276,7 @@ skip_aam:
         }
     }
 
-    /* Player's own aircraft fire */
+    /* The player's aircraft and its shadow */
     if (!(g_cameraViewKind & VIEWF_EXTERNAL)) goto done;
     if (g_cameraViewKind == VIEW_TARGET) goto done;
     if (g_playerViewAlt == 0 && g_ejectSequence != 0) goto done;
@@ -309,7 +311,7 @@ void drawHudWorldOverlay(void) {
         if (g_projectiles[trackNo].ttl != 0) {
             projectWorldToHud(g_projectiles[trackNo].mapX, g_projectiles[trackNo].mapY, g_projectiles[trackNo].alt);
             if (vtxScratch.vproj.x.lo != -1) {
-                setDrawColor(trackNo < 8 ? 0x0e : 0x0a);
+                setDrawColor(trackNo < 8 ? COLOR_YELLOW : COLOR_LIGHTGREEN);
                 drawTargetBox(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, 6, 0);
             }
         }
@@ -331,12 +333,14 @@ void drawHudWorldOverlay(void) {
                               (tracerTrailList[trackNo].velY >> 1) + tracerTrailList[trackNo].posY,
                               (tracerTrailList[trackNo].velZ >> 1) + tracerTrailList[trackNo].alt);
 
+            // BUGFIX: hits are only tested for rounds that are on screen, so all others pass through everything,
+            // including enemy rounds that come from behind. The test should not depend on what is drawn.
             if (vtxScratch.vproj.x.lo != -1) {
                 if (prevX != -1) {
 
                     dist = ((frameTick >> 1) - trackNo) & 7;
 
-                    setDrawColor(trackNo < bulletEntryCount ? 0x0d : 0x0c);
+                    setDrawColor(trackNo < bulletEntryCount ? COLOR_FLAMING : COLOR_LIGHTRED);
                     drawViewportLine(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, prevX, prevY);
 
                     isHit = 0;
@@ -382,6 +386,8 @@ void drawHudWorldOverlay(void) {
                         }
                     }
 
+                    // BUGFIX: this also replaces the 8 set above when an aircraft is destroyed, so that explosion only lasts
+                    // one frame.
                     if (isHit) {
                         ourHitGridX = tracerTrailList[trackNo].posX;
                         g_lastHitSitePosY = tracerTrailList[trackNo].posY;
@@ -423,7 +429,7 @@ void drawHudWorldOverlay(void) {
         if (vtxScratch.vproj.x.lo != -1) {
             burstSpan = abs(0x100 / g_pointDepth);
             for (trackNo = 0; trackNo < 8; trackNo++) {
-                setDrawColor(randomRange(4) + 0x0c);
+                setDrawColor(randomRange(4) + COLOR_LIGHTRED);
                 if (g_hitSiteAlt > 0) {
                     drawViewportLine(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo,
                                      randomRange(burstSpan << 1) - burstSpan + vtxScratch.vproj.x.lo,
@@ -452,10 +458,11 @@ void drawHudWorldOverlay(void) {
     }
 
     loadColorPalette(g_nightMode != 0 ? 2 : g_nightMode);
-    setDrawColor(0x0f);
+    setDrawColor(COLOR_WHITE);
     drawFullscreenLine(319, 199, 319, 199);
     g_lockToneFlag = 0;
 
+    /* Box on the locked ground target, and whether the selected weapon can hit it. */
     if (g_activeWeaponId == WEAPONTYPE_AIR_TO_GROUND) {
         if (g_cameraViewKind == VIEW_COCKPIT) {
             if (g_groundTargetLock >= 0) {
@@ -470,7 +477,7 @@ void drawHudWorldOverlay(void) {
 
                 if (vtxScratch.vproj.x.lo != -1) {
 
-                    setDrawColor(g_nightMode != 0 ? 8 : 0);
+                    setDrawColor(g_nightMode != 0 ? COLOR_DARKGRAY : COLOR_BLACK);
                     targetFlag = 0;
 
                     canFit = missileTargetCompat(missleSpec[missileSpecIndex].weaponIdx, g_groundTargetLock) != 0 ? 4 : 0;
@@ -480,7 +487,7 @@ void drawHudWorldOverlay(void) {
                     // only homes in on active targets.
                     if (canFit != 0 && (missileSpec != 4 || targetObjectTable[g_groundTargetLock].active != 0)) {
                         if (missleSpec[missileSpecIndex].ammo != 0) {
-                            setDrawColor(0x0f);
+                            setDrawColor(COLOR_WHITE);
                             if ((rangeApprox(vtxScratch.vproj.x.lo - 160, vtxScratch.vproj.y.lo - 56) < 48 || g_lockToneFlag != 0) &&
                                 -g_pointDepth / 7 < sams[missileSpec].lockRange &&
                                 sams[missileSpec].weaponClass != WCLASS_AIR_TO_AIR) {
@@ -488,7 +495,7 @@ void drawHudWorldOverlay(void) {
                                     g_lockToneFlag = 1;
                                     targetFlag = 1;
                                     if (sams[missileSpec].lockRange > (-g_pointDepth >> 1 >> 1)) {
-                                        setDrawColor(*(char *)&gfxModeUnset != 0 ? 0 : 0x0c);
+                                        setDrawColor(*(char *)&gfxModeUnset != 0 ? COLOR_BLACK : COLOR_LIGHTRED);
                                     }
                                 }
                             } else {
@@ -497,7 +504,7 @@ void drawHudWorldOverlay(void) {
                         }
                     } else {
                         if (missileSpec != -1) {
-                            setDrawColor(g_nightMode != 0 ? 8 : 0);
+                            setDrawColor(g_nightMode != 0 ? COLOR_DARKGRAY : COLOR_BLACK);
                         }
                         g_lockToneFlag = 0;
                     }
@@ -527,33 +534,33 @@ void drawHudWorldOverlay(void) {
                                0, 0, 0, 0, 1, -1);
                 drawMissileLock();
                 buildRangeString(computeMapTargetRange(targetNo));
-                drawStringActivePage(stringBuffer, 244, 170, 0x0f);
+                drawStringActivePage(stringBuffer, 244, 170, COLOR_WHITE);
 
                 strcpy(stringBuffer, placeNames[targetObjectTable[targetNo].nameIndex & 0x7f]);
-                drawStringActivePage(stringBuffer, -((int16)strlen(stringBuffer) * 2 - 268), 130, 0x0f);
+                drawStringActivePage(stringBuffer, -((int16)strlen(stringBuffer) * 2 - 268), 130, COLOR_WHITE);
 
                 if ((int16)strlen(placeNames[targetObjectTable[targetNo].placeIndex]) != 0) {
                     strcpy(stringBuffer,
                            strlen(placeNames[targetObjectTable[targetNo].nameIndex & 0x7f]) != 0 ? " at " : "");
                     strcat(stringBuffer, placeNames[targetObjectTable[targetNo].placeIndex]);
-                    drawStringActivePage(stringBuffer, -((int16)strlen(stringBuffer) * 2 - 268), 136, 0x0f);
+                    drawStringActivePage(stringBuffer, -((int16)strlen(stringBuffer) * 2 - 268), 136, COLOR_WHITE);
                 }
 
                 if (g_activeWeaponId == WEAPONTYPE_UNUSED) {
                     projectWorldToHud(targetObjectTable[g_groundTargetLock].mapX, targetObjectTable[g_groundTargetLock].mapY, 0);
-                    setDrawColor(0x0f);
+                    setDrawColor(COLOR_WHITE);
                     drawTargetBox(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, 8, 0);
                 } else if (targetData[0].targetIndex == g_groundTargetLock) {
-                    drawStringActivePage("Primary Target", 236, 142, 0x0f);
+                    drawStringActivePage("Primary Target", 236, 142, COLOR_WHITE);
                 } else if (targetData[1].targetIndex == g_groundTargetLock) {
-                    drawStringActivePage("Secondary Target", 236, 142, 0x0f);
+                    drawStringActivePage("Secondary Target", 236, 142, COLOR_WHITE);
                 } else if (!(frameTick & 1) &&
                            ((g_difficultyTier < 2 && (unitSideTable[targetObjectTable[targetNo].nameIndex & 0x7f] & 0xc0) != 0) ||
                             (targetObjectTable[targetNo].flags & (TARGETF_NEUTRAL | TARGETF_FRIENDLY)) != 0 ||
                             (mapCellSides[((uint16)targetObjectTable[targetNo].mapX >> 11) +
                                           ((uint16)targetObjectTable[targetNo].mapY >> 11) * 16] &
                              1) != 0)) {
-                    drawStringActivePage("No Target", 252, 142, 0x0f);
+                    drawStringActivePage("No Target", 252, 142, COLOR_WHITE);
                 }
 
                 if (abs((int16)((g_ourHead + g_viewDirectionOffset) - g_targetBearing)) > 0x2000) {
@@ -565,6 +572,7 @@ void drawHudWorldOverlay(void) {
 
     g_axisStickInput1 = readAxisInput(1);
 
+    /* Box on the locked aircraft, and whether the selected weapon can hit it. */
     if (g_activeWeaponId == WEAPONTYPE_AIR_TO_AIR) {
         if (g_cameraViewKind == VIEW_COCKPIT) {
             if (!(g_airTargetLock & 0x80)) {
@@ -575,19 +583,19 @@ void drawHudWorldOverlay(void) {
 
                 if (vtxScratch.vproj.x.lo != -1) {
 
-                    setDrawColor(g_nightMode != 0 ? 8 : 0);
+                    setDrawColor(g_nightMode != 0 ? COLOR_DARKGRAY : COLOR_BLACK);
                     targetFlag = 0;
 
                     missileSpec = missiles[missleSpec[missileSpecIndex].weaponIdx].specIndex;
 
                     if (missleSpec[missileSpecIndex].ammo != 0 && sams[missileSpec].weaponClass == WCLASS_AIR_TO_AIR) {
-                        setDrawColor(0x0f);
+                        setDrawColor(COLOR_WHITE);
                         if (rangeApprox(vtxScratch.vproj.x.lo - 160, vtxScratch.vproj.y.lo - 56) < 48) {
                             if (-g_pointDepth >> 3 < sams[missileSpec].lockRange) {
                                 g_lockToneFlag = 1;
                                 targetFlag = 1;
                                 if (-g_pointDepth >> 1 >> 1 < sams[missileSpec].lockRange) {
-                                    setDrawColor(*(char *)&gfxModeUnset != 0 ? 0 : 0x0c);
+                                    setDrawColor(*(char *)&gfxModeUnset != 0 ? COLOR_BLACK : COLOR_LIGHTRED);
                                 }
                             }
                         }
@@ -612,15 +620,15 @@ void drawHudWorldOverlay(void) {
         drawMissileLock();
         buildRangeString(rangeApprox(playerPlaneTacmapX - mapPlaneList[targetNo].posX,
                                      playerMapYNow - mapPlaneList[targetNo].posY));
-        drawStringActivePage(stringBuffer, 244, 170, 0x0f);
+        drawStringActivePage(stringBuffer, 244, 170, COLOR_WHITE);
 
         trackNo = mapPlaneList[targetNo].spec;
         strcpy(stringBuffer, aircraftTypes[trackNo].name);
         strcat(stringBuffer, aircraftTypes[trackNo].altName);
-        drawStringActivePage(stringBuffer, 248, 134, 0x0f);
+        drawStringActivePage(stringBuffer, 248, 134, COLOR_WHITE);
 
         if (aircraftTypes[trackNo].modelId == -1 && !(frameTick & 1)) {
-            drawStringActivePage("No Target", 252, 140, 0x0f);
+            drawStringActivePage("No Target", 252, 140, COLOR_WHITE);
         }
 
         if (g_currentDetailValue != DETAIL_LOW && (frameTick & 1)) {
@@ -643,9 +651,12 @@ void drawHudWorldOverlay(void) {
                         g_scopeLineColor, g_frameRateScaling - g_scopeSweepTimer);
     }
 
+    /* Bomb sight: impact point, and range bars that close in on the locked target. */
     if (g_activeWeaponId == WEAPONTYPE_AIR_TO_GROUND && g_cameraViewKind == VIEW_COCKPIT) {
         samNum = missiles[missleSpec[missileSpecIndex].weaponIdx].specIndex;
 
+        // BUGFIX: pointX and pointY are only set when banked less than 45 degrees, but the range bars below always
+        // use them. The impact point should be computed regardless of the bank.
         if (samNum == SAM_IDX_FFBOMB && abs((int16)g_ourRoll) < 0x2000) {
             tmp = computeLoftAngle();
             throwRange = cosMul(tmp, g_altitude) / (sinMul(-tmp, 0x20) + 1);
@@ -656,10 +667,10 @@ void drawHudWorldOverlay(void) {
                 vtxScratch.vproj.x.lo = (sinMul(g_ourRoll, 96 - g_glidePathSymbolRow) << 2) / 3 + 160;
                 vtxScratch.vproj.y.lo = 96;
             } else {
-                setDrawColor(0x0c);
+                setDrawColor(COLOR_LIGHTRED);
                 drawTargetBox(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, 5, 1);
             }
-            setDrawColor(0x0f);
+            setDrawColor(COLOR_WHITE);
             drawHudViewLine(160, g_glidePathSymbolRow, vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo);
         }
 
@@ -678,11 +689,11 @@ void drawHudWorldOverlay(void) {
                 } else {
                     g_pointDepth = clampRange(computeMapTargetRange(g_groundTargetLock) >> 3, 0x0000, 0x0040);
                 }
-                setDrawColor(0x0c);
+                setDrawColor(COLOR_LIGHTRED);
                 drawViewportLine(159 - g_pointDepth, 33, 159 - g_pointDepth, 30);
                 drawViewportLine(g_pointDepth + 160, 33, g_pointDepth + 160, 30);
                 drawViewportLine(159 - g_pointDepth, 30, g_pointDepth + 160, 30);
-                setDrawColor(0x0f);
+                setDrawColor(COLOR_WHITE);
                 drawHudViewLine(vtxScratch.vproj.x.lo - 4, vtxScratch.vproj.y.lo, vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo - 4);
                 drawHudViewLine(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo - 4, vtxScratch.vproj.x.lo + 4, vtxScratch.vproj.y.lo);
                 drawHudViewLine(vtxScratch.vproj.x.lo + 4, vtxScratch.vproj.y.lo, vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo + 4);
@@ -733,9 +744,9 @@ void drawMissileLock(void) {
     int16 markX, markY;
     if (g_lockToneFlag != 0 && g_hudVisible != 0) {
         if (g_currentDrawPage != 0) {
-            drawStringActivePage("Missile Lock", 244, 150, 14);
+            drawStringActivePage("Missile Lock", 244, 150, COLOR_YELLOW);
         }
-        setDrawColor(14);
+        setDrawColor(COLOR_YELLOW);
         markX = 268;
         markY = 156;
         drawFullscreenLine(258, 156, 278, 156);

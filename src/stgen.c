@@ -400,6 +400,9 @@ restart_40a8:
         passCount = passCount + 1;
         if (999 < passCount) goto counterMore1k;
         do {
+            // BUGFIX: findOrPlaceItem() can return -1 for the fixed coordinates too (for both targets), but
+            // that is only checked for the random ones. It then reads targetObjectTable[-1], and should draw
+            // again instead.
             if (missionPick != -1) {
                 randIdx = randMul(targetCoordsCount[missionPick]);
                 targetData[0].targetIdx = findOrPlaceItem(targetCoordsXPtrs[missionPick][randIdx],
@@ -444,6 +447,8 @@ restart_40a8:
             }
         }
     }
+    // BUGFIX: a target without a base in range keeps the old baseIdx. This is only handled for the first target
+    // in Desert Storm. It should use the other target's base in all cases, and start over if neither has one.
     if (gameVars->theater != THEATER_DESERT_STORM) {
         sumDistance = (itemDistance(targetData[0].targetIdx, targetData[1].targetIdx) >> 6) + (baseDist[0] >> 6) + (baseDist[1] >> 6);
         if (((passCount + 740 < sumDistance) || (sumDistance < minDist)) && ((targetObjectTable[targetData[0].baseIdx].targetFlags & TARGETF_CARRIER) == 0)) {

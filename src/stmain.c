@@ -161,6 +161,8 @@ int main(void) {
 #else
     initialDifficulty = gameVars->difficulty;
     initialTheater = gameVars->theater;
+    /* A flown mission moves the pilot on to the next theater. After the last one the tour starts over
+       at a higher difficulty. */
     if (commonInfo->trainingFlag == 0 && gameVars->campaignProgress == 0 && gameVars->theater < NUM_THEATERS &&
         ++(gameVars->theater) == NUM_THEATERS) {
         gameVars->theater = THEATER_LIBYA;

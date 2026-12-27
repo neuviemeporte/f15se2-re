@@ -2,6 +2,7 @@
 #include "slot.h"
 #include <dos.h>
 #include "offsets.h"
+#include "const.h"
 #include "pointers.h"
 #include "log.h"
 #include "shared/common.h"
@@ -664,7 +665,7 @@ loop_top:
                                  "TIME: \x80");
             strcat(reportString, formatFlightTime(flightTimeTable[trackReplayPosition * 3], numBuf));
             drawStringAt(gfxPage, reportString, 240, 30);
-            gfx_setColor(0);
+            gfx_setColor(COLOR_BLACK);
             if (prevTrackX == 0 && prevTrackY == 0) {
                 drawFlightLine(flightRecords[0].mapX, flightRecords[0].mapY, flightRecords[trackReplayPosition].mapX, flightRecords[trackReplayPosition].mapY);
                 prevTrackX = flightRecords[trackReplayPosition].mapX;
@@ -692,7 +693,7 @@ done:
     if (!(flightRecords[trackReplayPosition].status & STATUS_TYPE_MASK)) {
         trackReplayPosition--;
     }
-    gfx_setColor(0);
+    gfx_setColor(COLOR_BLACK);
     if (prevTrackX == 0 && prevTrackY == 0) {
         drawFlightLine(flightRecords[0].mapX, flightRecords[0].mapY, flightRecords[trackReplayPosition].mapX, flightRecords[trackReplayPosition].mapY);
         prevTrackX = flightRecords[trackReplayPosition].mapX;
@@ -713,7 +714,7 @@ uint16 drawFlightPath(int16 *gfxPage, uint16 maxRecord) {
     (void)unusedJ;
     recordIdx = -1;
     while (++recordIdx, (flightRecords[recordIdx].status & STATUS_TYPE_MASK) != 0 && (uint16)recordIdx <= maxRecord) {
-        gfx_setColor(0);
+        gfx_setColor(COLOR_BLACK);
         if (recordIdx == 0) {
             plotMapPoint(flightRecords[0].mapX, flightRecords[0].mapY, 0, 0);
             prevX = flightRecords[0].mapX;

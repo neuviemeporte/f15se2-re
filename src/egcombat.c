@@ -49,8 +49,8 @@ void updateThreatTargeting(void) {
     (void)unusedI;
     (void)unusedJ;
 
-    switchIndicatorColor(0, 8);
-    switchIndicatorColor(1, 8);
+    switchIndicatorColor(0, COLOR_DARKGRAY);
+    switchIndicatorColor(1, COLOR_DARKGRAY);
     if (mapEvents[0].ttl != 0) {
         quarryPosX = mapEvents[0].mapX;
         quarryPosY = mapEvents[0].mapY;
@@ -66,6 +66,8 @@ void updateThreatTargeting(void) {
             newBearing = 0;
             mode = sams[samType].weaponClass;
 
+            /* Enemy missiles home on the player, unless a flare or chaff draws them away or the launcher
+               stops tracking. */
             if (rocketNo < 8) {
                 rocketNo = rocketNo; /* needed to match */
 
@@ -110,6 +112,7 @@ void updateThreatTargeting(void) {
                     g_projectiles[rocketNo].speed++;
             } else {
                 bestDist = 0x7fff;
+                /* The player's air-to-air missiles go for the nearest aircraft they can see. */
                 if (mode == WCLASS_AIR_TO_AIR) {
                     for (scan = 0; scan < mapPlanesNumber; scan++) {
                         if ((mapPlaneList[scan].flags.b[0] & AIRCRAFTF_PRESENT) &&
@@ -135,6 +138,7 @@ void updateThreatTargeting(void) {
                     g_projectiles[rocketNo].speed++;
                     newBearing = g_projectiles[rocketNo].heading;
                 }
+                /* Ground weapons go for the locked target, or else the nearest suitable one. */
                 if (mode == WCLASS_ANTI_RADAR || mode == WCLASS_AIR_TO_GROUND || mode == WCLASS_ANTI_SHIP || mode == WCLASS_GUIDED_BOMB) {
                     if (g_projectiles[rocketNo].targetLock == -1) {
                         for (scan = 0; scan < mapObjTotal; scan++) {
@@ -168,18 +172,22 @@ void updateThreatTargeting(void) {
                 }
             }
 
+            /* Cockpit warning lights and sound. */
             if (locked != 0 && rocketNo < 8 &&
                 abs(g_acqAimY - g_projectiles[rocketNo].heading) < 0x1000 && mapEvents[0].ttl == 0) {
                 if (mode <= WCLASS_HEAT_REAR && (frameTick & 2))
-                    switchIndicatorColor(1, 0xc);
+                    switchIndicatorColor(1, COLOR_LIGHTRED);
                 if (mode != WCLASS_HEAT_REAR && !(frameTick & 2))
-                    switchIndicatorColor(0, 0xe);
+                    switchIndicatorColor(0, COLOR_YELLOW);
                 if ((frameTick & 3) == 0 && bestDist < (uint16)(g_projectiles[rocketNo].speed << 5)) {
                     makeSound(SOUND_MISSILE_CLOSE, 1);
                     scheduleEventCheck(rocketNo, 2);
                 }
             }
 
+            /* Turn towards the target, within the turn rate. */
+            // BUGFIX: 0 is a valid bearing (due north), so a missile isn't steered while its target is exactly north
+            // of it. Only locked should be checked.
             if (newBearing != 0 && locked != 0) {
                 turnBy = newBearing - g_projectiles[rocketNo].heading;
                 if (rocketNo < 8)
@@ -236,6 +244,7 @@ void updateThreatTargeting(void) {
             if ((rocketNo & 3) == (frameTick & 3))
                 testWorldPosVisible(g_projectiles[rocketNo].mapX, g_projectiles[rocketNo].mapY, g_projectiles[rocketNo].alt);
 
+            /* Hit the ground or an object. Bombs still destroy a target that is close enough. */
             if (g_projectiles[rocketNo].alt < 0 || *(int8 *)&g_posVisibleFlag != 0) {
                 ourHitGridX = g_projectiles[rocketNo].mapX;
                 g_lastHitSitePosY = g_projectiles[rocketNo].mapY;
@@ -282,6 +291,7 @@ void updateThreatTargeting(void) {
                 }
             }
 
+            /* Hit the target. */
             if ((uint16)((abs(bestAlt - g_projectiles[rocketNo].alt) >> 5) + bestDist) <
                     (uint16)((g_projectiles[rocketNo].speed << 4) / g_frameRateScaling) &&
                 locked != 0) {
@@ -547,13 +557,15 @@ void fireMissile() {
     if (spec == 0) return;
     if (spec == -1) return;
 
+    // BUGFIX: the round is spent before looking for a free slot, so with four missiles already in flight it is
+    // lost without being fired.
     missleSpec[missileSpecIndex].ammo--;
 
     if (g_hudVisible != 0) {
-        setDrawColor(0);
+        setDrawColor(COLOR_BLACK);
         n = ammoNumX[missileSpecIndex];
         fillRectBoth(n - 1, 190, n + 2, 194);
-        drawNumber(missleSpec[missileSpecIndex].ammo, n, 190, 0x0c);
+        drawNumber(missleSpec[missileSpecIndex].ammo, n, 190, COLOR_LIGHTRED);
         strcpy(stringBuffer, missiles[weaponIdx].longName);
         strcat(stringBuffer, ":");
         strcat(stringBuffer, itoa(missleSpec[missileSpecIndex].ammo, g_numericTextScratch, 10));

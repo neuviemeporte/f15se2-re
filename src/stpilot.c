@@ -112,7 +112,7 @@ void updateHallfame() {
     screenBuf[2] = COLOR_WHITE;
     drawStringCentered(screenBuf, "Original Disk in drive.  Roster will not be saved.", 0, 100, 320);
     drawStringCentered(screenBuf, "Press a key to continue.", 0, 150, 320);
-    screenBuf[2] = COLOR_GRAY;
+    screenBuf[2] = COLOR_LIGHTGRAY;
     gfx_flipPage();
     misc_getKey();
     gfx_waitRetrace();
@@ -138,14 +138,14 @@ void printPilot(int16 pilotIdx) {
     xPos = (pilotIdx < PILOTS_PER_COLUMN) ? PILOT_COL_LEFT : PILOT_COL_RIGHT;
     yPos = ((pilotIdx & (PILOTS_PER_COLUMN - 1)) * PILOT_ROW_HEIGHT) + PILOT_TOP_MARGIN;
     clearRect(screenBuf, xPos, yPos - 1, xPos + PILOT_ENTRY_WIDTH, yPos + 32);
-    screenDesc.color = (pilotIdx == selectedPilotNo) ? COLOR_WHITE : COLOR_GRAY;
+    screenDesc.color = (pilotIdx == selectedPilotNo) ? COLOR_WHITE : COLOR_LIGHTGRAY;
     strcpy(stringBuffer, ranks[pilot->rank & 0xf]);
     Log(("printPilot(): strcpy %s", stringBuffer));
     strcat(stringBuffer, pilot->name);
     Log(("printPilot(): strcat %s", stringBuffer));
     drawStringCentered(screenBuf, stringBuffer, xPos, yPos, 144);
     Log(("printPilot(): drawn string %s", stringBuffer));
-    screenDesc.color = COLOR_RED;
+    screenDesc.color = COLOR_LIGHTRED;
     screenDesc.font = 4;
     my_ltoa(pilot->total_score, stringBuffer);
     Log(("printPilot(): ltoa 1 %ld -> %s, about to cat %s", pilot->total_score, stringBuffer, " ("));
@@ -221,10 +221,10 @@ void processPilotInput() {
             xPos = (prevIdx < PILOTS_PER_COLUMN) ? PILOT_COL_LEFT : PILOT_COL_RIGHT;
             yPos = ((prevIdx & (PILOTS_PER_COLUMN - 1)) * PILOT_ROW_HEIGHT) + PILOT_TOP_MARGIN;
             // looks like ChangeColor() from library.h?
-            gfx_switchColor(screenBuf, xPos, yPos, xPos + PILOT_ENTRY_WIDTH, yPos + PILOT_NAME_HEIGHT, COLOR_WHITE, COLOR_GRAY);
+            gfx_switchColor(screenBuf, xPos, yPos, xPos + PILOT_ENTRY_WIDTH, yPos + PILOT_NAME_HEIGHT, COLOR_WHITE, COLOR_LIGHTGRAY);
             xPos = (selectedPilotNo < PILOTS_PER_COLUMN) ? PILOT_COL_LEFT : PILOT_COL_RIGHT;
             yPos = ((selectedPilotNo & (PILOTS_PER_COLUMN - 1)) * PILOT_ROW_HEIGHT) + PILOT_TOP_MARGIN;
-            gfx_switchColor(screenBuf, xPos, yPos, xPos + PILOT_ENTRY_WIDTH, yPos + PILOT_NAME_HEIGHT, COLOR_GRAY, COLOR_WHITE);
+            gfx_switchColor(screenBuf, xPos, yPos, xPos + PILOT_ENTRY_WIDTH, yPos + PILOT_NAME_HEIGHT, COLOR_LIGHTGRAY, COLOR_WHITE);
         }
     Log(("processPilotInput(): returning, selected %d", selectedPilotNo));
 }

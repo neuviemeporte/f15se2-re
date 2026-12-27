@@ -267,6 +267,7 @@ void updateObjects(void) {
             if ((mapPlaneList[planeIdx].flags.b[0] & AIRCRAFTF_PRESENT) && mapPlaneList[planeIdx].speed != 0) {
                 mode = 0;
                 if (!(mapPlaneList[planeIdx].flags.b[0] & AIRCRAFTF_RETURNING)) {
+                    /* Alerted: go for the place where the player was last seen, or the decoy. */
                     if (g_threatActiveTimer != 0 && (!((mapPlaneList[planeIdx].flags.w) & (AIRCRAFTF_AWACS | AIRCRAFTF_ESCORT)) || g_threatActiveTimer > g_samShowTtl)) {
                         tgtX = aimPointX;
                         tgtY = aimPointY;
@@ -292,12 +293,15 @@ void updateObjects(void) {
                         }
                     }
 
+                    /* Now and then pick a new place to patrol, preferably in the direction of the player. */
                     if (((uint8)planeIdx * 8 + (uint8)missionFrameTick) & 0xbf) goto after_retarget;
                     if (!(mapPlaneList[planeIdx].flags.b[0] & AIRCRAFTF_AWACS)) {
                         leastScore = 0x7fff;
                         viewBearing = computeBearing(playerPlaneTacmapX - mapPlaneList[planeIdx].posX,
                                                      mapPlaneList[planeIdx].posY - playerMapYNow);
                         for (siteNum = 0; siteNum < 8; siteNum++) {
+                            // BUGFIX: this can give mapObjTotal, one past the last target. It should probably be
+                            // randomRange(mapObjTotal - 1) + 1.
                             tgtIdx = randomRange(mapObjTotal) + 1;
                             if (!(targetObjectTable[tgtIdx].flags & TARGETF_FRIENDLY)) {
                                 baseBearing = computeBearing(targetObjectTable[tgtIdx].mapX - mapPlaneList[planeIdx].posX,
@@ -333,6 +337,7 @@ void updateObjects(void) {
                     goto got_target;
                 }
 
+                /* Returning: fly to a point off the end of the runway, then along it. */
                 tgtX = targetObjectTable[mapPlaneList[planeIdx].objType].mapX;
                 if ((mapPlaneList[planeIdx].flags.w) & AIRCRAFTF_APPROACH) {
                     tgtZ = mapPlaneList[planeIdx].posX - tgtX;
@@ -379,6 +384,7 @@ void updateObjects(void) {
                     tracerTrailList[trackSlot].alt = mapPlaneList[planeIdx].alt;
 
                 after_missile_table:
+                    /* Dogfight: the maneuver depends on where the player is and which way both are heading. */
                     skillTier = clampRange((planeIdx & 3) + g_difficulty, 0, 2);
                     if (planeIdx == 0) skillTier = 1;
                     ledDir = mapPlaneList[planeIdx].heading.w;
@@ -425,6 +431,7 @@ void updateObjects(void) {
                     wantedCmd = 0x3000;
                 }
 
+                /* Bank, turn and pitch within what the type can do. */
                 wantedCmd = clampRange(wantedCmd, -aircraftTypes[g_threatSpec].maneuverability * 0x1000,
                                        aircraftTypes[g_threatSpec].maneuverability * 0x1000);
                 wantedCmd = clampRange(wantedCmd - mapPlaneList[planeIdx].bank.w,
@@ -546,6 +553,7 @@ void updateObjects(void) {
                     }
                 }
 
+                /* Roll out on the runway, then free the slot. The landing base's own aircraft take off again. */
                 if ((mapPlaneList[planeIdx].flags.w) & AIRCRAFTF_LANDED) {
                     mapPlaneList[planeIdx].bank.w = mapPlaneList[planeIdx].pitch = 0;
                     mapPlaneList[planeIdx].heading.w = (g_takeoffNorthDir == 1) ? 0 : (int16)0x8000;
@@ -564,6 +572,7 @@ void updateObjects(void) {
                     }
                 }
 
+                /* Low on fuel: return to the nearest enemy airfield. */
                 if (--mapPlaneList[planeIdx].timer == 0) {
                     mapPlaneList[planeIdx].flags.b[0] |= AIRCRAFTF_RETURNING;
                     leastScore = 0x7fff;
@@ -590,6 +599,7 @@ void updateObjects(void) {
                     fireAirThreat(planeIdx);
                 }
             } else {
+                /* Free slot: launch an aircraft from an airfield within range of the alert. */
                 if (((uint8)planeIdx & 7) == (((uint8)(missionFrameTick >> 4)) & 7)) {
                     if (planeIdx < mapPlanesNumber - 4) {
                         if (planeIdx != 0) {

@@ -11,6 +11,7 @@
 #include "egtypes.h"
 #include "egcode.h"
 #include "egdata.h"
+#include "const.h"
 #include "inttype.h"
 #include "struct.h"
 #include "slot.h"
@@ -374,7 +375,7 @@ static void NEAR drawPitchLadder(void) {
     g_clipMaxX = 160;
     g_clipMaxY = 76;
     gfx_setBlitOffset(gfx_getPresetOffset2()); /* the window starts at 80, 20 */
-    gfx_setColor(gfxModeUnset != 0 ? 0 : 7);
+    gfx_setColor(gfxModeUnset != 0 ? COLOR_BLACK : COLOR_LIGHTGRAY);
     for (i = 1; i < g_ladderPointCount; i++) {
         if (!g_ladder[i].isLine) continue;
         g_lineX1 = g_ladder[i - 1].x + 79;
@@ -405,7 +406,7 @@ void FAR drawInstrumentGaugesFar(void) {
     drawAltitudeTape();
 
     /* markers for the current speed, altitude and heading */
-    gfx_setColor(15);
+    gfx_setColor(COLOR_WHITE);
     gfx_drawLine(73, 56, 76, 56);
     gfx_drawLine(243, 56, 246, 56);
     gfx_drawLine(159, 20, 159, 22);
@@ -415,7 +416,7 @@ void FAR drawInstrumentGaugesFar(void) {
     /* the frame of the glass */
     gfx_drawLine(46, 96, 46, 15);
     gfx_drawLine(274, 96, 274, 15);
-    gfx_setColor(8);
+    gfx_setColor(COLOR_DARKGRAY);
     gfx_drawLine(45, 96, 45, 15);
     gfx_drawLine(275, 96, 275, 15);
     gfx_drawLine(275, 15, 232, 3);

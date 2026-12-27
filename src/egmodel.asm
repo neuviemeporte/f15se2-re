@@ -1104,6 +1104,8 @@ multiplyMatrix3x3Far proc far
     RETF
 multiplyMatrix3x3Far endp
 
+; BUGFIX: an entry that rounds to just past 1.0 or -1.0 wraps around to the opposite sign, which flips
+; that axis. The sums should be limited to +/-7FFFh.
 multiplyMatrix3x3 proc near
     MOV AX,[BX]
     IMUL WORD PTR [SI]

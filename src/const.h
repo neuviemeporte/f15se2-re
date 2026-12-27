@@ -100,11 +100,19 @@
 #define BEARING_WEST 0xC000
 
 /* color indices */
+#define COLOR_BLACK 0
+#define COLOR_BLUE 1
+#define COLOR_GREEN 2
+#define COLOR_CYAN 3
+#define COLOR_RED 4
+#define COLOR_LIGHTGRAY 7
+#define COLOR_DARKGRAY 8
+#define COLOR_LIGHTGREEN 0xa
+#define COLOR_LIGHTCYAN 0xb
+#define COLOR_LIGHTRED 0xc
+#define COLOR_FLAMING 0xd
+#define COLOR_YELLOW 0xe
 #define COLOR_WHITE 0xf
-#define COLOR_GRAY 7
-#define COLOR_RED 0xc
-#define COLOR_TITLE 1
-#define COLOR_COORDS 3
 
 #define WORLD_BUFSZ 750 // 750
 #define GRID_MAGIC 0x3232

@@ -223,6 +223,7 @@ int16 FAR multiplyMatrix3x3Far(const int16 *matA, const int16 *matB, int16 *resu
     for (row = 0; row < 3; row++) {
         for (col = 0; col < 3; col++) {
             sum = dotColumn(matB + col, matA[0], matA[1], matA[2]);
+            // BUGFIX: this wraps around just past 1.0 and -1.0, see multiplyMatrix3x3 in egmodel.asm.
             *result++ = HI16(sum);
         }
         matA += 3;

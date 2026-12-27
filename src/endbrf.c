@@ -257,6 +257,7 @@ void debriefMainLoop(void) {
 
     gameVars->hallOfFameEligible = 0;
 
+    /* Training missions don't count for the pilot's record. */
     if (commonInfo->trainingFlag == 0) {
         gameVars->hallOfFameEligible = totalPoints;
 

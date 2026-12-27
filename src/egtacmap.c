@@ -133,7 +133,7 @@ void renderHudFrame(int16 unused) {
         if (playerHitReceivedFlag != 0) {
             playerHitReceivedFlag = 0;
             if (!(g_cameraViewKind & VIEWF_EXTERNAL)) {
-                setDrawColor(0xd);
+                setDrawColor(COLOR_FLAMING);
                 fillRectBoth(0, 0, 319, 96);
                 gfx_setDacAnimCount(60);
             }
@@ -142,39 +142,39 @@ void renderHudFrame(int16 unused) {
         if (g_cameraViewKind == VIEW_COCKPIT && g_halfScaleRender == 0) {
             // draw stick position indicator
             if (!commonInfo->setupUseJoy) {
-                setDrawColor(0);
+                setDrawColor(COLOR_BLACK);
                 drawViewportLine(277, 83, 293, 83);
                 drawViewportLine(293, 83, 293, 95);
                 drawViewportLine(293, 95, 277, 95);
                 drawViewportLine(277, 95, 277, 83);
                 drawViewportLine(285, 89, 285, 89);
-                setDrawColor(0xf);
+                setDrawColor(COLOR_WHITE);
                 markerX = ((int16)(joyAxes[0] - 120) >> 4) + 285;
                 markerY = ((int16)((joyAxes[1] * 3) - 360) >> 6) + 89;
                 drawViewportLine(markerX - 1, markerY, markerX + 1, markerY);
                 drawViewportLine(markerX, markerY + 1, markerX, markerY - 1);
             }
             if (ownAircraftFlags & 0x200) {
-                setDrawColor(0xf);
+                setDrawColor(COLOR_WHITE);
                 drawViewportLine(156, 89, 164, 89);
                 drawViewportLine(160, 86, 160, 92);
             }
-            setDrawColor(g_nightMode != 0 ? 4 : 0);
+            setDrawColor(g_nightMode != 0 ? COLOR_RED : COLOR_BLACK);
             speedBarLen = clampRange((((g_minimumSafeSpeed - g_flightKnots) * 2) / 5) + 29, 0, 61);
             if (speedBarLen) drawViewportLine(72, 85 - speedBarLen, 72, 85);
             drawViewportLine(247, 56, 247, clampRange(-((g_climbDescentRate >> 4) - 56), 20, 85));
             if ((ownAircraftFlags & PLAYERF_GEAR_UP) == 0 && (frameTick & 1) != 0 && gameVars->flightRealism != 0 && g_climbDescentRate < 0) {
                 climbMarkerY = (((targetObjectTable[landingBaseIndex].flags & TARGETF_CARRIER ? 0x100 : 0x80) / gameVars->flightRealism) >> 4) + 56;
-                setDrawColor(0xf);
+                setDrawColor(COLOR_WHITE);
                 drawViewportLine(242, climbMarkerY - 2, 244, climbMarkerY);
                 drawViewportLine(242, climbMarkerY + 2, 244, climbMarkerY);
             }
             // stall warning display
             if (g_flightKnots < g_minimumSafeSpeed && surfaceGroundHeight != g_playerViewAlt && frameTick & 1) {
-                drawStringActivePage("stall warning", 132, 30, 0xf);
+                drawStringActivePage("stall warning", 132, 30, COLOR_WHITE);
             }
             if (g_activeWeaponId == WEAPONTYPE_UNUSED || g_activeWeaponId == WEAPONTYPE_AIR_TO_GROUND) {
-                setDrawColor(7);
+                setDrawColor(COLOR_LIGHTGRAY);
                 g_glidePathSymbolRow = (rollPitchTrim >> 6) + 56;
                 if (g_glidePathSymbolRow > 10 && g_glidePathSymbolRow < 111) {
                     blitSprite(154, g_glidePathSymbolRow - 4, 0x94, 21, 11, 7, 0xf);
@@ -188,7 +188,7 @@ void renderHudFrame(int16 unused) {
                     blitSprite(markerX - 6, markerY - 5, 0x91, 0x4, 0xd, 0xb, 0xe);
                 }
                 if (sams[missiles[missleSpec[missileSpecIndex].weaponIdx].specIndex].weaponClass == WCLASS_AIR_TO_AIR) {
-                    setDrawColor((uint8)gfxModeUnset != 0 ? 0xf : 7);
+                    setDrawColor((uint8)gfxModeUnset != 0 ? COLOR_WHITE : COLOR_LIGHTGRAY);
                     for (stepAngle = 0; stepAngle <= 0x100; stepAngle += 0x10) {
                         rawBearing = stepAngle << 8;
                         pointX = sinMul(rawBearing, 40) + 159;
@@ -199,21 +199,21 @@ void renderHudFrame(int16 unused) {
                     }
                 }
             }
-            drawNumber(g_flightKnots, 80, 54, 0xf);
+            drawNumber(g_flightKnots, 80, 54, COLOR_WHITE);
             if (g_altitude <= 20000) {
-                drawNumber(g_altitude < 100 ? g_altitude : (g_altitude / 5) * 5, 228, 54, 0xf);
+                drawNumber(g_altitude < 100 ? g_altitude : (g_altitude / 5) * 5, 228, 54, COLOR_WHITE);
             }
             if ((int16)g_timeAccelMode > 1) {
-                drawStringBothPages("ACCEL", 150, 4, 0xf);
+                drawStringBothPages("ACCEL", 150, 4, COLOR_WHITE);
             }
             if (ownAircraftFlags & PLAYERF_TRAINING) {
-                drawStringBothPages("TRAINING", 234, 16, 0xf);
+                drawStringBothPages("TRAINING", 234, 16, COLOR_WHITE);
             }
             if (g_autopilotAltitude != 0) {
-                drawStringBothPages("AUTOPILOT", 236, 90, 0xf);
+                drawStringBothPages("AUTOPILOT", 236, 90, COLOR_WHITE);
             }
             wayIconX = clampRange((((int16)(g_waypointAngle - g_ourHead) >> 6) / 3) + 159, 89, 229);
-            setDrawColor(0x0b);
+            setDrawColor(COLOR_LIGHTCYAN);
             drawViewportLine(wayIconX - 2, 15, wayIconX, 17);
             drawViewportLine(wayIconX, 17, wayIconX + 2, 15);
             drawViewportLine(wayIconX - 2, 15, wayIconX + 2, 15);
@@ -223,14 +223,14 @@ void renderHudFrame(int16 unused) {
         drawTacticalMap(g_currentDrawPage);
     }
     if (g_hudMsgTimer != 0 && ((g_cameraViewKind == VIEW_COCKPIT && g_halfScaleRender == 0) || (g_directorMode != 0))) {
-        drawStringActivePage(viewMessageText, -(((int16)strlen(viewMessageText) >> 1) - 40) * 4, 24, 0xf);
+        drawStringActivePage(viewMessageText, -(((int16)strlen(viewMessageText) >> 1) - 40) * 4, 24, COLOR_WHITE);
         g_hudMsgTimer--;
         if (g_autopilotEngaged == 1) {
             drawStringActivePage("Press any key to play", 120, 1, g_nightMode != 0 ? 0xe : 0);
         }
     }
     if (g_dirMsgTimer != 0 && g_cameraViewKind == VIEW_COCKPIT && g_halfScaleRender == 0) {
-        drawStringActivePage(hudMsgShown, -(((int16)strlen(hudMsgShown) >> 1) - 40) * 4, 90, 0xf);
+        drawStringActivePage(hudMsgShown, -(((int16)strlen(hudMsgShown) >> 1) - 40) * 4, 90, COLOR_WHITE);
         g_dirMsgTimer--;
     }
 }
@@ -638,9 +638,9 @@ void drawCenteredLabelBox(int16 panel, const char *text) {
         y = 104;
     }
     y -= 8;
-    setDrawColor(8);
+    setDrawColor(COLOR_DARKGRAY);
     fillRectBoth(x + 5, y, right - 5, y + 4);
-    drawStringBothPages(text, ((x + right) >> 1) - strlen(text) * 2, y, 11);
+    drawStringBothPages(text, ((x + right) >> 1) - strlen(text) * 2, y, COLOR_LIGHTCYAN);
 #endif
 }
 

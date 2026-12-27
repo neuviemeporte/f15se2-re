@@ -94,6 +94,9 @@ struct TileObject *findNearestTileObject(uint32 worldX, uint32 worldY) {
                             h <<= 2;
                             j <<= 2;
                         }
+                        // BUGFIX: bit 0x80 is set for the tile type, so it is also seen in other cells that use the same
+                        // tile. Nothing is found for those and g keeps the bit, which reads past the end of buf3d3 and
+                        // stores a wrong foundTile.id. It should be masked with 0x7f.
                         g = nextTileObj->shape;
                         if ((nextTileObj->shape & 0x80) != 0 &&
                             lookupTileEntry(c, f, i, k) != 0) {
@@ -127,6 +130,8 @@ struct TileObject *findNearestTileObject(uint32 worldX, uint32 worldY) {
     return 0;
 }
 
+// BUGFIX: there is no check for a full list. The 31st replaced object is written past the end of
+// addedTileList, over the variables that follow it.
 void addTileEntry(struct TileObject *rec, int16 value, char tag) {
     rec->shapeOff = value;
     rec->flag = tag;
@@ -233,6 +238,8 @@ void drawMapTiles(int16 originX, int16 originY, int16 zoomShift) {
                         nextTileObj = terrainTileStarts[mapDetailLevel][tileNum];
                         for (objNum = 0; matrix3dt[mapDetailLevel][tileNum] > objNum; objNum++) {
                             if (nextTileObj->z == 0) {
+                                // BUGFIX: shape needs & 0x7f, as in projectObjects(). Bit 0x80 is set once something in
+                                // this type of tile has been destroyed, and then this reads past the end of buf3d3.
                                 g_modelStreamPtr = (char FAR *)(g_world3dData + buf3d3[nextTileObj->shape]);
                                 drawMapTileObject(g_modelStreamPtr,
                                                   (nextTileObj->x >> (char)tacmapZoomShiftBits) + dotX,
