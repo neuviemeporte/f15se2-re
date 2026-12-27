@@ -51,7 +51,6 @@ struct PageDesc *unusedPagePtr = &unusedPageDesc;
 #endif
 
 int main(void) {
-    char unusedK[6];
     int16 unusedI0;
     uint16 FAR *sharedPtr;
     int16 initialTheater;
@@ -65,7 +64,6 @@ int main(void) {
     (void)unusedF;
     (void)unusedI;
     (void)unusedI0;
-    (void)unusedK;
 
     log_set_app("start");
     FP_SEG(freshStart) = SEG_LOWMEM;
@@ -195,10 +193,14 @@ int main(void) {
     gameVars->careerState = CAREER_ACTIVE;
     commonInfo->startDone = 1;
     /* Check if same diff and thea picked as last time */
-    if (gameVars->difficulty == initialDifficulty && gameVars->theater == initialTheater && missionPick == HISTORICAL_NONE && askRepeatMission() != 0)
-        goto doSrand;
-    gameVars->rand = rand();
-doSrand:
+    if (gameVars->difficulty == initialDifficulty && gameVars->theater == initialTheater && missionPick == HISTORICAL_NONE && askRepeatMission() != 0) {
+        /* Keep the seed, for the same mission. The room is that of a number as text, so this probably showed the seed. */
+        char unusedK[6];
+
+        (void)unusedK;
+    } else {
+        gameVars->rand = rand();
+    }
     srand(gameVars->rand);
     showDecodingMessage();
     loadWorldAndGenerateMission();

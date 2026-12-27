@@ -96,6 +96,8 @@ GLOBAL int16 currentViewBank;
 GLOBAL int16 mapFormatNumber;
 /* Which of mapPlaneList the escorts keep formation with, always -1 (none) */
 GLOBAL int16 escortAircraftSlot;
+/* Index into targetObjectTable for placing escorts. Nothing sets it. */
+GLOBAL int16 escortStartSiteIndex;
 /* Only end uses these two */
 GLOBAL char reportString[512];
 GLOBAL int16 worldBufLoaded;

@@ -1,33 +1,35 @@
 /* egframe.c - the mission as it runs: per-frame updates, decoys, gunfire, resupply, the director view, the event log and the world data */
+#include "comm.h"
+#include "const.h"
+#include "log.h"
+#include "offsets.h"
+#include "pointers.h"
+#include "slot.h"
+
+#include "egcode.h"
+#include "egdata.h"
+#include "egtypes.h"
+
 #include "eg3dmap.h"
 #include "eg3dview.h"
-#include "egcode.h"
 #include "egcombat.h"
-#include "egflight.h"
 #include "egdraw.h"
-#include "egdata.h" /* what comes before it affects the order of variables with the same hash, see tools/link_hash.py */
+#include "egflight.h"
 #include "egframe.h"
 #include "egkeys.h"
 #include "egmath.h"
+#include "egscope.h"
 #include "egtacmap.h"
 #include "egthreat.h"
-#include "egtypes.h"
-#include "egscope.h"
-#include "offsets.h"
-#include "pointers.h"
-#include "log.h"
-#include "slot.h"
-#include "const.h"
-#include "comm.h"
 
 #include <dos.h>
-#include <conio.h> /* not needed, but without it the order of those variables changes */
-#include <bios.h>
 #include <stdlib.h>
 #include <string.h>
 
-/* The position of the player in the last frame, with unusedOldYSnap. Nothing reads it */
-int16 unusedViewCopyXSnap;
+/* The Y of unusedViewCopyXSnap */
+int16 unusedOldYSnap;
+/* unusedEventFrameA from the previous frame */
+int16 unusedEventFramesBeforeB;
 /* Set at the start of a mission from the target slots, but nothing reads it */
 int16 unusedFrameSeed;
 int16 enemyThreatRating;
@@ -86,11 +88,10 @@ int16 resupplyCount = 1;
 int16 autoLandingActive = 0;
 int16 landingTimer = 0;
 
-/* The Y of unusedViewCopyXSnap */
-int16 unusedOldYSnap;
-/* unusedEventFrameA in the two frames before */
-int16 unusedEventFramesBeforeB;
+/* unusedEventFrameA from two frames ago */
 int16 unusedEventsFlagOldestFrame;
+/* The position of the player in the last frame, with unusedOldYSnap. Nothing reads it */
+int16 unusedViewCopyXSnap;
 
 void updateMission(void) {
     int16 unusedM;
@@ -279,11 +280,9 @@ void updateMission(void) {
         }
 
         /* Magic signature check, only done when the plane is moving? */
-        if ((char)frameTick == 0 && frameTick != 0) {
-            if (*((int32 HUGE *)commonInfo - 1) != COMM_MCB_VALUE_MAGIC) {
-                finalizeMission(OUTCOME_CRASHED);
-                exitCode = 0;
-            }
+        if ((char)frameTick == 0 && frameTick != 0 && *((int32 HUGE *)commonInfo - 1) != COMM_MCB_VALUE_MAGIC) {
+            finalizeMission(OUTCOME_CRASHED);
+            exitCode = 0;
         }
 
         /* Populate a newly chosen landing base: two patrol slots and two parked aircraft. */
@@ -550,7 +549,7 @@ void releaseDecoy(int16 decoyType) {
             showTopMessage(stringBuffer);
             strcpy(stringBuffer, name);
             strcat(stringBuffer, ":");
-            strcat(stringBuffer, itoa(decoyCount[decoyType], intStringTmp, 10));
+            strcat(stringBuffer, itoa(decoyCount[decoyType], numberBuf, 10));
             showBottomMessage(stringBuffer);
         }
         makeSound(SOUND_DECOY, 2);
@@ -606,7 +605,7 @@ void updateBulletsAndFire(void) {
     }
     if (triggerPressed) {
         strcpy(stringBuffer, "GUN:");
-        strcat(stringBuffer, itoa(gunAmmo, intStringTmp, 10));
+        strcat(stringBuffer, itoa(gunAmmo, numberBuf, 10));
         showBottomMessage(stringBuffer);
     }
 }
@@ -735,7 +734,7 @@ void finalizeMission(int16 outcome) {
 void directorViewObject(int16 viewObj, uint16 priority) {
     if (priority > directorMode) return;
     if (directorEventDeadline != -1) return;
-    viewTargetObj = viewObj;
+    viewTargetRef = viewObj;
     setDirectorView(VIEW_MISSILE, directorMode == 1 ? 3 : 4);
 }
 
@@ -758,7 +757,7 @@ void pickDemoView(void) {
     switch (randomRange(3)) {
     case 0:
         idx = randomRange(mapObjTotal - 3) + 3;
-        viewTargetObj = idx + VIEWOBJ_TARGET;
+        viewTargetRef = idx + VIEWOBJ_TARGET;
         curViewNo = VIEW_MISSILE;
         buildTargetLabel(idx);
         showTopMessage(stringBuffer);
@@ -767,7 +766,7 @@ void pickDemoView(void) {
         do {
             idx = randomRange(mapPlanesNumber);
         } while (mapPlaneList[idx].speed == 0);
-        viewTargetObj = idx + VIEWOBJ_AIRCRAFT;
+        viewTargetRef = idx + VIEWOBJ_AIRCRAFT;
         curViewNo = VIEW_MISSILE;
         strcpy(stringBuffer, aircraftTypes[mapPlaneList[idx].spec].name);
         strcat(stringBuffer, " on patrol");

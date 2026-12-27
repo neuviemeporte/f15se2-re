@@ -1540,7 +1540,7 @@ drawPrimitiveEdges endp
 
 drawModelDot:
     MOV AX,[_camTransYHi]
-    db 03Dh, 001h, 000h
+    CMP AX,word ptr 1
     JL short loc_19E7
     MOV [vtxDepth+2],AX
     MOV AX,[_camTransYLo]
@@ -1696,7 +1696,7 @@ loc_1B06:
     MOV [vtxDepth],AX
     MOV AX,[DI+offset DGROUP:sharedVtxDepth+2]
     ADC AX,[_camTransYHi]
-    db 03Dh, 001h, 000h
+    CMP AX,word ptr 1
     JL short loc_1B95
     MOV [vtxDepth+2],AX
     MOV DX,AX

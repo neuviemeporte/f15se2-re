@@ -10,6 +10,7 @@
  */
 #include "egcode.h"
 #include "egdata.h"
+#include "egdraw.h"
 #include "const.h"
 #include "inttype.h"
 #include "struct.h"

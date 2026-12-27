@@ -499,9 +499,10 @@ aWriteError: Data1 VAR 130c
 
 str_allocError: Data1 VAR 146e
 str_deallocError: Data1 VAR 1498
-dirDeltaX: Data1 VAR 14ae
-dirDeltaY: Data1 VAR 14c0
-gridLevelSize: Data1 VAR 14d6
+neighborX: Data1 VAR 14ae
+neighborY: Data1 VAR 14c0
+neighborOffset: Data1 VAR 14d2
+lodGridDim: Data1 VAR 14dc
 # LZW pic decoder state (picReadDataAndMakeDict / dictionaryLookup)
 dat_1518: Data1 VAR 1518
 dat_1519: Data1 VAR 1519
@@ -746,7 +747,7 @@ placedTileResult: Data1 VAR 4e10
 menuRowMissing: Data1 VAR 5cd1
 freshStart: Data1 VAR 628a
 targetData: Data1 VAR 628e
-escortHomeLocation: Data1 VAR 64ba
+escortStartSiteIndex: Data1 VAR 64ba
 hercMode: Data1 VAR 678c
 playerJetFinePosX: Data1 VAR 6a80
 hitTileObject: Data1 VAR 6a84

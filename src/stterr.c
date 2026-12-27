@@ -11,10 +11,13 @@
 uint32 scaleCoordToLod(int16, uint32);
 int16 lookupGridCell(int16, int16, int16);
 
-/* The cell itself and its neighbours */
-const int16 dirDeltaX[] = {-1, 1, 1, -1, 0, 1, 0, -1, 0};
-const int16 dirDeltaY[] = {1, 1, -1, -1, 1, 0, -1, 0, 0, -8192, -4096};
-const int16 gridLevelSize[] = {0, 0x1000, 0x2000, 0x400, 0x100, 0x40, 0x10, 4};
+/* The cell itself, which is the last one, and its neighbours */
+const int16 neighborX[9] = {-1, 1, 1, -1, 0, 1, 0, -1, 0};
+const int16 neighborY[9] = {1, 1, -1, -1, 1, 0, -1, 0, 0};
+/* How far away a neighbour is, by neighborX or neighborY + 2 */
+const int16 neighborOffset[5] = {-0x2000, -0x1000, 0, 0x1000, 0x2000};
+/* How many cells wide and high the map is at each scale */
+const int16 lodGridDim[5] = {0x400, 0x100, 0x40, 0x10, 4};
 
 struct TileObject *findNearestTileObject(int32 worldX, int32 worldY) {
     int16 offsetY, dist, stepX, stepY, level, cellX, i, cellY, objNum, distY, terrainX, tileNum;
@@ -29,15 +32,15 @@ struct TileObject *findNearestTileObject(int32 worldX, int32 worldY) {
             fx = scaleCoordToLod(level, worldY);
             terrainY = fx >> 0xc;
             cellY = (int16)fx & 0xfff;
-            stepX = dirDeltaX[i];
-            stepY = dirDeltaY[i];
-            offsetX = gridLevelSize[stepX] - cellX + 0x800;
-            offsetY = gridLevelSize[stepY] - cellY + 0x800;
+            stepX = neighborX[i];
+            stepY = neighborY[i];
+            offsetX = neighborOffset[stepX + 2] - cellX + 0x800;
+            offsetY = neighborOffset[stepY + 2] - cellY + 0x800;
             terrainY += stepY;
             tileNum = lookupGridCell(level, terrainX += stepX, terrainY);
             if (tileNum != -1) {
                 nextTileObj = terrainTileStarts[level][tileNum];
-                for (objNum = 0; tileObjectCounts[level][tileNum] > objNum; objNum++) {
+                for (objNum = 0; objNum < tileObjectCounts[level][tileNum]; objNum++) {
                     if (objTargetKind[nextTileObj->shape] != 0) {
                         distX = nextTileObj->x + offsetX;
                         distY = nextTileObj->y + offsetY;
@@ -87,7 +90,7 @@ uint32 scaleCoordToLod(int16 level, uint32 coord) {
 }
 
 int16 lookupGridCell(int16 level, int16 col, int16 row) {
-    if (col < 0 || row < 0 || col >= gridLevelSize[level + 3] || row >= gridLevelSize[level + 3])
+    if (col < 0 || row < 0 || col >= lodGridDim[level] || row >= lodGridDim[level])
         return -1;
     switch (level) {
     case 4:

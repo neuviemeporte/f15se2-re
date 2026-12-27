@@ -46,17 +46,15 @@ const int16 dirGridOffsetsHigh[8][15] = {
     {-2, -2, -1, -2, 0, -1, -2, 1, -1, -2, 2, -1, 1, 0, 0}};
 #endif
 
-struct NeighborSampling neighborSampling = {
-    {-1, 1, 1, -1, 0, 1, 0, -1, 0},
-    {1, 1, -1, -1, 1, 0, -1, 0, 0, -8192, -4096},
-    {0, 0x1000, 0x2000}};
+/* The cell itself, which is the last one, and its neighbours */
+const int16 neighborX[9] = {-1, 1, 1, -1, 0, 1, 0, -1, 0};
+const int16 neighborY[9] = {1, 1, -1, -1, 1, 0, -1, 0, 0};
+/* How far away a neighbour is, by neighborX or neighborY + 2 */
+const int16 neighborOffset[5] = {-0x2000, -0x1000, 0, 0x1000, 0x2000};
 /* lodEnabled: per-LOD enable flag for the secondary 3D grid, indexed by LOD
    level (0..4); every level is enabled. */
 const int16 lodEnabled[5] = {1, 1, 1, 1, 1};
 int16 objColorBase = 0;
-
-/* From egscene.asm. Declaring it in egcode.h changes the order of uninitialised variables. */
-int16 FAR transformAndCullObjectFar(int16, int16, int16);
 
 void drawTerrainObjects(int16 heading, int16 pitch, int32 worldX, int32 worldY, int32 worldZ) {
     uint16 facingOctant;
@@ -74,9 +72,7 @@ void drawTerrainObjects(int16 heading, int16 pitch, int32 worldX, int32 worldY, 
     worldY = projectedViewpoint.y;
     worldZ = projectedViewpoint.z;
     facingOctant = (uint16)(-heading + 0x1000) >> 13;
-    mapDetailLevel = (graphicsDetails != DETAIL_LOW) ? 4 : 3;
-    /* The start value needs its own line: relocations are ordered per 52 lines with code. */
-    for (; mapDetailLevel >= 1; mapDetailLevel--) {
+    for (mapDetailLevel = (graphicsDetails != DETAIL_LOW) ? 4 : 3; mapDetailLevel >= 1; mapDetailLevel--) {
         if (lodEnabled[mapDetailLevel] != 0) {
             scaled = scaleCoordToLod(mapDetailLevel, worldX);
             tileX = scaled >> 12;
@@ -104,7 +100,7 @@ void drawTerrainObjects(int16 heading, int16 pitch, int32 worldX, int32 worldY, 
 #endif
                         objLocalX = fracX - (ofsX << 12) - 0x800;
                         objLocalY = fracY - (ofsY << 12) - 0x800;
-                        objSizeClass = 7;
+                        objSizeClass.word = 7;
                         if (transformAndCullObjectFar(-objLocalX, -objLocalY, -objLocalZ) != 0) {
                             goto next_iter;
                         }
@@ -112,12 +108,16 @@ void drawTerrainObjects(int16 heading, int16 pitch, int32 worldX, int32 worldY, 
                         if (ringIdx == 9) {
                             break;
                         }
-                        if (mapDetailLevel != 4 && graphicsDetails < DETAIL_HIGH && ringIdx < 4) {
-                            goto next_iter;
+                        if (mapDetailLevel != 4) {
+                            if (graphicsDetails < DETAIL_HIGH) {
+                                if (ringIdx < 4) {
+                                    goto next_iter;
+                                }
+                            }
                         }
                         if (pitch < (int16)0xd555) {
-                            ofsX = neighborSampling.gridX[ringIdx];
-                            ofsY = neighborSampling.gridY[ringIdx];
+                            ofsX = neighborX[ringIdx];
+                            ofsY = neighborY[ringIdx];
                         } else {
                             ofsX = dirGridOffsets[facingOctant][ringIdx];
                             ofsY = dirGridOffsets[(facingOctant + 2) & 7][ringIdx];
@@ -127,37 +127,36 @@ void drawTerrainObjects(int16 heading, int16 pitch, int32 worldX, int32 worldY, 
                     }
                     setViewPosition(objLocalX, objLocalY, objLocalZ);
                     tileNum = lookupGridCell(mapDetailLevel, tileX + ofsX, tileY + ofsY);
-                    if (tileNum == -1) {
-                        goto next_iter;
-                    }
-                    if (ringIdx >= 4 || graphicsDetails >= DETAIL_HIGH) {
-                        objColorBase = (graphicsDetails == DETAIL_HIGH) ? 0 : (mapDetailLevel << 8);
-                        nextTileObj = terrainTileStarts[mapDetailLevel][tileNum];
-                        for (itemIdx = 0; itemIdx < tileObjectCounts[mapDetailLevel][tileNum]; itemIdx++) {
-                            if (nextTileObj->shape & TILESHAPE_REPLACED) {
-                                modelStreamPtr = world3dData + findReplacedTileObject(mapDetailLevel, itemIdx, tileX + ofsX, tileY + ofsY);
-                                if (modelStreamPtr == (char FAR *)world3dData) {
-                                    modelStreamPtr = world3dData + regionShapeOffsets[nextTileObj->shape & OBJECT_ID_MASK];
-                                }
-                            } else {
-                                modelStreamPtr = world3dData + regionShapeOffsets[nextTileObj->shape];
-                            }
-                            drawOrQueueObject(modelStreamPtr, 0, 0, 0,
-                                               nextTileObj->x,
-                                               nextTileObj->y,
-                                               nextTileObj->z);
-                            nextTileObj++;
-                            objColorBase++;
-                        }
-                    } else {
-                        if (mapDetailLevel == 4) {
+                    if (tileNum != -1) {
+                        if (ringIdx >= 4 || graphicsDetails >= DETAIL_HIGH) {
+                            objColorBase = (graphicsDetails == DETAIL_HIGH) ? 0 : (mapDetailLevel << 8);
                             nextTileObj = terrainTileStarts[mapDetailLevel][tileNum];
-                            modelStreamPtr = world3dData + regionShapeOffsets[nextTileObj->shape];
-                            objColorBase = 0x400;
-                            drawOrQueueObject(modelStreamPtr, 0, 0, 0,
-                                               nextTileObj->x,
-                                               nextTileObj->y,
-                                               nextTileObj->z);
+                            for (itemIdx = 0; itemIdx < tileObjectCounts[mapDetailLevel][tileNum]; itemIdx++) {
+                                if (nextTileObj->shape & TILESHAPE_REPLACED) {
+                                    modelStreamPtr = world3dData + findReplacedTileObject(mapDetailLevel, itemIdx, tileX + ofsX, tileY + ofsY);
+                                    if (modelStreamPtr == (char FAR *)world3dData) {
+                                        modelStreamPtr = world3dData + regionShapeOffsets[nextTileObj->shape & OBJECT_ID_MASK];
+                                    }
+                                } else {
+                                    modelStreamPtr = world3dData + regionShapeOffsets[nextTileObj->shape];
+                                }
+                                drawOrQueueObject(modelStreamPtr, 0, 0, 0,
+                                                   nextTileObj->x,
+                                                   nextTileObj->y,
+                                                   nextTileObj->z);
+                                nextTileObj++;
+                                objColorBase++;
+                            }
+                        } else {
+                            if (mapDetailLevel == 4) {
+                                nextTileObj = terrainTileStarts[mapDetailLevel][tileNum];
+                                modelStreamPtr = world3dData + regionShapeOffsets[nextTileObj->shape];
+                                objColorBase = 0x400;
+                                drawOrQueueObject(modelStreamPtr, 0, 0, 0,
+                                                   nextTileObj->x,
+                                                   nextTileObj->y,
+                                                   nextTileObj->z);
+                            }
                         }
                     }
                 next_iter:;

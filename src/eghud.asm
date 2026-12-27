@@ -721,7 +721,7 @@ loc_21a7_046e:
     mov [tapeText3X],AX
     call far ptr _gfx_copyBlock
     mov AX,[_ourPitch]
-    db 03Dh, 000h, 000h ; cmp AX,0 (force imm16 encoding)
+    cmp AX,word ptr 0
     jge loc_21a7_0489
     neg AX
 loc_21a7_0489:
@@ -761,7 +761,7 @@ loc_21a7_04c5:
 loc_21a7_04d8:
     mov AL,CH
     cbw
-    db 02Dh, 002h, 000h ; sub AX,2 (force imm16 encoding)
+    sub AX,word ptr 2
     mov [tapeCursorX],AX
     mov DX,AX
     mov CL,5h
@@ -821,7 +821,7 @@ loc_21a7_0564:
     mov word ptr [DI+offset DGROUP:compassTapeBuf+15Eh],BX
     mov word ptr [DI+offset DGROUP:compassTapeBuf+160h],BX
     mov AX,BX
-    db 005h, 005h, 000h ; add AX,5 (force imm16 encoding)
+    add AX,word ptr 5
     mov word ptr [DI+offset DGROUP:compassTapeBuf+15Ch],AX
     mov word ptr [DI+offset DGROUP:compassTapeBuf+162h],AX
     mov byte ptr [SI+offset DGROUP:compassTapeBuf+1CCh],3h
@@ -850,7 +850,7 @@ loc_21a7_05c0:
     mov word ptr [DI+offset DGROUP:compassTapeBuf+15Eh],BX
     mov word ptr [DI+offset DGROUP:compassTapeBuf+160h],BX
     mov AX,BX
-    db 02Dh, 005h, 000h ; sub AX,5 (force imm16 encoding)
+    sub AX,word ptr 5
     mov word ptr [DI+offset DGROUP:compassTapeBuf+15Ch],AX
     mov word ptr [DI+offset DGROUP:compassTapeBuf+162h],AX
     mov byte ptr [SI+offset DGROUP:compassTapeBuf+1CCh],3h
@@ -907,7 +907,7 @@ loc_21a7_0660:
     mov word ptr [DI+offset DGROUP:compassTapeBuf+162h],BX
     mov word ptr [DI+offset DGROUP:compassTapeBuf+164h],BX
     mov AX,BX
-    db 005h, 005h, 000h ; add AX,5 (force imm16 encoding)
+    add AX,word ptr 5
     mov word ptr [DI+offset DGROUP:compassTapeBuf+15Ch],AX
     mov word ptr [DI+offset DGROUP:compassTapeBuf+166h],AX
     mov byte ptr [SI+offset DGROUP:compassTapeBuf+1CCh],2h
@@ -943,7 +943,7 @@ loc_21a7_06d2:
     mov word ptr [DI+offset DGROUP:compassTapeBuf+162h],BX
     mov word ptr [DI+offset DGROUP:compassTapeBuf+164h],BX
     mov AX,BX
-    db 02Dh, 005h, 000h ; sub AX,5 (force imm16 encoding)
+    sub AX,word ptr 5
     mov word ptr [DI+offset DGROUP:compassTapeBuf+15Ch],AX
     mov word ptr [DI+offset DGROUP:compassTapeBuf+166h],AX
     mov byte ptr [SI+offset DGROUP:compassTapeBuf+1CCh],2h

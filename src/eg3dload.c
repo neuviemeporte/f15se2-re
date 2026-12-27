@@ -16,7 +16,8 @@
 #include <string.h>
 
 /* The objects of the map tiles */
-uint8 terrainObjBuf[4000];
+uint8 terrainObjBuf[MAX_TILE_DATA];
+#define TILE_OBJECT_AT(byteOffset) ((struct TileSceneObject *)(terrainObjBuf + (byteOffset)))
 int16 modelsSignatureFound;
 /* How many offsets photoPartOffsets got from the last photo file */
 size_t photoEntries;
@@ -204,21 +205,22 @@ void load3DT(char *fileName) {
         fread(tileObjectCounts[cat], 2, tileCounts[cat], diskFilePtr);
     }
     dataPos = 0;
-#define GET_MATRIX(BYTE_OFFSET) ((struct TileSceneObject *)(terrainObjBuf + BYTE_OFFSET))
     for (cat = 0; cat < 5; cat++) {
-        for (tile = 0; tileCounts[cat] > tile; tile++) {
-            terrainTileStarts[cat][tile] = GET_MATRIX(dataPos);
-            for (itemNum = 0; tileObjectCounts[cat][tile] > itemNum; itemNum++) {
+        for (tile = 0; tile < tileCounts[cat]; tile++) {
+            terrainTileStarts[cat][tile] = TILE_OBJECT_AT(dataPos);
+            for (itemNum = 0; itemNum < tileObjectCounts[cat][tile]; itemNum++) {
+                // BUGFIX: this only looks at where the object starts, so the last one can be written up to 4 bytes past the
+                // end of terrainObjBuf.
                 if (dataPos > MAX_TILE_DATA) {
                     // BUGFIX: the file isn't closed here either.
                     showLoadError("Too much tile data");
                     return;
                 }
-                fread(&GET_MATRIX(dataPos)->x, 2, 1, diskFilePtr);
-                fread(&GET_MATRIX(dataPos)->y, 2, 1, diskFilePtr);
-                fread(&GET_MATRIX(dataPos)->z, 2, 1, diskFilePtr);
+                fread(&TILE_OBJECT_AT(dataPos)->x, 2, 1, diskFilePtr);
+                fread(&TILE_OBJECT_AT(dataPos)->y, 2, 1, diskFilePtr);
+                fread(&TILE_OBJECT_AT(dataPos)->z, 2, 1, diskFilePtr);
                 fread(&shape, 2, 1, diskFilePtr);
-                GET_MATRIX(dataPos)->shape = (uint8)shape;
+                TILE_OBJECT_AT(dataPos)->shape = (uint8)shape;
                 dataPos += sizeof(struct TileSceneObject);
             }
         }

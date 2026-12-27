@@ -15,6 +15,7 @@ void runGameLoop();
 void gameMainLoop();
 int16 FAR fillPolygon(int16 fillColor, int16 pointCount, int16 *points, int16 edgeColor);
 int16 FAR drawFlatHorizon(int16);
+int16 FAR transformAndCullObjectFar(int16, int16, int16);
 int16 FAR advanceModelPointerLod();
 int16 FAR renderSortedListFar();
 int16 FAR findVisiblePlanesFar();

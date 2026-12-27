@@ -633,6 +633,7 @@ mapCellSides: Data1 VAR 4700
 targetData: Data1 VAR 4800
 reportString: Data1 VAR 4824
 mcgaVgaDisplayOn: Data1 VAR 4a24
+escortStartSiteIndex: Data1 VAR 4a26
 trackReplayPosition: Data1 VAR 4a28
 mapPlaneList: Data1 VAR 4a2a
 hercMode: Data1 VAR 4cfa

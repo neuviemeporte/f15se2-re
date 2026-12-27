@@ -242,12 +242,12 @@ void updateProjectiles(void) {
                 else
                     projectiles[rocketNo].alt |= 1;
             }
-            insideObjectCount &= 0xff00;
+            insideObjectCount.lo = 0;
             if ((rocketNo & 3) == (frameTick & 3))
                 testInsideObject(projectiles[rocketNo].mapX, projectiles[rocketNo].mapY, projectiles[rocketNo].alt);
 
             /* Hit the ground or an object. Bombs still destroy a target that is close enough. */
-            if (projectiles[rocketNo].alt < 0 || (insideObjectCount & 0xff) != 0) {
+            if (projectiles[rocketNo].alt < 0 || insideObjectCount.lo != 0) {
                 recentBlastSiteXPos = projectiles[rocketNo].mapX;
                 recentBlastSiteYPos = projectiles[rocketNo].mapY;
                 recentBlastSiteZPos = projectiles[rocketNo].alt;
@@ -379,17 +379,13 @@ int16 projectileCanTrack(int16 slot, int16 targetX, int16 targetY, int16 targetA
     }
     bearDiff = abs((int16)(seekerTargetBearing - projectiles[slot].heading));
     if (bearDiff > 0x1000 && weaponClass != WCLASS_RADAR_3) {
-        if (bearDiff > 0x6000 && slot < PROJECTILE_ENEMY_COUNT) {
-            if ((projectiles[slot].speed << 4) / framesPerSecond < targetDist) {
-                projectiles[slot].ttl = clampRange(projectiles[slot].ttl, 0, framesPerSecond << 4);
-            }
+        if (bearDiff > 0x6000 && slot < PROJECTILE_ENEMY_COUNT && (projectiles[slot].speed << 4) / framesPerSecond < targetDist) {
+            projectiles[slot].ttl = clampRange(projectiles[slot].ttl, 0, framesPerSecond << 4);
         }
         return 0;
     }
-    if (weaponClass == WCLASS_HEAT_REAR) {
-        if (abs((int16)(projectiles[slot].heading - ourHeading)) > 0x2000) {
-            return 0;
-        }
+    if (weaponClass == WCLASS_HEAT_REAR && abs((int16)(projectiles[slot].heading - ourHeading)) > 0x2000) {
+        return 0;
     }
     if (weaponClass == WCLASS_HEAT_REAR) {
         acqRange = targetDist;
@@ -425,9 +421,9 @@ void destroyAircraft(int16 objIdx) {
         debrisClimbRate = 0x80;
         eventType = EVENT_AIRCRAFT_SHOT_DOWN;
         logMissionEvent(eventType, (mapPlaneList[objIdx].flags & AIRCRAFTF_DETECTED_PLAYER ? EVENT_ARG_DETECTED_PLAYER : 0) + mapPlaneList[objIdx].spec);
-        /* A moving aircraft falls down first. */
-        if (mapPlaneList[objIdx].speed == 0) {
-            DEBUG_CHECK();
+        if (mapPlaneList[objIdx].speed != 0) {
+            /* A moving aircraft falls down first. */
+        } else {
             mapPlaneList[objIdx].flags &= AIRCRAFTF_PERSISTENT;
         }
     }
@@ -536,9 +532,7 @@ void damagePlayer(void) {
 
 void fireWeapon() {
     int16 spec, n, newIdx, weaponIdx;
-    if (abs(ourRoll) > 0x3000) return;
-    if (inLandingCorridor != 0) return;
-    if (ejected != 0) return;
+    if (abs(ourRoll) > 0x3000 || inLandingCorridor != 0 || ejected != 0) return;
 
     weaponIdx = weaponSlots[weaponSlotIndex].weaponIdx;
     spec = playerWeapons[weaponIdx].specIndex;
@@ -550,8 +544,7 @@ void fireWeapon() {
         return;
     }
 
-    if (spec == 0) return;
-    if (spec == -1) return;
+    if (spec == 0 || spec == -1) return;
 
     // BUGFIX: the round is spent before looking for a free slot, so with four missiles already in flight it is
     // lost without being fired.
@@ -564,7 +557,7 @@ void fireWeapon() {
         drawNumber(weaponSlots[weaponSlotIndex].ammo, n, 190, COLOR_LIGHTRED);
         strcpy(stringBuffer, playerWeapons[weaponIdx].longName);
         strcat(stringBuffer, ":");
-        strcat(stringBuffer, itoa(weaponSlots[weaponSlotIndex].ammo, intStringTmp, 10));
+        strcat(stringBuffer, itoa(weaponSlots[weaponSlotIndex].ammo, numberBuf, 10));
         showBottomMessage(stringBuffer);
     }
 
@@ -632,6 +625,6 @@ void fireWeapon() {
 }
 
 void testInsideObject(int16 mapX, int16 mapY, int16 alt) {
-    insideObjectCount &= 0xff00;
+    insideObjectCount.lo = 0;
     testInsideNearestObject((int32)mapX << WORLD_COORD_SHIFT, ((int32)MAP_SIZE - mapY) << WORLD_COORD_SHIFT, (int32)alt);
 }

@@ -313,88 +313,85 @@ void drawHudAndResolveGunfire(void) {
 
             // BUGFIX: hits are only tested for rounds that are on screen, so all others pass through everything,
             // including enemy rounds that come from behind. The test should not depend on what is drawn.
-            if (vtxScratch.vproj.x.lo != -1) {
-                if (prevX != -1) {
+            if (vtxScratch.vproj.x.lo != -1 && prevX != -1) {
+                dist = ((frameTick >> 1) - trackNo) & 7;
 
-                    dist = ((frameTick >> 1) - trackNo) & 7;
+                setDrawColor(trackNo < bulletEntryCount ? COLOR_FLAMING : COLOR_LIGHTRED);
+                drawViewportLine(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, prevX, prevY);
 
-                    setDrawColor(trackNo < bulletEntryCount ? COLOR_FLAMING : COLOR_LIGHTRED);
-                    drawViewportLine(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, prevX, prevY);
+                isHit = 0;
 
-                    isHit = 0;
+                if (trackNo < bulletEntryCount) {
+                    for (planeSlot = 0; planeSlot < mapPlanesNumber; planeSlot++) {
+                        if ((mapPlaneList[planeSlot].flags & (AIRCRAFTF_PRESENT | AIRCRAFTF_SHOT_DOWN)) == AIRCRAFTF_PRESENT) {
 
-                    if (trackNo < bulletEntryCount) {
-                        for (planeSlot = 0; planeSlot < mapPlanesNumber; planeSlot++) {
-                            if ((mapPlaneList[planeSlot].flags & (AIRCRAFTF_PRESENT | AIRCRAFTF_SHOT_DOWN)) == AIRCRAFTF_PRESENT) {
+                            dist = (abs(tracerTrailList[trackNo].alt -
+                                        mapPlaneList[planeSlot].alt) >>
+                                    WORLD_COORD_SHIFT) +
+                                   abs(tracerTrailList[trackNo].mapX -
+                                       mapPlaneList[planeSlot].mapX) +
+                                   abs(tracerTrailList[trackNo].mapY -
+                                       mapPlaneList[planeSlot].mapY);
+                            dist = abs(dist);
 
-                                dist = (abs(tracerTrailList[trackNo].alt -
-                                            mapPlaneList[planeSlot].alt) >>
-                                        5) +
-                                       abs(tracerTrailList[trackNo].mapX -
-                                           mapPlaneList[planeSlot].mapX) +
-                                       abs(tracerTrailList[trackNo].mapY -
-                                           mapPlaneList[planeSlot].mapY);
-                                dist = abs(dist);
+                            if (dist < gunSize / (difficulty + 1)) {
 
-                                if (dist < gunSize / (difficulty + 1)) {
+                                isHit = 1;
+                                mapPlaneList[planeSlot].flags |= AIRCRAFTF_NEAR_MISS;
+                                detonationAnimTimer = 1;
 
-                                    isHit = 1;
-                                    mapPlaneList[planeSlot].flags |= AIRCRAFTF_NEAR_MISS;
-                                    detonationAnimTimer = 1;
-
-                                    if (dist * 2 < gunSize / (difficulty + 1)) {
-                                        destroyAircraft(planeSlot);
-                                        strcat(stringBuffer, " destroyed by gunfire");
-                                        showTopMessage(stringBuffer);
-                                        detonationAnimTimer = 8;
-                                        tracerTrailList[trackNo].mapX = 0;
-                                    }
+                                if (dist * 2 < gunSize / (difficulty + 1)) {
+                                    destroyAircraft(planeSlot);
+                                    strcat(stringBuffer, " destroyed by gunfire");
+                                    showTopMessage(stringBuffer);
+                                    detonationAnimTimer = 8;
+                                    tracerTrailList[trackNo].mapX = 0;
                                 }
                             }
                         }
-                    } else {
-                        dist = (abs(tracerTrailList[trackNo].alt - scaledAltitude) >> WORLD_COORD_SHIFT) + abs(tracerTrailList[trackNo].mapX - jetCoarsePosX) + abs(tracerTrailList[trackNo].mapY - jetCoarsePosY);
-                        dist = abs(dist);
-                        if (dist < 0x20) {
-                            isHit = 1;
-                            showTopMessage("Hit by gunfire");
-                            if (0x20 / (4 - difficulty) > dist) {
-                                damagePlayer();
-                            }
+                    }
+                } else {
+                    dist = (abs(tracerTrailList[trackNo].alt - scaledAltitude) >> WORLD_COORD_SHIFT) + abs(tracerTrailList[trackNo].mapX - jetCoarsePosX) + abs(tracerTrailList[trackNo].mapY - jetCoarsePosY);
+                    dist = abs(dist);
+                    if (dist < 0x20) {
+                        isHit = 1;
+                        showTopMessage("Hit by gunfire");
+                        if (0x20 / (4 - difficulty) > dist) {
+                            damagePlayer();
                         }
                     }
+                }
 
-                    // BUGFIX: this also replaces the 8 set above when an aircraft is destroyed, so that explosion only lasts
-                    // one frame.
-                    if (isHit) {
+                // BUGFIX: this also replaces the 8 set above when an aircraft is destroyed, so that explosion only lasts
+                // one frame.
+                if (isHit) {
+                    recentBlastSiteXPos = tracerTrailList[trackNo].mapX;
+                    recentBlastSiteYPos = tracerTrailList[trackNo].mapY;
+                    recentBlastSiteZPos = tracerTrailList[trackNo].alt;
+                    detonationAnimTimer = -1;
+                }
+
+                if (tracerTrailList[trackNo].alt < 0) {
+                    if (detonationAnimTimer <= 0) {
                         recentBlastSiteXPos = tracerTrailList[trackNo].mapX;
                         recentBlastSiteYPos = tracerTrailList[trackNo].mapY;
                         recentBlastSiteZPos = tracerTrailList[trackNo].alt;
                         detonationAnimTimer = -1;
                     }
+                    tracerTrailList[trackNo].mapX = 0;
 
-                    if (tracerTrailList[trackNo].alt < 0) {
-                        if (detonationAnimTimer <= 0) {
-                            recentBlastSiteXPos = tracerTrailList[trackNo].mapX;
-                            recentBlastSiteYPos = tracerTrailList[trackNo].mapY;
-                            recentBlastSiteZPos = tracerTrailList[trackNo].alt;
-                            detonationAnimTimer = -1;
-                        }
-                        tracerTrailList[trackNo].mapX = 0;
+                    featureIdx = findOrPlaceTarget(recentBlastSiteXPos, recentBlastSiteYPos);
+                    if (featureIdx != -1 && !(targetObjectTable[featureIdx].flags & TARGETF_DESTROYED)) {
+                        pointX = (int16)(placedTileResult->x >> WORLD_COORD_SHIFT);
+                        pointY = MAP_SIZE - (int16)(placedTileResult->y >> WORLD_COORD_SHIFT);
 
-                        featureIdx = findOrPlaceTarget(recentBlastSiteXPos, recentBlastSiteYPos);
-                        if (featureIdx != -1 && !(targetObjectTable[featureIdx].flags & TARGETF_DESTROYED)) {
-                            pointX = (int16)(placedTileResult->x >> WORLD_COORD_SHIFT);
-                            pointY = MAP_SIZE - (int16)(placedTileResult->y >> WORLD_COORD_SHIFT);
-
-                            if (rangeApprox(recentBlastSiteXPos - pointX, recentBlastSiteYPos - pointY) < 24 / (difficulty + 2) &&
-                                (targetObjectTable[featureIdx].objectIdx & OBJECT_ID_MASK) != (uint8)groundWreckageObjectShape[0]) {
-                                destroyGroundTarget(featureIdx);
-                                strcat(stringBuffer, " destroyed by gunfire");
-                                showTopMessage(stringBuffer);
-                                detonationAnimTimer = 8;
-                                recentBlastSiteZPos = 0;
-                            }
+                        if (rangeApprox(recentBlastSiteXPos - pointX, recentBlastSiteYPos - pointY) < 24 / (difficulty + 2) &&
+                            (targetObjectTable[featureIdx].objectIdx & OBJECT_ID_MASK) != (uint8)groundWreckageObjectShape[0]) {
+                            destroyGroundTarget(featureIdx);
+                            strcat(stringBuffer, " destroyed by gunfire");
+                            showTopMessage(stringBuffer);
+                            detonationAnimTimer = 8;
+                            recentBlastSiteZPos = 0;
                         }
                     }
                 }
@@ -441,55 +438,50 @@ void drawHudAndResolveGunfire(void) {
     hasLock = 0;
 
     /* Box on the locked ground target, and whether the selected weapon can hit it. */
-    if (curCombatMode == WEAPONTYPE_AIR_TO_GROUND) {
-        if (curViewNo == VIEW_COCKPIT) {
-            if (groundTargetLock >= 0) {
+    if (curCombatMode == WEAPONTYPE_AIR_TO_GROUND && curViewNo == VIEW_COCKPIT && groundTargetLock >= 0) {
+        projectWorldToHud(targetObjectTable[groundTargetLock].mapX, targetObjectTable[groundTargetLock].mapY, 0);
 
-                projectWorldToHud(targetObjectTable[groundTargetLock].mapX, targetObjectTable[groundTargetLock].mapY, 0);
+        missileSpec = playerWeapons[weaponSlots[weaponSlotIndex].weaponIdx].specIndex;
 
-                missileSpec = playerWeapons[weaponSlots[weaponSlotIndex].weaponIdx].specIndex;
+        if (missileSpec == WEAPONSPEC_LGBOMB && computeMapTargetRange(groundTargetLock) < (scaledAltitude >> WORLD_COORD_SHIFT) * 5 && screenProjectedDist < 0) {
+            hasLock = 1;
+        }
 
-                if (missileSpec == WEAPONSPEC_LGBOMB && computeMapTargetRange(groundTargetLock) < (scaledAltitude >> WORLD_COORD_SHIFT) * 5 && screenProjectedDist < 0) {
-                    hasLock = 1;
-                }
+        if (vtxScratch.vproj.x.lo != -1) {
 
-                if (vtxScratch.vproj.x.lo != -1) {
+            setDrawColor(nightMode != 0 ? COLOR_DARKGRAY : COLOR_BLACK);
+            targetFlag = 0;
 
-                    setDrawColor(nightMode != 0 ? COLOR_DARKGRAY : COLOR_BLACK);
-                    targetFlag = 0;
+            canFit = weaponEffectOnTarget(weaponSlots[weaponSlotIndex].weaponIdx, groundTargetLock) != 0 ? 4 : 0;
 
-                    canFit = weaponEffectOnTarget(weaponSlots[weaponSlotIndex].weaponIdx, groundTargetLock) != 0 ? 4 : 0;
-
-                    // BUGFIX: this compares the weaponSpecs[] index, and 4 is the SA-10, which the player never carries.
-                    // It should probably be weaponSpecs[missileSpec].weaponClass != WCLASS_ANTI_RADAR, as the HARM
-                    // only homes in on active targets.
-                    if (canFit != 0 && (missileSpec != 4 || targetObjectTable[groundTargetLock].threatType != 0)) {
-                        if (weaponSlots[weaponSlotIndex].ammo != 0) {
-                            setDrawColor(COLOR_WHITE);
-                            if ((rangeApprox(vtxScratch.vproj.x.lo - 160, vtxScratch.vproj.y.lo - 56) < 48 || hasLock != 0) &&
-                                -screenProjectedDist / 7 < weaponSpecs[missileSpec].lockRange &&
-                                weaponSpecs[missileSpec].weaponClass != WCLASS_AIR_TO_AIR) {
-                                if (weaponSpecs[missileSpec].weaponClass != WCLASS_GUIDED_BOMB || hasLock != 0) {
-                                    hasLock = 1;
-                                    targetFlag = 1;
-                                    if (weaponSpecs[missileSpec].lockRange > (-screenProjectedDist >> 1 >> 1)) {
-                                        setDrawColor((uint8)gfxModeUnset != 0 ? COLOR_BLACK : COLOR_LIGHTRED);
-                                    }
-                                }
-                            } else {
-                                hasLock = 0;
+            // BUGFIX: this compares the weaponSpecs[] index, and 4 is the SA-10, which the player never carries.
+            // It should probably be weaponSpecs[missileSpec].weaponClass != WCLASS_ANTI_RADAR, as the HARM
+            // only homes in on active targets.
+            if (canFit != 0 && (missileSpec != 4 || targetObjectTable[groundTargetLock].threatType != 0)) {
+                if (weaponSlots[weaponSlotIndex].ammo != 0) {
+                    setDrawColor(COLOR_WHITE);
+                    if ((rangeApprox(vtxScratch.vproj.x.lo - 160, vtxScratch.vproj.y.lo - 56) < 48 || hasLock != 0) &&
+                        -screenProjectedDist / 7 < weaponSpecs[missileSpec].lockRange &&
+                        weaponSpecs[missileSpec].weaponClass != WCLASS_AIR_TO_AIR) {
+                        if (weaponSpecs[missileSpec].weaponClass != WCLASS_GUIDED_BOMB || hasLock != 0) {
+                            hasLock = 1;
+                            targetFlag = 1;
+                            if (weaponSpecs[missileSpec].lockRange > (-screenProjectedDist >> 2)) {
+                                setDrawColor(gfxModeUnset != 0 ? COLOR_BLACK : COLOR_LIGHTRED);
                             }
                         }
                     } else {
-                        if (missileSpec != -1) {
-                            setDrawColor(nightMode != 0 ? COLOR_DARKGRAY : COLOR_BLACK);
-                        }
                         hasLock = 0;
                     }
-
-                    drawTargetBox(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, canFit != 0 ? canFit + 5 : 9, targetFlag);
                 }
+            } else {
+                if (missileSpec != -1) {
+                    setDrawColor(nightMode != 0 ? COLOR_DARKGRAY : COLOR_BLACK);
+                }
+                hasLock = 0;
             }
+
+            drawTargetBox(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, canFit != 0 ? canFit + 5 : 9, targetFlag);
         }
     }
 
@@ -502,83 +494,71 @@ void drawHudAndResolveGunfire(void) {
     pageFront->textMode = TEXTMODE_OPAQUE_CGA;
     pageBack->textMode = TEXTMODE_OPAQUE_CGA;
 
-    if (rightPanelState == PANEL_TRACKCAM) {
-        if (curCombatMode == WEAPONTYPE_AIR_TO_GROUND || curCombatMode == WEAPONTYPE_UNUSED) {
-            if (groundTargetLock != -1) {
+    if (rightPanelState == PANEL_TRACKCAM && (curCombatMode == WEAPONTYPE_AIR_TO_GROUND || curCombatMode == WEAPONTYPE_UNUSED) && groundTargetLock != -1) {
+        targetNo = groundTargetLock & TARGETLOCK_MASK;
 
-                targetNo = groundTargetLock & TARGETLOCK_MASK;
+        drawTargetView(getTargetShape(targetNo), targetObjectTable[targetNo].mapX, targetObjectTable[targetNo].mapY,
+                       0, 0, 0, 0, 1, -1);
+        drawMissileLock();
+        buildRangeString(computeMapTargetRange(targetNo));
+        drawStringActivePage(stringBuffer, 244, 170, COLOR_WHITE);
 
-                drawTargetView(getTargetShape(targetNo), targetObjectTable[targetNo].mapX, targetObjectTable[targetNo].mapY,
-                               0, 0, 0, 0, 1, -1);
-                drawMissileLock();
-                buildRangeString(computeMapTargetRange(targetNo));
-                drawStringActivePage(stringBuffer, 244, 170, COLOR_WHITE);
+        strcpy(stringBuffer, placeNames[targetObjectTable[targetNo].objectIdx & OBJECT_ID_MASK]);
+        drawStringActivePage(stringBuffer, 268 - (int16)strlen(stringBuffer) * 2, 130, COLOR_WHITE);
 
-                strcpy(stringBuffer, placeNames[targetObjectTable[targetNo].objectIdx & OBJECT_ID_MASK]);
-                drawStringActivePage(stringBuffer, 268 - (int16)strlen(stringBuffer) * 2, 130, COLOR_WHITE);
+        if ((int16)strlen(placeNames[targetObjectTable[targetNo].placeIdx]) != 0) {
+            strcpy(stringBuffer,
+                   strlen(placeNames[targetObjectTable[targetNo].objectIdx & OBJECT_ID_MASK]) != 0 ? " at " : "");
+            strcat(stringBuffer, placeNames[targetObjectTable[targetNo].placeIdx]);
+            drawStringActivePage(stringBuffer, 268 - (int16)strlen(stringBuffer) * 2, 136, COLOR_WHITE);
+        }
 
-                if ((int16)strlen(placeNames[targetObjectTable[targetNo].placeIdx]) != 0) {
-                    strcpy(stringBuffer,
-                           strlen(placeNames[targetObjectTable[targetNo].objectIdx & OBJECT_ID_MASK]) != 0 ? " at " : "");
-                    strcat(stringBuffer, placeNames[targetObjectTable[targetNo].placeIdx]);
-                    drawStringActivePage(stringBuffer, 268 - (int16)strlen(stringBuffer) * 2, 136, COLOR_WHITE);
-                }
+        if (curCombatMode == WEAPONTYPE_UNUSED) {
+            projectWorldToHud(targetObjectTable[groundTargetLock].mapX, targetObjectTable[groundTargetLock].mapY, 0);
+            setDrawColor(COLOR_WHITE);
+            drawTargetBox(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, 8, 0);
+        } else if (targetData[0].targetIdx == groundTargetLock) {
+            drawStringActivePage("Primary Target", 236, 142, COLOR_WHITE);
+        } else if (targetData[1].targetIdx == groundTargetLock) {
+            drawStringActivePage("Secondary Target", 236, 142, COLOR_WHITE);
+        } else if (!(frameTick & 1) &&
+                   ((difficultyTier < 2 && (unitSideTable[targetObjectTable[targetNo].objectIdx & OBJECT_ID_MASK] & (UNITSIDE_FRIENDLY | UNITSIDE_RESTRICTED)) != 0) ||
+                    (targetObjectTable[targetNo].flags & (TARGETF_NEUTRAL | TARGETF_FRIENDLY)) != 0 ||
+                    (mapCellSides[targetObjectTable[targetNo].mapY >> MAP_CELL_SHIFT][targetObjectTable[targetNo].mapX >> MAP_CELL_SHIFT] & MAPCELL_NO_TARGETS) != 0)) {
+            drawStringActivePage("No Target", 252, 142, COLOR_WHITE);
+        }
 
-                if (curCombatMode == WEAPONTYPE_UNUSED) {
-                    projectWorldToHud(targetObjectTable[groundTargetLock].mapX, targetObjectTable[groundTargetLock].mapY, 0);
-                    setDrawColor(COLOR_WHITE);
-                    drawTargetBox(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, 8, 0);
-                } else if (targetData[0].targetIdx == groundTargetLock) {
-                    drawStringActivePage("Primary Target", 236, 142, COLOR_WHITE);
-                } else if (targetData[1].targetIdx == groundTargetLock) {
-                    drawStringActivePage("Secondary Target", 236, 142, COLOR_WHITE);
-                } else if (!(frameTick & 1) &&
-                           ((difficultyTier < 2 && (unitSideTable[targetObjectTable[targetNo].objectIdx & OBJECT_ID_MASK] & (UNITSIDE_FRIENDLY | UNITSIDE_RESTRICTED)) != 0) ||
-                            (targetObjectTable[targetNo].flags & (TARGETF_NEUTRAL | TARGETF_FRIENDLY)) != 0 ||
-                            (mapCellSides[targetObjectTable[targetNo].mapY >> MAP_CELL_SHIFT][targetObjectTable[targetNo].mapX >> MAP_CELL_SHIFT] & MAPCELL_NO_TARGETS) != 0)) {
-                    drawStringActivePage("No Target", 252, 142, COLOR_WHITE);
-                }
-
-                if (abs((int16)((ourHeading + eyeDirectionDelta) - targetDir)) > 0x2000) {
-                    groundTargetLock = -1;
-                }
-            }
+        if (abs((int16)((ourHeading + eyeDirectionDelta) - targetDir)) > 0x2000) {
+            groundTargetLock = -1;
         }
     }
 
     buttonPressed = readButton(1);
 
     /* Box on the locked aircraft, and whether the selected weapon can hit it. */
-    if (curCombatMode == WEAPONTYPE_AIR_TO_AIR) {
-        if (curViewNo == VIEW_COCKPIT) {
-            if (!(airTargetLock & TARGETLOCK_NEXT)) {
+    if (curCombatMode == WEAPONTYPE_AIR_TO_AIR && curViewNo == VIEW_COCKPIT && !(airTargetLock & TARGETLOCK_NEXT)) {
+        projectWorldToHud(mapPlaneList[airTargetLock].mapX,
+                          mapPlaneList[airTargetLock].mapY,
+                          mapPlaneList[airTargetLock].alt);
 
-                projectWorldToHud(mapPlaneList[airTargetLock].mapX,
-                                  mapPlaneList[airTargetLock].mapY,
-                                  mapPlaneList[airTargetLock].alt);
+        if (vtxScratch.vproj.x.lo != -1) {
 
-                if (vtxScratch.vproj.x.lo != -1) {
+            setDrawColor(nightMode != 0 ? COLOR_DARKGRAY : COLOR_BLACK);
+            targetFlag = 0;
 
-                    setDrawColor(nightMode != 0 ? COLOR_DARKGRAY : COLOR_BLACK);
-                    targetFlag = 0;
+            missileSpec = playerWeapons[weaponSlots[weaponSlotIndex].weaponIdx].specIndex;
 
-                    missileSpec = playerWeapons[weaponSlots[weaponSlotIndex].weaponIdx].specIndex;
-
-                    if (weaponSlots[weaponSlotIndex].ammo != 0 && weaponSpecs[missileSpec].weaponClass == WCLASS_AIR_TO_AIR) {
-                        setDrawColor(COLOR_WHITE);
-                        if (rangeApprox(vtxScratch.vproj.x.lo - 160, vtxScratch.vproj.y.lo - 56) < 48) {
-                            if (-screenProjectedDist >> 3 < weaponSpecs[missileSpec].lockRange) {
-                                hasLock = 1;
-                                targetFlag = 1;
-                                if (-screenProjectedDist >> 1 >> 1 < weaponSpecs[missileSpec].lockRange) {
-                                    setDrawColor((uint8)gfxModeUnset != 0 ? COLOR_BLACK : COLOR_LIGHTRED);
-                                }
-                            }
-                        }
+            if (weaponSlots[weaponSlotIndex].ammo != 0 && weaponSpecs[missileSpec].weaponClass == WCLASS_AIR_TO_AIR) {
+                setDrawColor(COLOR_WHITE);
+                if (rangeApprox(vtxScratch.vproj.x.lo - 160, vtxScratch.vproj.y.lo - 56) < 48 && -screenProjectedDist >> 3 < weaponSpecs[missileSpec].lockRange) {
+                    hasLock = 1;
+                    targetFlag = 1;
+                    if (-screenProjectedDist >> 2 < weaponSpecs[missileSpec].lockRange) {
+                        setDrawColor(gfxModeUnset != 0 ? COLOR_BLACK : COLOR_LIGHTRED);
                     }
-                    drawTargetBox(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, 9, targetFlag);
                 }
             }
+            drawTargetBox(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, 9, targetFlag);
         }
     }
 
@@ -750,9 +730,9 @@ void buildRangeString(int16 rangeRaw) {
     (void)unused;
 
     strcpy(stringBuffer, "Range ");
-    strcat(stringBuffer, itoa(rangeRaw >> 6, intStringTmp, 10));
+    strcat(stringBuffer, itoa(rangeRaw >> 6, numberBuf, 10));
     strcat(stringBuffer, ".");
-    strcat(stringBuffer, itoa((rangeRaw & 0x3f) * 2 / 13, intStringTmp, 10));
+    strcat(stringBuffer, itoa((rangeRaw & 0x3f) * 2 / 13, numberBuf, 10));
     strcat(stringBuffer, " km");
 }
 
@@ -794,7 +774,7 @@ void projectWorldToHud(int16 mapX, int16 mapY, int16 alt) {
 
     vtxScratch.vproj.x.lo = (int16)((eyeX << 8) / eyeZ) + 160;
     vtxScratch.vproj.y.lo = (int16)((eyeY << 8) / eyeZ);
-    vtxScratch.vproj.y.lo -= vtxScratch.vproj.y.lo >> 1 >> 1;
+    vtxScratch.vproj.y.lo -= vtxScratch.vproj.y.lo >> 2;
     vtxScratch.vproj.y.lo += (pageFront->clipBottom == SCREEN_MAXY) ? 100 : 56;
 
     screenProjectedDist = (int16)(eyeZ >> 3);

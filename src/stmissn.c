@@ -146,8 +146,10 @@ selectTheater:
             memset(menuRowMissing, 0, sizeof(menuRowMissing));
 
             do {
-                if ((missionPick = selectMissionMenuItem(missHistorical1Names, missHistorical1Desc, missionStr, 4)) != 4) break;
-            } while ((missionPick = selectMissionMenuItem(missHistorical2Names, missHistorical2Desc, missionStr, 4) + 4) == 8);
+                missionPick = selectMissionMenuItem(missHistorical1Names, missHistorical1Desc, missionStr, 4);
+                if (missionPick != 4) break;
+                missionPick = selectMissionMenuItem(missHistorical2Names, missHistorical2Desc, missionStr, 4) + 4;
+            } while (missionPick == 8);
         }
     }
 }

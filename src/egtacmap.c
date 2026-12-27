@@ -182,7 +182,7 @@ void renderHudFrame(int16 unused) {
                     blitSprite(markerX - 6, markerY - 5, 0x91, 0x4, 0xd, 0xb, 0xe);
                 }
                 if (weaponSpecs[playerWeapons[weaponSlots[weaponSlotIndex].weaponIdx].specIndex].weaponClass == WCLASS_AIR_TO_AIR) {
-                    setDrawColor((uint8)gfxModeUnset != 0 ? COLOR_WHITE : COLOR_LIGHTGRAY);
+                    setDrawColor(gfxModeUnset != 0 ? COLOR_WHITE : COLOR_LIGHTGRAY);
                     for (stepAngle = 0; stepAngle <= 0x100; stepAngle += 0x10) {
                         rawBearing = stepAngle << 8;
                         pointX = sinMul(rawBearing, 40) + 159;
@@ -212,7 +212,7 @@ void renderHudFrame(int16 unused) {
             drawViewportLine(wayIconX, 17, wayIconX + 2, 15);
             drawViewportLine(wayIconX - 2, 15, wayIconX + 2, 15);
         } else {
-            DEBUG_CHECK();
+            /* Empty in the original too */
         }
         drawRadarScope(currentBufPage);
     }
@@ -331,13 +331,13 @@ void redrawTacMap(int16 centerX, int16 centerY) {
         }
         if (((targetObjectTable[targetIdx].flags & (TARGETF_AIRFIELD | TARGETF_DESTROYED | TARGETF_FRIENDLY)) == (TARGETF_AIRFIELD | TARGETF_FRIENDLY) || (targetObjectTable[targetIdx].flags & TARGETF_CARRIER)) &&
             objectToScreen(targetObjectTable[targetIdx].mapX, targetObjectTable[targetIdx].mapY, &screenX, &screenY)) {
-            blitSprite(screenX - 1, screenY - 1, (uint8)gfxModeUnset != 0 ? 0xac : 0xb0, 0, 4, 4, 0);
+            blitSprite(screenX - 1, screenY - 1, gfxModeUnset != 0 ? 0xac : 0xb0, 0, 4, 4, 0);
         }
     }
     for (targetIdx = 0; targetIdx < 2; targetIdx++) {
         if (!(ownAircraftFlags & (PLAYERF_PRIMARY_DONE >> targetIdx)) &&
             objectToScreen(waypoints[targetIdx + WAYPT_PRIMARY].mapX, waypoints[targetIdx + WAYPT_PRIMARY].mapY, &screenX, &screenY)) {
-            blitSprite(screenX - 1, screenY - 1, (uint8)gfxModeUnset != 0 ? 0xb4 : 0xa8, 0, 4, 4, 0);
+            blitSprite(screenX - 1, screenY - 1, gfxModeUnset != 0 ? 0xb4 : 0xa8, 0, 4, 4, 0);
         }
     }
     currentBufPage = oldPage;
@@ -383,7 +383,7 @@ int16 mapXToScreen(int16 mapX) {
 }
 
 int16 mapYToScreen(int16 mapY) {
-    return (((mapY - mapCenterY) >> (10 - mapZoomLevel)) * 3 >> 1 >> 1) + 140;
+    return (((mapY - mapCenterY) >> (10 - mapZoomLevel)) * 3 >> 2) + 140;
 }
 
 int16 plotMapObject(int16 mapX, int16 mapY, int16 color, int16 big) {

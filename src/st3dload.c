@@ -2,13 +2,16 @@
 #include "stdata.h"
 #include "st3dload.h"
 #include "stgen.h"
+#include "sttypes.h"
 #include "const.h"
 
 #include <stdio.h>
 #include <conio.h>
 #include <string.h>
 
-struct TileSceneObject terrainObjBuf[500];
+/* The objects of the map tiles */
+uint8 terrainObjBuf[MAX_TILE_DATA_START];
+#define TILE_OBJECT_AT(byteOffset) ((struct TileSceneObject *)(terrainObjBuf + (byteOffset)))
 
 /* Private helpers for this translation unit. */
 void load3DT(char *filename);
@@ -60,20 +63,22 @@ void load3DT(char *filename) {
                 fread(tileObjectCounts[level], 2, tileCounts[level], diskFilePtr);
             }
             dataPos = 0;
-            for (level = 0; level < 5; level = level + 1) {
-                for (tile = 0; tileCounts[level] > tile; tile++) {
-                    terrainTileStarts[level][tile] = (struct TileSceneObject *)((uint8 *)terrainObjBuf + dataPos);
+            for (level = 0; level < 5; level++) {
+                for (tile = 0; tile < tileCounts[level]; tile++) {
+                    terrainTileStarts[level][tile] = TILE_OBJECT_AT(dataPos);
                     for (tileNum = 0; tileNum < tileObjectCounts[level][tile]; tileNum++) {
-                        if (dataPos > 3500) {
+                        // BUGFIX: this only looks at where the object starts, so the last one can be written up to 7
+                        // bytes past the end of terrainObjBuf.
+                        if (dataPos > MAX_TILE_DATA_START) {
                             // BUGFIX: the file isn't closed here either.
                             showMsgWaitKey("Too much tile data");
                             return;
                         }
-                        fread(&((struct TileSceneObject *)((uint8 *)terrainObjBuf + dataPos))->x, 2, 1, diskFilePtr);
-                        fread(&((struct TileSceneObject *)((uint8 *)terrainObjBuf + dataPos))->y, 2, 1, diskFilePtr);
-                        fread(&((struct TileSceneObject *)((uint8 *)terrainObjBuf + dataPos))->z, 2, 1, diskFilePtr);
+                        fread(&TILE_OBJECT_AT(dataPos)->x, 2, 1, diskFilePtr);
+                        fread(&TILE_OBJECT_AT(dataPos)->y, 2, 1, diskFilePtr);
+                        fread(&TILE_OBJECT_AT(dataPos)->z, 2, 1, diskFilePtr);
                         fread(&tileIdx, 2, 1, diskFilePtr);
-                        ((struct TileSceneObject *)((uint8 *)terrainObjBuf + dataPos))->shape = tileIdx;
+                        TILE_OBJECT_AT(dataPos)->shape = tileIdx;
                         dataPos += sizeof(struct TileSceneObject);
                     }
                 }

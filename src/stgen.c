@@ -15,9 +15,6 @@
 #include <string.h>
 #include <stdio.h>
 
-/* Nothing sets it */
-int16 escortHomeLocation;
-
 /* Private helpers for this translation unit. */
 void generateMission();
 int16 findOrPlaceTarget(int16, int16, int16);
@@ -217,7 +214,7 @@ pickTargets:
     if (targetData[0].missionType == MISSION_LANDING) {
         goto pickTargets;
     }
-    escortAircraftSlot = 0xffff;
+    escortAircraftSlot = -1;
     if (missionTable[targetData[0].missionNum].special < 0) {
         mapPlaneList[0].spec = -missionTable[targetData[0].missionNum].special;
     }
@@ -283,7 +280,7 @@ setWaypoints:
             }
         }
         if (((mapPlaneList[item].flags & AIRCRAFTF_ESCORT) != 0) && (escortAircraftSlot != -1)) {
-            placePlaneAtObject(item, escortHomeLocation);
+            placePlaneAtObject(item, escortStartSiteIndex);
             mapPlaneList[item].fuel = DEFAULT_FUEL;
         }
         if (item != 0) {

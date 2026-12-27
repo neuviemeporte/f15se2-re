@@ -58,10 +58,7 @@ void drawWrappedTextFar(struct PageDesc *page, char FAR *str, uint16 maxWidth, i
     fontId = page->font;
     page->y = y;
     moreText = 1;
-    do {
-        if (moreText == 0) {
-            return;
-        }
+    while (moreText != 0) {
         lineWidth = charCount = 0;
         while (lineWidth < maxWidth && *scanPos != '\0' && *scanPos != '\r' && *scanPos != '\n') {
             lineWidth += gfx_charWidth(*scanPos++, fontId);
@@ -100,7 +97,7 @@ void drawWrappedTextFar(struct PageDesc *page, char FAR *str, uint16 maxWidth, i
         }
         scanPos++;
         lineStart = scanPos;
-    } while (1);
+    }
 }
 #endif
 
@@ -126,10 +123,7 @@ void drawWrappedText(struct PageDesc *page, char *str, uint16 maxWidth, int16 x,
     fontId = page->font;
     page->y = y;
     moreText = 1;
-    do {
-        if (moreText == 0) {
-            return;
-        }
+    while (moreText != 0) {
         lineWidth = charCount = 0;
         while (lineWidth < maxWidth && *scanPos != '\0' && *scanPos != '\r' && *scanPos != '\n') {
             lineWidth += gfx_charWidth(*scanPos++, fontId);
@@ -163,7 +157,7 @@ void drawWrappedText(struct PageDesc *page, char *str, uint16 maxWidth, int16 x,
         }
         scanPos++;
         lineStart = scanPos;
-    } while (1);
+    }
 }
 
 void drawStringCentered(struct PageDesc *page, const char *str, int16 startx, int16 y, int16 endx) {

@@ -16,7 +16,6 @@ int16 unusedAfterTables[2] = {0, 0};
 int16 unusedIntV;
 int16 unusedIntW;
 int16 unusedIntMT;
-int16 unusedIntNW;
 /* Which entry of missionTrackRecords is shown */
 int16 trackReplayPosition;
 int16 unusedIntPU;

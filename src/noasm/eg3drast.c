@@ -53,12 +53,12 @@ char FAR *modelStreamPtr = 0;
 int16 objRelX = 0;
 int16 objRelY = 0;
 int16 objTransform[4] = {0, 0, 0, 0};
-int16 insideObjectCount = 0;
+union SceneWord insideObjectCount = {0};
 uint8 skipSharedVertices = 0;
 struct VtxScratch vtxScratch = {0};
 uint8 objHasRotation = 0;
 int16 objDistance = 0;
-int16 objSizeClass = 0;
+union SceneWord objSizeClass = {0};
 int16 viewPosX = 0;
 int16 viewPosY = 0;
 int16 viewPosZ = 0;
@@ -871,7 +871,7 @@ static void NEAR findVisiblePlanes(void) {
         normal += 4;
     }
     stream = (const uint8 FAR *)normal;
-    if (planeCount >= 4 && hiddenCount == planeCount) insideObjectCount++;
+    if (planeCount >= 4 && hiddenCount == planeCount) insideObjectCount.word++;
 }
 
 int16 FAR findVisiblePlanesFar(void) {
@@ -1179,7 +1179,7 @@ static void NEAR queueObject(void) {
 
     object = &queue[slot];
     object->sortDepth = origin.depth >> (8 - 2 * mapDetailLevel); /* each LOD has its own scale */
-    if (mapDetailLevel == 2 && objSizeClass == 5) object->sortDepth += 0x200000L;
+    if (mapDetailLevel == 2 && objSizeClass.word == 5) object->sortDepth += 0x200000L;
     object->model = modelStreamPtr;
     object->relX = objRelX;
     object->relY = objRelY;
@@ -1216,12 +1216,12 @@ int16 FAR transformAndCullObjectFar(int16 relX, int16 relY, int16 relZ) {
     /* most objects are behind the viewer or too far away: check that first */
     origin.depth = dotColumn(viewRotMatrix + 2, relX, relZ, relY);
     depth = HI16(origin.depth);
-    if (depth > cullDistances[0] || depth < nearClipDistances[objSizeClass]) return 1;
+    if (depth > cullDistances[0] || depth < nearClipDistances[objSizeClass.word]) return 1;
     if (depth < 0) depth = -depth;
 
     /* the overlay centres are how far the largest object of each kind sticks out */
     origin.x = dotColumn(viewRotMatrix, relX, relZ, relY);
-    limit = depth + curPaddingX[objSizeClass];
+    limit = depth + curPaddingX[objSizeClass.word];
     if (!halfScaleRender) limit >>= 1;
     limit += limit >> 2;
     sideways = HI16(origin.x);
@@ -1230,7 +1230,7 @@ int16 FAR transformAndCullObjectFar(int16 relX, int16 relY, int16 relZ) {
     distance = sideways;
 
     origin.y = dotColumn(viewRotMatrix + 1, relX, relZ, relY);
-    limit = depth + curPaddingY[objSizeClass];
+    limit = depth + curPaddingY[objSizeClass.word];
     if (!halfScaleRender) limit >>= 1;
     if (cockpitVisible) limit = ((limit >> 3) + limit) >> 1;
     sideways = HI16(origin.y);
@@ -1254,7 +1254,7 @@ void FAR drawOrQueueObject(char FAR *model, int16 yaw, int16 pitch, int16 roll,
     objRelX = posX - viewPosX;
     objRelY = posY - viewPosY;
     stream = (const uint8 FAR *)model;
-    objSizeClass = NEXT_BYTE();
+    objSizeClass.lo = NEXT_BYTE();
     if (transformAndCullObjectFar(objRelX, objRelY, objTransform[0])) return;
 
     selectLod();

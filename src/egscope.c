@@ -29,23 +29,19 @@ void drawRadarScope(char page) {
     minLo = 1 - gridCount;
     gridX = jetCoarsePosX & 0xf800;
     gridY = jetCoarsePosY & 0xf800;
-    n = minLo * 2;
-    while (gridCount * 2 >= n) {
+    for (n = minLo * 2; n <= gridCount * 2; n += 2) {
         projectScopePoint(n * 0x400 + gridX, gridY + 0x1c00);
         startX = vtxScratch.vproj.x.lo;
         startY = vtxScratch.vproj.y.lo;
         projectScopePoint(n * 0x400 + gridX, gridY - 0x1800);
         drawClippedLineRegion(startX, startY, vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, SCOPE_PANEL_X1, SCOPE_PANEL_X2, SCOPE_PANEL_Y1, SCOPE_PANEL_Y2, 0);
-        n += 2;
     }
-    n = minLo * 2;
-    while (gridCount * 2 >= n) {
+    for (n = minLo * 2; n <= gridCount * 2; n += 2) {
         projectScopePoint(gridX + 0x1c00, n * 0x400 + gridY);
         startX = vtxScratch.vproj.x.lo;
         startY = vtxScratch.vproj.y.lo;
         projectScopePoint(gridX - 0x1800, n * 0x400 + gridY);
         drawClippedLineRegion(startX, startY, vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, SCOPE_PANEL_X1, SCOPE_PANEL_X2, SCOPE_PANEL_Y1, SCOPE_PANEL_Y2, 0);
-        n += 2;
     }
     for (n = 0; n < mapPlanesNumber; n++) {
         if ((mapPlaneList[n].flags & AIRCRAFTF_PRESENT) && mapPlaneList[n].speed != 0) {
@@ -54,7 +50,7 @@ void drawRadarScope(char page) {
                 if (curCombatMode == WEAPONTYPE_AIR_TO_AIR && n == airTargetLock) {
                     drawScopeMarkerBox(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, COLOR_LIGHTGRAY);
                 }
-                if (scopeSweepTimer > 0 && n == 0xffff - arcLabelTarget) {
+                if (scopeSweepTimer > 0 && n == -1 - arcLabelTarget) {
                     drawScopeMarkerBox(vtxScratch.vproj.x.lo, vtxScratch.vproj.y.lo, arcLineColor);
                 }
                 symbolNum = mapPlaneList[n].heading - ourHeading + 0x800;
@@ -80,7 +76,7 @@ void drawRadarScope(char page) {
                     setDrawColor(COLOR_YELLOW);
                 }
                 if (weaponSpecs[projectiles[n].specIdx].weaponClass == WCLASS_RADAR_3) {
-                    setDrawColor((uint8)gfxModeUnset != 0 ? COLOR_DARKGRAY : COLOR_FLAMING);
+                    setDrawColor(gfxModeUnset != 0 ? COLOR_DARKGRAY : COLOR_FLAMING);
                 }
                 if (!(projectiles[n].alt & 1)) {
                     setDrawColor(COLOR_LIGHTGRAY);
@@ -190,10 +186,10 @@ void blitSprite(int16 destX, int16 destY, int16 srcX, int16 srcY, int16 spriteWi
     if (transparent != 0) {
         blitSpriteParams.flags = 1;
         gfx_blitSpriteClipped(&blitSpriteParams);
-        return;
+    } else {
+        blitSpriteParams.flags = 0x10;
+        gfx_blitSpriteOpaque(&blitSpriteParams);
     }
-    blitSpriteParams.flags = 0x10;
-    gfx_blitSpriteOpaque(&blitSpriteParams);
 }
 
 void saveMapPanel(void) {

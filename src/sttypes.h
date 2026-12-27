@@ -38,6 +38,9 @@
 /* Mission generation */
 #define DEFAULT_FUEL 19999
 
+/* Room for the objects of the map tiles, in bytes. egame has more */
+#define MAX_TILE_DATA_START 3500
+
 /* Times in timer ticks */
 #define MPS_TIMEOUT 120        /* how long labs.pic stays */
 #define ADV_TIMEOUT 180        /* half of how long adv.pic stays */

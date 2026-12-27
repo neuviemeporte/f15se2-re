@@ -93,12 +93,10 @@ void drawWorldObject(int16 shapeId, int32 worldX, int32 worldY, int16 altitude, 
     }
     // BUGFIX: labs() was used without <stdlib.h>, so only the low 16 bits of its result are compared. An object that is
     // too far away can pass, and is then drawn in the wrong place.
-    if ((int16)labs(relX) < 0x7FFFL) {
-        if ((int16)labs(relY) < 0x7FFFL) {
-            setViewPosition(0, 0, -relHeight);
-            mapDetailLevel = 1;
-            drawOrQueueObject(world3dData + dataOff, -objYaw, objPitch, objRoll, (int16)relX, -(int16)relY, altitude != 0);
-        }
+    if ((int16)labs(relX) < 0x7FFFL && (int16)labs(relY) < 0x7FFFL) {
+        setViewPosition(0, 0, -relHeight);
+        mapDetailLevel = 1;
+        drawOrQueueObject(world3dData + dataOff, -objYaw, objPitch, objRoll, (int16)relX, -(int16)relY, altitude != 0);
     }
 }
 
@@ -110,7 +108,7 @@ void drawTargetView(int16 shapeId, int16 mapX, int16 mapY, int16 altitude, int16
     (void)unusedL;
 
     targetPanelShown = 1;
-    if (mode == 1 && graphicsDetails == DETAIL_LOW && (uint8)gfxModeUnset != 0 && (frameTick & 3) != 0) {
+    if (mode == 1 && graphicsDetails == DETAIL_LOW && gfxModeUnset != 0 && (frameTick & 3) != 0) {
         return;
     }
 
@@ -212,7 +210,7 @@ void drawTargetView(int16 shapeId, int16 mapX, int16 mapY, int16 altitude, int16
 
     if (mode == 1) {
         strcpy(stringBuffer, "BRG ");
-        strcat(stringBuffer, itoa((uint16)trackBearing / 0xb6, intStringTmp, 10));
+        strcat(stringBuffer, itoa((uint16)trackBearing / 0xb6, numberBuf, 10));
         drawStringActivePage(stringBuffer, 248, 176, COLOR_WHITE);
     }
     extraScaleShift = 0;

@@ -355,7 +355,7 @@ queueObject proc near
     MOV AX,DS
     MOV ES,AX
     MOV AX,[_sortedObjCount]
-    db 03Dh, 023h, 000h
+    CMP AX,word ptr 23h
     JL short loc_0AAC
     MOV BX,[sortedObjList]
     MOV CX,22h

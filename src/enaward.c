@@ -111,8 +111,11 @@ void showPostMissionAwards(void) {
                 if (totalPoints > medalThresholds[idx])
                     break;
             }
-            if (idx < 0 || gameVars->medals & (1 << idx))
-                goto done;
+            if (idx < 0 || gameVars->medals & (1 << idx)) {
+                clearRect(awardPage, 0, 0, SCREEN_MAXX, SCREEN_MAXY);
+                gfx_flipPage();
+                return;
+            }
             gfx_waitRetrace();
             gfx_setFadeSteps(10);
             openShowPic("medal.pic", awardPage->page);
@@ -127,7 +130,6 @@ void showPostMissionAwards(void) {
         gfx_flipPage();
         waitForKeyOrJoy();
     }
-done:
     clearRect(awardPage, 0, 0, SCREEN_MAXX, SCREEN_MAXY);
     gfx_flipPage();
 }

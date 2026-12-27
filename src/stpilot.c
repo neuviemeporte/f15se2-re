@@ -155,17 +155,19 @@ void drawPilotEntry(int16 pilotIdx) {
     drawStringCentered(screenBuf, stringBuffer, xPos, yPos + 9, 144);
     screenDesc.font = FONT_NORMAL;
     for (medalIndex = 0, medalsExtent = 0; medalIndex < 7; medalIndex++) {
-        if ((pilot->medals & (1 << medalIndex)) == 0) continue;
-        medalsExtent += medalWidth[medalIndex] + 4;
+        if ((pilot->medals & (1 << medalIndex)) != 0) {
+            medalsExtent += medalWidth[medalIndex] + 4;
+        }
     }
     Log(("drawPilotEntry(): past loop 1, totalMedalWidth = %d", medalsExtent));
     xPos += (144 - medalsExtent) / 2;
     yPos += 17;
     // display medals
     for (medalIndex = 0; medalIndex < 7; medalIndex++) {
-        if ((pilot->medals & (1 << medalIndex)) == 0) continue;
-        showSprite(screenBuf->page, xPos, yPos, medalSpriteX[medalIndex], medalSpriteY[medalIndex], medalWidth[medalIndex], 16);
-        xPos += medalWidth[medalIndex] + 4;
+        if ((pilot->medals & (1 << medalIndex)) != 0) {
+            showSprite(screenBuf->page, xPos, yPos, medalSpriteX[medalIndex], medalSpriteY[medalIndex], medalWidth[medalIndex], 16);
+            xPos += medalWidth[medalIndex] + 4;
+        }
     }
 }
 
@@ -291,7 +293,7 @@ void inputPilotName(struct PageDesc *page, int16 maxLength, int16 unused, int16 
     drawStringCentered(pageNumPtr, TEXT_LIGHTRED "ENTER YOUR NAME !", 15, 192, 289);
     misc_clearKeyFlags();
     keyCode = KEYCODE_CTRLX;
-    do {
+    while (keyCode != KEYCODE_ENTER) {
         Log(("inputPilotName(): loop iter, keyCode = 0x%x", keyCode));
         switch (keyCode) {
         case KEYCODE_CTRLX:
@@ -333,12 +335,9 @@ void inputPilotName(struct PageDesc *page, int16 maxLength, int16 unused, int16 
             keyCode &= 0xff;
         }
         Log(("inputPilotName(): after readKeyOrJoy, keyCode = 0x%x", keyCode));
-        if (keyCode == KEYCODE_ENTER) {
-            screenBuf->bgColor = 0;
-            clearRect(page, 15, 192, 303, 197);
-            return;
-        }
-    } while (true);
+    }
+    screenBuf->bgColor = 0;
+    clearRect(page, 15, 192, 303, 197);
 }
 
 void loadHallfame(void) {
@@ -380,9 +379,8 @@ int16 isKeyOrJoyPending() {
 int16 readKeyOrJoy() {
     int16 key;
     if (commonInfo->setupUseJoy == 1) {
-        do {
-            if (misc_checkKeyBuf() == 0) break;
-        } while (misc_readJoyButton(0) == 0);
+        while (misc_checkKeyBuf() != 0 && misc_readJoyButton(0) == 0) {
+        }
         if (misc_checkKeyBuf() != 0) {
             key = KEYCODE_ENTER;
         } else {

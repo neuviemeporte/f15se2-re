@@ -32,6 +32,9 @@
 #define ALERT_FIRE 0xc0 /* fires at the player above this */
 #define ALERT_MAX 0xff
 
+/* Room for the objects of the map tiles, in bytes */
+#define MAX_TILE_DATA 4000
+
 #define THROTTLE_AFTERBURNER 0x90 /* without it, 100 is the highest */
 #define AIRSPEED_PER_KNOT 27      /* units of airspeed */
 
@@ -78,7 +81,7 @@ typedef enum {
     VIEW_EJECT = 0x8c
 } ViewMode;
 
-/* viewTargetObj and directorViewObject() say which object the camera follows. A plain
+/* viewTargetRef and directorViewObject() say which object the camera follows. A plain
  * number is a projectiles[] slot; one of these bits makes it an index into mapPlaneList[]
  * or targetObjectTable. */
 #define VIEWOBJ_AIRCRAFT 0x20

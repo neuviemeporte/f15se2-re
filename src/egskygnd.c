@@ -43,24 +43,21 @@ void drawHorizonGradient(int16 skyColor) {
     if (halfScaleRender != 0) {
         radiusScale >>= 1;
     }
-    {
-        register int16 i;
-        register int16 j;
-        for (ringIx = 0; ringIx < 17; ringIx++) {
-            if (ringIx < 16) {
-                ringRad = horizonRadiuses[ringIx] + radiusScale;
-            } else {
-                ringRad = 0x5848;
-            }
-            i = fixedMulQ15Round(-0x5848, rotCosRoll);
-            j = fixedMulQ15Round(ringRad, negSinOfRoll);
-            rearX[ringIx] = (viewCenterX + i) - j;
-            foreX[ringIx] = -i + viewCenterX - j;
-            i = fixedMulQ15Round(ringRad, rotCosRoll);
-            j = fixedMulQ15Round(-0x5848, negSinOfRoll);
-            rearY[ringIx] = -(i - ((i + j) >> 2) + j) + viewCenterY;
-            foreY[ringIx] = (((i - j) >> 2) + viewCenterY) - i + j;
+    for (ringIx = 0; ringIx < 17; ringIx++) {
+        register int16 i, j;
+        if (ringIx < 16) {
+            ringRad = horizonRadiuses[ringIx] + radiusScale;
+        } else {
+            ringRad = 0x5848;
         }
+        i = fixedMulQ15Round(-0x5848, rotCosRoll);
+        j = fixedMulQ15Round(ringRad, negSinOfRoll);
+        rearX[ringIx] = (viewCenterX + i) - j;
+        foreX[ringIx] = -i + viewCenterX - j;
+        i = fixedMulQ15Round(ringRad, rotCosRoll);
+        j = fixedMulQ15Round(-0x5848, negSinOfRoll);
+        rearY[ringIx] = -(i + j - ((i + j) >> 2)) + viewCenterY;
+        foreY[ringIx] = -(i - j - ((i - j) >> 2)) + viewCenterY;
     }
     for (ringIx = 0; ringIx < 16; ringIx++) {
         facePts[0] = rearX[ringIx];
@@ -78,24 +75,21 @@ void drawHorizonGradient(int16 skyColor) {
         horizonRadiuses[ringIx] = viewPosZ / ((16 - ringIx) * 0x20) - horizonRadiuses[0];
     }
     horizonRadiuses[0] = 0;
-    {
-        register int16 i;
-        register int16 j;
-        for (ringIx = 0; ringIx < 17; ringIx++) {
-            if (ringIx < 16) {
-                ringRad = radiusScale - horizonRadiuses[ringIx];
-            } else {
-                ringRad = -0x5848;
-            }
-            i = fixedMulQ15Round(-0x5848, rotCosRoll);
-            j = fixedMulQ15Round(ringRad, negSinOfRoll);
-            rearX[ringIx] = (viewCenterX + i) - j;
-            foreX[ringIx] = -i + viewCenterX - j;
-            i = fixedMulQ15Round(ringRad, rotCosRoll);
-            j = fixedMulQ15Round(-0x5848, negSinOfRoll);
-            rearY[ringIx] = -(i - ((i + j) >> 2) + j) + viewCenterY;
-            foreY[ringIx] = (((i - j) >> 2) + viewCenterY) - i + j;
+    for (ringIx = 0; ringIx < 17; ringIx++) {
+        register int16 i, j;
+        if (ringIx < 16) {
+            ringRad = radiusScale - horizonRadiuses[ringIx];
+        } else {
+            ringRad = -0x5848;
         }
+        i = fixedMulQ15Round(-0x5848, rotCosRoll);
+        j = fixedMulQ15Round(ringRad, negSinOfRoll);
+        rearX[ringIx] = (viewCenterX + i) - j;
+        foreX[ringIx] = -i + viewCenterX - j;
+        i = fixedMulQ15Round(ringRad, rotCosRoll);
+        j = fixedMulQ15Round(-0x5848, negSinOfRoll);
+        rearY[ringIx] = -(i + j - ((i + j) >> 2)) + viewCenterY;
+        foreY[ringIx] = -(i - j - ((i - j) >> 2)) + viewCenterY;
     }
     for (ringIx = 0; ringIx < 16; ringIx++) {
         facePts[0] = rearX[ringIx];

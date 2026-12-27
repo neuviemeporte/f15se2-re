@@ -40,7 +40,6 @@ extern struct SpriteParams gaugeSpriteParams;
 extern struct SpriteParams blitSpriteParams;
 extern uint8 dacSupported;
 extern uint8 exitCode;
-extern int16 gfxModeUnset;
 extern uint16 voiceDataSize;
 extern char *regionFileName;
 extern int16 allocSize;
@@ -61,6 +60,7 @@ extern int16 difficultyTier;
 extern int16 nightMode;
 extern int16 inputDisabled;
 extern int16 cockpitVisible;
+extern char viewInSolidFlag;
 extern int16 framesPerSecond;
 extern struct PlayerWeapon playerWeapons[20];
 extern struct Decoy decoys[];
@@ -87,7 +87,9 @@ extern uint16 timeAccelMode;
 extern int16 directorEventDeadline;
 extern int16 directorMode;
 extern int16 autoLandingActive;
-extern struct NeighborSampling neighborSampling;
+extern const int16 neighborX[9];
+extern const int16 neighborY[9];
+extern const int16 neighborOffset[5];
 extern size_t regionShapeCount;
 extern uint16 regionShapeOffsets[];
 extern uint16 tileObjectCounts[5][32];
@@ -98,7 +100,15 @@ extern size_t sharedVertexCount;
 extern uint8 horizonGroundColor;
 extern uint8 colorLut[16];
 extern int16 lodDistances[8], cullDistances[8];
-extern int16 objSizeClass;
+
+/* egmodel.asm reserves words for both objSizeClass and insideObjectCount.
+ * Some scene operations read or write only the low byte. */
+union SceneWord {
+    int16 word;
+    uint8 lo;
+};
+
+extern union SceneWord objSizeClass;
 extern int16 viewRotMatrix[9];
 extern struct VtxScratch vtxScratch;
 extern uint8 scratchBuf[];
@@ -122,12 +132,14 @@ extern int16 ourRoll;
 extern uint16 scaledAltitude;
 extern uint16 altitude;
 extern int16 throttle;
+extern int16 ownAircraftFlags;
 extern int16 hudBottomY;
 extern int16 ammoCountX[3];
 extern struct PanelIndicator panelIndicators[20];
 extern struct PageDesc *pageFront;
 extern struct PageDesc *pageBack;
 extern struct PageDesc *pageOffscreen;
+extern char currentBufPage;
 extern int16 mapZoomLevel;
 extern int16 radarScopeRange;
 extern int16 topMessageTimer;
@@ -136,11 +148,6 @@ extern uint8 extraScaleShift;
 extern int16 buttonKeys[];
 extern int16 soundReduction;
 
-/* The next ones have the same hash as one in shared/globals.h, so the order decides where the linker places them:
- * the one declared last comes first. See tools/link_hash.py */
-extern int16 ownAircraftFlags;
-extern char viewInSolidFlag;
-extern char currentBufPage;
 #define GLOBALS_EGAME
 #include "shared/globals.h"
 extern int16 detonationAnimTimer;
@@ -207,9 +214,9 @@ extern uint16 lastKeyPress;
 extern int16 screenProjectedDist;
 extern char groundWreckageObjectShape[];
 extern int16 pilotViewXMap;
-extern char intStringTmp[];
-extern int16 viewTargetObj;
-extern int16 pilotViewYCoord;
+extern char numberBuf[];
+extern int16 viewTargetRef;
+extern int16 pilotViewYMap;
 extern int16 pilotViewZMap;
 extern int16 enemyWarningState;
 extern int16 leftScreenDisplayState;
@@ -255,7 +262,7 @@ extern int16 visiblePlanesLo;
 extern int16 visiblePlanesHi;
 extern int16 sortedObjCount;
 extern int16 spinAngle;
-extern int16 insideObjectCount;
+extern union SceneWord insideObjectCount;
 extern uint8 skipSharedVertices;
 
 #endif /* F15_SE2_EGDATA */

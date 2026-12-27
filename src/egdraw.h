@@ -20,4 +20,7 @@ void showTopMessage(const char *src);
 void showBottomMessage(char *message);
 int16 weaponEffectOnTarget(int16 weaponIdx, int16 targetIdx);
 
+/* egmain.c has it as an int16, but the other files only use the low byte */
+extern char gfxModeUnset;
+
 #endif /* F15_SE2_EGDRAW */

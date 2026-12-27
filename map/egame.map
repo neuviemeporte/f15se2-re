@@ -635,9 +635,9 @@ viewParams: Data1 VAR 1100
 unusedRenderToggle: Data1 VAR 1102
 dirGridOffsets: Data1 VAR 1144
 dirGridOffsetsHigh: Data1 VAR 11d4
-neighborSampling: Data1 VAR 12c4
-word_33B86: Data1 VAR 12d6
-word_33B9C: Data1 VAR 12ec
+neighborX: Data1 VAR 12c4
+neighborY: Data1 VAR 12d6
+neighborOffset: Data1 VAR 12e8
 lodEnabled: Data1 VAR 12f2
 objColorBase: Data1 VAR 12fc
 lodGridDim: Data1 VAR 12fe
@@ -1399,8 +1399,9 @@ var_907: Data1 VAR 9776
 pilotViewXMap: Data1 VAR 9778
 groundWreckageObjectShape: Data1 VAR 977a
 lookTargetWorldZ: Data1 VAR 977c
-viewTargetObj: Data1 VAR 977e
-pilotViewYCoord: Data1 VAR 978a
+viewTargetRef: Data1 VAR 977e
+numberBuf: Data1 VAR 9780
+pilotViewYMap: Data1 VAR 978a
 var_913: Data1 VAR 978e
 pilotViewZMap: Data1 VAR 9790
 tacmapZoomShiftBits: Data1 VAR 9792

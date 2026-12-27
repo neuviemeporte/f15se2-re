@@ -60,14 +60,14 @@ struct TileObject *findNearestTileObject(uint32 worldX, uint32 worldY) {
             scaledPos = scaleCoordToLod(lodIdx, worldY);
             gridRow = scaledPos >> 12;
             fracY = scaledPos & 0xfff;
-            gridDx = neighborSampling.gridX[ringIdx];
-            gridDy = neighborSampling.gridY[ringIdx];
-            offsetX = neighborSampling.lut[gridDx] - fracX + 0x800;
-            offsetY = neighborSampling.lut[gridDy] - fracY + 0x800;
+            gridDx = neighborX[ringIdx];
+            gridDy = neighborY[ringIdx];
+            offsetX = neighborOffset[gridDx + 2] - fracX + 0x800;
+            offsetY = neighborOffset[gridDy + 2] - fracY + 0x800;
             tileNum = lookupGridCell(lodIdx, tileCol += gridDx, gridRow += gridDy);
             if (tileNum != -1) {
                 nextTileObj = terrainTileStarts[lodIdx][tileNum];
-                for (entryIdx = 0; tileObjectCounts[lodIdx][tileNum] > entryIdx; entryIdx++) {
+                for (entryIdx = 0; entryIdx < tileObjectCounts[lodIdx][tileNum]; entryIdx++) {
                     if (unitSideTable[nextTileObj->shape & OBJECT_ID_MASK] != 0) {
                         relX = offsetX + nextTileObj->x;
                         relY = nextTileObj->y + offsetY;
@@ -87,9 +87,9 @@ struct TileObject *findNearestTileObject(uint32 worldX, uint32 worldY) {
                             curShape = addedTileList[addedTileIdx].shape;
                         }
                         if (tileDist < hitTileObject.dist) {
-                            modelStreamPtr = (char FAR *)(world3dData + regionShapeOffsets[curShape]);
+                            modelStreamPtr = world3dData + regionShapeOffsets[curShape];
                             if (*(int16 FAR *)modelStreamPtr != 0 ||
-                                *((char FAR *)modelStreamPtr + 2) != 0 ||
+                                *(modelStreamPtr + 2) != 0 ||
                                 render3DTiles != 0) {
                                 hitTileObject.lod = (uint8)lodIdx;
                                 hitTileObject.subIndex = (uint8)entryIdx;
@@ -142,7 +142,7 @@ void testInsideNearestObject(uint32 worldX, uint32 worldY, uint32 worldZ) {
 
     (void)unusedG;
 
-    insideObjectCount &= 0xff00;
+    insideObjectCount.lo = 0;
     hitTileObject.dist = 0x7fff;
     lodIdx = 4;
     scaledPos = scaleCoordToLod(lodIdx, worldX);
@@ -174,12 +174,12 @@ void testInsideNearestObject(uint32 worldX, uint32 worldY, uint32 worldZ) {
     }
     if (hitTileObject.dist != 0x7fff) {
         nextTileObj = hitTileObject.entry;
-        modelStreamPtr = (char FAR *)(world3dData + regionShapeOffsets[hitTileObject.entry->shape]);
+        modelStreamPtr = world3dData + regionShapeOffsets[hitTileObject.entry->shape];
         objRelX = nextTileObj->x - viewPosX;
         objRelY = nextTileObj->y - viewPosY;
         objTransform[0] = nextTileObj->z - viewPosZ;
         modelStreamPtr++;
-        objSizeClass &= 0xff00;
+        objSizeClass.lo = 0;
         objDistance = 0;
         advanceModelPointerLod();
         if (*modelStreamPtr & MODELF_RAISED) {
@@ -208,7 +208,7 @@ void drawMapTiles(int16 originX, int16 originY, int16 zoomShift) {
         tacmapZoomShiftBits = zoomShift - mapDetailLevel * 2 + 8;
         tileSize = 0x1000 >> tacmapZoomShiftBits;
         if (tileSize > 16) {
-            tilesPerSide = 4 << (8 - (char)mapDetailLevel * 2);
+            tilesPerSide = 4 << (8 - mapTileLodTable[passNo] * 2);
             computeTileBounds(&minTileX, &endX, &minTileY, &endY);
             for (gridRow = minTileY; gridRow <= endY; gridRow++) {
                 for (col = minTileX; col <= endX; col++) {
@@ -217,11 +217,11 @@ void drawMapTiles(int16 originX, int16 originY, int16 zoomShift) {
                     tileNum = lookupGridCell(mapDetailLevel, col, gridRow);
                     if (tileNum != -1) {
                         nextTileObj = terrainTileStarts[mapDetailLevel][tileNum];
-                        for (objNum = 0; tileObjectCounts[mapDetailLevel][tileNum] > objNum; objNum++) {
+                        for (objNum = 0; objNum < tileObjectCounts[mapDetailLevel][tileNum]; objNum++) {
                             if (nextTileObj->z == 0) {
                                 // BUGFIX: shape needs & OBJECT_ID_MASK, as in drawTerrainObjects(). TILESHAPE_REPLACED is set once something in
                                 // this type of tile has been destroyed, and then this reads past the end of regionShapeOffsets.
-                                modelStreamPtr = (char FAR *)(world3dData + regionShapeOffsets[nextTileObj->shape]);
+                                modelStreamPtr = world3dData + regionShapeOffsets[nextTileObj->shape];
                                 drawMapTileObject(modelStreamPtr,
                                                   (nextTileObj->x >> tacmapZoomShiftBits) + dotX,
                                                   (nextTileObj->y >> tacmapZoomShiftBits) + dotY);
@@ -301,8 +301,7 @@ void findPlanesFacingUp(int16 screenX, int16 screenY) {
     visiblePlanesLo = -1;
     visiblePlanesHi = -1;
     modelWidePlaneMasks = (modelPlaneCount > 16) ? 1 : 0;
-    edgeIdx = 0;
-    while (edgeIdx < modelPlaneCount) {
+    for (edgeIdx = 0; edgeIdx < modelPlaneCount; edgeIdx++) {
         modelStreamPtr += 4;
         if (*(*(int16 FAR **)&modelStreamPtr)++ < 0) {
             /* Lo:Hi are an adjacent int16 pair forming one 32-bit sign mask;
@@ -311,7 +310,6 @@ void findPlanesFacingUp(int16 screenX, int16 screenY) {
         }
         modelStreamPtr += 2;
         vertexMask <<= 1;
-        edgeIdx++;
     }
 }
 
@@ -346,7 +344,7 @@ void beginScene(const struct PageDesc *viewParams, int16 heading, int16 pitch, i
     setViewRotation(heading, pitch, bank);
     setViewPosition(posX, posY, posZ);
     if (renderScene != 0) {
-        insideObjectCount = 0;
+        insideObjectCount.word = 0;
         if (graphicsDetails == DETAIL_LOW) {
             skipSharedVertices = 1;
         }

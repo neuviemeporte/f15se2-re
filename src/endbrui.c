@@ -57,19 +57,18 @@ void plotMapPoint(int16 x, int16 y, int16 color, int16 unused);
 void waitForMenuInput(const struct CursorBounds *cursorBounds, const MenuItem *menuItem, struct PageDesc *gfxPage);
 void drawDebriefPanel(const MenuItem *items, uint16 index, struct PageDesc *gfxPage);
 
+/* The menu routines leave two bytes after each blue and black code on the
+ * stack. Treat them as part of the buffers. drawDebriefPanel has this space
+ * only after the black code. */
 void initMenu(MenuItem *items, int16 unused, int16 itemCount, int16 cursorStartX, int16 cursorStartY, struct PageDesc *gfxPage) {
     char crCode[2];
-    char blueCode[2];
-    char unusedO[2];
+    char blueCode[4];
     char purpleCode[2];
     int16 idx;
-    char blackCode[2];
-    char unusedB[2];
+    char blackCode[4];
     char unusedJ[22];
     (void)unused;
-    (void)unusedB;
     (void)unusedJ;
-    (void)unusedO;
     crCode[0] = 0x0d;
     crCode[1] = 0;
     blueCode[0] = TEXT_COLOR_CODE | COLOR_LIGHTBLUE;
@@ -78,17 +77,14 @@ void initMenu(MenuItem *items, int16 unused, int16 itemCount, int16 cursorStartX
     purpleCode[1] = 0;
     blackCode[0] = TEXT_COLOR_CODE | COLOR_BLACK;
     blackCode[1] = 0;
-    idx = 0;
-    for (; idx < itemCount; idx++) {
+    for (idx = 0; idx < itemCount; idx++) {
         if (items[idx].state == MENUSTATE_INITIAL) {
             curDebriefItem = idx;
             items[idx].state = MENUSTATE_NORMAL;
             toggleItemHighlight(&items[idx], gfxPage);
             drawDebriefPanel(items, idx, gfxPage);
-        } else {
-            if (items[idx].state != MENUSTATE_KEEP) {
-                items[idx].state = MENUSTATE_NORMAL;
-            }
+        } else if (items[idx].state != MENUSTATE_KEEP) {
+            items[idx].state = MENUSTATE_NORMAL;
         }
     }
     cursorTipPosX = cursorStartX;
@@ -98,18 +94,14 @@ void initMenu(MenuItem *items, int16 unused, int16 itemCount, int16 cursorStartX
 int16 selectMenuItem(MenuItem *items, int16 unused, int16 itemCount, const struct CursorBounds *cursorBounds, struct PageDesc *gfxPage) {
     char crCode[2];
     int16 toColor;
-    char blueCode[2];
-    char unusedO[2];
+    char blueCode[4];
     char purpleCode[2];
     int16 fromColor;
     int16 otherIdx;
-    char blackCode[2];
-    char unusedD[2];
+    char blackCode[4];
     char unusedK[22];
     int16 curIdx;
     (void)unused;
-    (void)unusedO;
-    (void)unusedD;
     (void)unusedK;
     crCode[0] = 0x0d;
     crCode[1] = 0;
@@ -122,8 +114,9 @@ int16 selectMenuItem(MenuItem *items, int16 unused, int16 itemCount, const struc
     gfx_commitPage();
     colorAnimEnabled = 0;
     curIdx = 0;
-    while (isCursorOnItem(&items[curIdx]) == 0 && curIdx < itemCount)
+    while (isCursorOnItem(&items[curIdx]) == 0 && curIdx < itemCount) {
         curIdx++;
+    }
     joyRepeating = 0;
     for (;;) {
         do {
@@ -136,23 +129,25 @@ int16 selectMenuItem(MenuItem *items, int16 unused, int16 itemCount, const struc
         if (selectDone != 0) {
             if (curIdx != curDebriefItem) {
                 curIdx = 0;
-                while (isCursorOnItem(&items[curIdx]) == 0 && curIdx < itemCount)
+                while (isCursorOnItem(&items[curIdx]) == 0 && curIdx < itemCount) {
                     curIdx++;
+                }
             }
             if (items[curDebriefItem].colorTableIdx == 0) {
                 fromColor = COLOR_LIGHTCYAN;
                 toColor = COLOR_LIGHTBLUE;
-                gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, COLOR_LIGHTCYAN, COLOR_LIGHTBLUE);
+                gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, fromColor, toColor);
                 fromColor = COLOR_CYAN;
-                gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, COLOR_CYAN, toColor);
+                gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, fromColor, toColor);
                 fromColor = COLOR_PANEL_TITLE;
-                gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, COLOR_PANEL_TITLE, toColor);
+                gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, fromColor, toColor);
             }
             break;
         } else {
             curIdx = 0;
-            while (isCursorOnItem(&items[curIdx]) == 0 && curIdx < itemCount)
+            while (isCursorOnItem(&items[curIdx]) == 0 && curIdx < itemCount) {
                 curIdx++;
+            }
             if (curIdx != curDebriefItem) {
                 if ((items[curIdx].flags & MENUITEM_SELECTABLE) != 0) {
                     for (otherIdx = 0; otherIdx < itemCount; otherIdx++) {
@@ -164,18 +159,18 @@ int16 selectMenuItem(MenuItem *items, int16 unused, int16 itemCount, const struc
                     if (items[curDebriefItem].colorTableIdx == 0) {
                         fromColor = COLOR_LIGHTBLUE;
                         toColor = COLOR_MENU_NORMAL;
-                        gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, COLOR_LIGHTBLUE, COLOR_MENU_NORMAL);
+                        gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, fromColor, toColor);
                         fromColor = COLOR_CYAN;
-                        gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, COLOR_CYAN, toColor);
+                        gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, fromColor, toColor);
                         fromColor = COLOR_PANEL_TITLE;
-                        gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, COLOR_PANEL_TITLE, toColor);
+                        gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, fromColor, toColor);
                         fromColor = COLOR_LIGHTCYAN;
-                        gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, COLOR_LIGHTCYAN, toColor);
+                        gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, fromColor, toColor);
                     }
                     if (items[curDebriefItem].colorTableIdx == 1) {
                         fromColor = COLOR_DARKGRAY;
                         toColor = COLOR_LIGHTGRAY;
-                        gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, COLOR_DARKGRAY, COLOR_LIGHTGRAY);
+                        gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, fromColor, toColor);
                     }
                     toggleItemHighlight(&items[curIdx], gfxPage);
                 }
@@ -220,10 +215,9 @@ int16 isCursorOnItem(const MenuItem *p) {
 void waitForMenuInput(const struct CursorBounds *cursorBounds, const MenuItem *menuItem, struct PageDesc *gfxPage) {
     int16 unusedL, toColor, fromColor, joyBtn0, joyBtn1;
     char repeatActive;
-    int16 unusedJ, unusedK, keyPressed;
+    int16 unusedJ, keyPressed;
 
     (void)unusedJ;
-    (void)unusedK;
     (void)unusedL;
 
     colorStylesPtr = colorStyleTable[menuItem->colorTableIdx];
@@ -243,11 +237,7 @@ void waitForMenuInput(const struct CursorBounds *cursorBounds, const MenuItem *m
     }
 
     /* main loop */
-    for (;;) {
-        if ((char)misc_checkKeyBuf() == 0 || joyBtn0 != 0 || joyBtn1 != 0 || joyAxes[0] < JOY_DEADZONE_LO || joyAxes[0] > JOY_DEADZONE_HI || joyAxes[1] < JOY_DEADZONE_LO || joyAxes[1] > JOY_DEADZONE_HI) {
-            if (repeatActive != 1)
-                break;
-        }
+    while (((char)misc_checkKeyBuf() != 0 && joyBtn0 == 0 && joyBtn1 == 0 && joyAxes[0] >= JOY_DEADZONE_LO && joyAxes[0] <= JOY_DEADZONE_HI && joyAxes[1] >= JOY_DEADZONE_LO && joyAxes[1] <= JOY_DEADZONE_HI) || repeatActive == 1) {
         /* joystick repeat handling */
         if (joyRepeating == 1) {
             if (timerCounter > 15) {
@@ -283,54 +273,55 @@ void waitForMenuInput(const struct CursorBounds *cursorBounds, const MenuItem *m
         }
 
         /* sprite section */
-        if (!(menuItem->flags & MENUITEM_HAS_SPRITE)) goto skip_sprite;
-        if (!(menuItem->flags & MENUITEM_SPRITE_BLINK)) goto skip_sprite;
-        if (timerCounter4 <= 18) goto skip_sprite;
-        timerCounter4 = 0;
-        if (spriteToggle != 0) {
-            switch (missionTrackRecords[trackReplayPosition].type & STATUS_TYPE_MASK) {
-            case EVENT_TARGET_DESTROYED:
-            case EVENT_UNARMED_TARGET_DESTROYED:
-                spriteTargetBlink->dstX = cellXToScreen(missionTrackRecords[trackReplayPosition].mapCellX) + mapViewX1 - 2;
-                spriteTargetBlink->dstY = cellYToScreen(missionTrackRecords[trackReplayPosition].mapCellY) + mapViewY1 - 2;
-                if (targetObjectTable[missionTrackRecords[trackReplayPosition].arg & UNIT_ID_MASK].flags & TARGETF_BOAT) {
-                    spriteTargetBlink->srcX = 286;
-                } else {
-                    spriteTargetBlink->srcX = 301;
+        if ((menuItem->flags & MENUITEM_HAS_SPRITE) && (menuItem->flags & MENUITEM_SPRITE_BLINK) && timerCounter4 > 18) {
+            timerCounter4 = 0;
+            if (spriteToggle != 0) {
+                switch (missionTrackRecords[trackReplayPosition].type & STATUS_TYPE_MASK) {
+                case EVENT_TARGET_DESTROYED:
+                case EVENT_UNARMED_TARGET_DESTROYED:
+                    spriteTargetBlink->dstX = cellXToScreen(missionTrackRecords[trackReplayPosition].mapCellX) + mapViewX1 - 2;
+                    spriteTargetBlink->dstY = cellYToScreen(missionTrackRecords[trackReplayPosition].mapCellY) + mapViewY1 - 2;
+                    if (targetObjectTable[missionTrackRecords[trackReplayPosition].arg & UNIT_ID_MASK].flags & TARGETF_BOAT) {
+                        spriteTargetBlink->srcX = 286;
+                    } else {
+                        spriteTargetBlink->srcX = 301;
+                    }
+                    gfx_blitSprite(spriteTargetBlink);
+                    break;
+                case EVENT_AIRCRAFT_SHOT_DOWN:
+                    spriteAircraftBlink->dstX = cellXToScreen(missionTrackRecords[trackReplayPosition].mapCellX) + mapViewX1 - 2;
+                    spriteAircraftBlink->dstY = cellYToScreen(missionTrackRecords[trackReplayPosition].mapCellY) + mapViewY1 - 2;
+                    gfx_blitSprite(spriteAircraftBlink);
+                    break;
+                case EVENT_OBJECT_DESTROYED:
+                    spriteObjectBlink->dstX = cellXToScreen(missionTrackRecords[trackReplayPosition].mapCellX) + mapViewX1 - 2;
+                    spriteObjectBlink->dstY = cellYToScreen(missionTrackRecords[trackReplayPosition].mapCellY) + mapViewY1 - 2;
+                    gfx_blitSprite(spriteObjectBlink);
+                    break;
+                case EVENT_HIT_BY_MISSILE:
+                    spriteDotBlink->dstX = cellXToScreen(missionTrackRecords[trackReplayPosition].mapCellX) + mapViewX1;
+                    spriteDotBlink->dstY = cellYToScreen(missionTrackRecords[trackReplayPosition].mapCellY) + mapViewY1;
+                    gfx_blitSprite(spriteDotBlink);
+                    break;
+                case EVENT_MISSION_START_END:
+                    spriteAircraftBlink->dstX = cellXToScreen(missionTrackRecords[trackReplayPosition].mapCellX) + mapViewX1 - 2;
+                    spriteAircraftBlink->dstY = cellYToScreen(missionTrackRecords[trackReplayPosition].mapCellY) + mapViewY1 - 2;
+                    gfx_blitSprite(spriteAircraftBlink);
+                    break;
+                case EVENT_RESUPPLIED:
+                    spriteDotBlink->dstX = cellXToScreen(missionTrackRecords[trackReplayPosition].mapCellX) + mapViewX1;
+                    spriteDotBlink->dstY = cellYToScreen(missionTrackRecords[trackReplayPosition].mapCellY) + mapViewY1;
+                    gfx_blitSprite(spriteDotBlink);
+                    break;
                 }
-                gfx_blitSprite(spriteTargetBlink);
-                break;
-            case EVENT_AIRCRAFT_SHOT_DOWN:
-                spriteAircraftBlink->dstX = cellXToScreen(missionTrackRecords[trackReplayPosition].mapCellX) + mapViewX1 - 2;
-                spriteAircraftBlink->dstY = cellYToScreen(missionTrackRecords[trackReplayPosition].mapCellY) + mapViewY1 - 2;
-                gfx_blitSprite(spriteAircraftBlink);
-                break;
-            case EVENT_OBJECT_DESTROYED:
-                spriteObjectBlink->dstX = cellXToScreen(missionTrackRecords[trackReplayPosition].mapCellX) + mapViewX1 - 2;
-                spriteObjectBlink->dstY = cellYToScreen(missionTrackRecords[trackReplayPosition].mapCellY) + mapViewY1 - 2;
-                gfx_blitSprite(spriteObjectBlink);
-                break;
-            case EVENT_HIT_BY_MISSILE:
-                spriteDotBlink->dstX = cellXToScreen(missionTrackRecords[trackReplayPosition].mapCellX) + mapViewX1;
-                spriteDotBlink->dstY = cellYToScreen(missionTrackRecords[trackReplayPosition].mapCellY) + mapViewY1;
-                gfx_blitSprite(spriteDotBlink);
-                break;
-            case EVENT_MISSION_START_END:
-                spriteAircraftBlink->dstX = cellXToScreen(missionTrackRecords[trackReplayPosition].mapCellX) + mapViewX1 - 2;
-                spriteAircraftBlink->dstY = cellYToScreen(missionTrackRecords[trackReplayPosition].mapCellY) + mapViewY1 - 2;
-                gfx_blitSprite(spriteAircraftBlink);
-                break;
-            case EVENT_RESUPPLIED:
-                spriteDotBlink->dstX = cellXToScreen(missionTrackRecords[trackReplayPosition].mapCellX) + mapViewX1;
-                spriteDotBlink->dstY = cellYToScreen(missionTrackRecords[trackReplayPosition].mapCellY) + mapViewY1;
-                gfx_blitSprite(spriteDotBlink);
-                break;
+            } else {
+                int16 unusedK;
+
+                (void)unusedK;
+                drawEventSprite(trackReplayPosition);
             }
-        } else {
-            drawEventSprite(trackReplayPosition);
+            spriteToggle = (spriteToggle == 0);
         }
-        spriteToggle = (spriteToggle == 0);
-    skip_sprite:;
     }
 
     /* post-loop input handling */
@@ -406,17 +397,13 @@ void waitForMenuInput(const struct CursorBounds *cursorBounds, const MenuItem *m
 
 void drawDebriefPanel(const MenuItem *items, uint16 index, struct PageDesc *gfxPage) {
     char newline[2];
-    char unusedO[2];
     char blueCode[2];
     char purpleCode[2];
-    char unusedD[16];
-    char blackCode[2];
+    char blackCode[4];
     uint16 unitId;
-    char numBuf[4];
+    char numBuf[20];
     char unusedJ[2];
-    (void)unusedD;
     (void)unusedJ;
-    (void)unusedO;
     newline[0] = 0x0a;
     newline[1] = 0;
     blueCode[0] = TEXT_COLOR_CODE | COLOR_LIGHTBLUE;
@@ -653,9 +640,6 @@ void drawEventSprite(int16 recordIdx) {
 
 void replayToNextEvent(struct PageDesc *gfxPage) {
     char numBuf[22];
-    int16 unusedJ;
-
-    (void)unusedJ;
 
     if (eventPopupShown == 1) {
         gfx_copyRect(1, 0, POPUP_SAVE_Y, 0, eventPicX, eventPicY, POPUP_WIDTH, POPUP_HEIGHT);
@@ -664,37 +648,35 @@ void replayToNextEvent(struct PageDesc *gfxPage) {
     clearRect(gfxPage, 233, 30, SCREEN_MAXX, 69);
     drawStringAt(gfxPage, TEXT_BLACK "In-Flight",
                  240, 38);
-loop_top:
-    trackReplayPosition++;
-    if (missionTrackRecords[trackReplayPosition].type & STATUS_TYPE_MASK) {
-        if ((missionTrackRecords[trackReplayPosition].type & STATUS_TYPE_MASK) == EVENT_TIMESTAMP) {
-            clearRect(gfxPage, 240, 30, SCREEN_MAXX, 37);
-            strcpy(reportString, TEXT_PANEL_TITLE
-                   "TIME: " TEXT_BLACK);
-            strcat(reportString, formatFlightTime(missionTrackRecords[trackReplayPosition].tick, numBuf));
-            drawStringAt(gfxPage, reportString, 240, 30);
-            gfx_setColor(COLOR_BLACK);
-            if (prevTrackX == 0 && prevTrackY == 0) {
-                drawFlightLine(missionTrackRecords[0].mapCellX, missionTrackRecords[0].mapCellY, missionTrackRecords[trackReplayPosition].mapCellX, missionTrackRecords[trackReplayPosition].mapCellY);
-                prevTrackX = missionTrackRecords[trackReplayPosition].mapCellX;
-                prevTrackY = missionTrackRecords[trackReplayPosition].mapCellY;
-            } else {
-                legEndMapX = missionTrackRecords[trackReplayPosition].mapCellX;
-                legEndMapY = missionTrackRecords[trackReplayPosition].mapCellY;
-                drawFlightLine(legEndMapX, legEndMapY, prevTrackX, prevTrackY);
-                prevTrackX = legEndMapX;
-                prevTrackY = legEndMapY;
-            }
-            totalPoints = calcMissionScore(trackReplayPosition);
-            strcpy(reportString, TEXT_BLACK);
-            formatLong(totalPoints, numBuf);
-            strcat(reportString, numBuf);
-            clearRect(gfxPage, 232, 86, SCREEN_MAXX, 94);
-            drawStringCentered(gfxPage, reportString, 232, 86, 87);
-            timerCounter = 0;
-        wait_loop:
-            if (timerCounter <= 5) goto wait_loop;
-            goto loop_top;
+    while ((missionTrackRecords[++trackReplayPosition].type & STATUS_TYPE_MASK) != 0 && (missionTrackRecords[trackReplayPosition].type & STATUS_TYPE_MASK) == EVENT_TIMESTAMP) {
+        int16 unusedJ;
+
+        (void)unusedJ;
+        clearRect(gfxPage, 240, 30, SCREEN_MAXX, 37);
+        strcpy(reportString, TEXT_PANEL_TITLE
+               "TIME: " TEXT_BLACK);
+        strcat(reportString, formatFlightTime(missionTrackRecords[trackReplayPosition].tick, numBuf));
+        drawStringAt(gfxPage, reportString, 240, 30);
+        gfx_setColor(COLOR_BLACK);
+        if (prevTrackX == 0 && prevTrackY == 0) {
+            drawFlightLine(missionTrackRecords[0].mapCellX, missionTrackRecords[0].mapCellY, missionTrackRecords[trackReplayPosition].mapCellX, missionTrackRecords[trackReplayPosition].mapCellY);
+            prevTrackX = missionTrackRecords[trackReplayPosition].mapCellX;
+            prevTrackY = missionTrackRecords[trackReplayPosition].mapCellY;
+        } else {
+            legEndMapX = missionTrackRecords[trackReplayPosition].mapCellX;
+            legEndMapY = missionTrackRecords[trackReplayPosition].mapCellY;
+            drawFlightLine(legEndMapX, legEndMapY, prevTrackX, prevTrackY);
+            prevTrackX = legEndMapX;
+            prevTrackY = legEndMapY;
+        }
+        totalPoints = calcMissionScore(trackReplayPosition);
+        strcpy(reportString, TEXT_BLACK);
+        formatLong(totalPoints, numBuf);
+        strcat(reportString, numBuf);
+        clearRect(gfxPage, 232, 86, SCREEN_MAXX, 94);
+        drawStringCentered(gfxPage, reportString, 232, 86, 87);
+        timerCounter = 0;
+        while (timerCounter <= 5) {
         }
     }
     if (!(missionTrackRecords[trackReplayPosition].type & STATUS_TYPE_MASK)) {
@@ -721,7 +703,7 @@ uint16 drawFlightPath(struct PageDesc *gfxPage, uint16 maxRecord) {
 
     (void)unusedJ;
     recordIdx = -1;
-    while (++recordIdx, (missionTrackRecords[recordIdx].type & STATUS_TYPE_MASK) != 0 && recordIdx <= maxRecord) {
+    while ((missionTrackRecords[++recordIdx].type & STATUS_TYPE_MASK) != 0 && recordIdx <= maxRecord) {
         gfx_setColor(COLOR_BLACK);
         if (recordIdx == 0) {
             plotMapPoint(missionTrackRecords[0].mapCellX, missionTrackRecords[0].mapCellY, 0, 0);
@@ -736,7 +718,7 @@ uint16 drawFlightPath(struct PageDesc *gfxPage, uint16 maxRecord) {
         }
     }
     recordIdx = -1;
-    while (++recordIdx, (missionTrackRecords[recordIdx].type & STATUS_TYPE_MASK) != 0 && recordIdx <= maxRecord) {
+    while ((missionTrackRecords[++recordIdx].type & STATUS_TYPE_MASK) != 0 && recordIdx <= maxRecord) {
         if ((missionTrackRecords[recordIdx].type & STATUS_TYPE_MASK) != EVENT_TIMESTAMP) {
             drawEventSprite(recordIdx);
         }

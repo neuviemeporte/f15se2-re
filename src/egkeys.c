@@ -74,7 +74,7 @@ void handleControls(uint16 scanCode) {
             releaseDecoy(DECOY_CHAFF);
             break;
         case SCAN_L:
-            if ((int16)scaledAltitude != surfaceGroundHeight) {
+            if (scaledAltitude - surfaceGroundHeight != 0) {
                 ownAircraftFlags ^= PLAYERF_GEAR_UP;
                 gearAutoRaiseArmed = 0;
                 makeSound(SOUND_GEAR, 2);
@@ -89,7 +89,7 @@ void handleControls(uint16 scanCode) {
                 graphicsDetails = gfx_getModecode() == GFX_MODE_VGA ? DETAIL_VGA : DETAIL_HIGH;
             }
             strcpy(stringBuffer, "Detail Level ");
-            strcat(stringBuffer, itoa(graphicsDetails, intStringTmp, 10));
+            strcat(stringBuffer, itoa(graphicsDetails, numberBuf, 10));
             showTopMessage(stringBuffer);
             setupLodDistances();
             break;
@@ -98,7 +98,7 @@ void handleControls(uint16 scanCode) {
             if (kbdSensitivity > 2)
                 kbdSensitivity = 0;
             strcpy(stringBuffer, "Kybd Sensitivity");
-            strcat(stringBuffer, itoa(kbdSensitivity + 1, intStringTmp, 10));
+            strcat(stringBuffer, itoa(kbdSensitivity + 1, numberBuf, 10));
             showTopMessage(stringBuffer);
             break;
         case SCAN_ALT_M:
@@ -108,24 +108,23 @@ void handleControls(uint16 scanCode) {
             break;
         case SCAN_ALT_F:
             strcpy(stringBuffer, "Jiffies/Frame ");
-            strcat(stringBuffer, itoa(ticksOfFrame, intStringTmp, 10));
+            strcat(stringBuffer, itoa(ticksOfFrame, numberBuf, 10));
             showTopMessage(stringBuffer);
             break;
         case SCAN_ALT_A:
             if (timeAccelMode == 1) {
                 timeAccelMode = 2;
-                framesPerSecond = framesPerSecond / 2;
+                framesPerSecond /= 2;
                 recalcTimeScale();
             } else {
                 exitTimeAccel();
             }
             break;
         case SCAN_ALT_V:
-            /* Most likely `x = ++x & 3` in the original, which gives the same code but is undefined in
-               standard C. */
-            soundReduction = (++soundReduction, soundReduction & 3);
+            soundReduction++;
+            soundReduction = (uint16)soundReduction % 4;
             strcpy(stringBuffer, "Sounds ");
-            strcat(stringBuffer, itoa(3 - soundReduction, intStringTmp, 10));
+            strcat(stringBuffer, itoa(3 - soundReduction, numberBuf, 10));
             showTopMessage(stringBuffer);
             updateEngineSound();
             break;
@@ -169,7 +168,7 @@ void handleControls(uint16 scanCode) {
                 directorMode = 0;
             strcpy(stringBuffer, "Director ");
             if (directorMode != 0) {
-                strcat(stringBuffer, itoa(directorMode, intStringTmp, 10));
+                strcat(stringBuffer, itoa(directorMode, numberBuf, 10));
             } else {
                 strcat(stringBuffer, "off");
             }
@@ -197,7 +196,7 @@ void handleControls(uint16 scanCode) {
                 autopilotAltitude = 0;
                 showTopMessage("Autopilot off");
             } else {
-                autopilotAltitude = (int16)scaledAltitude < 1000 ? 1000 : (int16)scaledAltitude;
+                autopilotAltitude = max((int16)scaledAltitude, 1000);
                 showTopMessage("Autopilot on");
             }
             break;
@@ -256,7 +255,7 @@ void handleControls(uint16 scanCode) {
                 }
                 ejected = 1;
                 pilotViewXMap = jetCoarsePosX;
-                pilotViewYCoord = jetCoarsePosY;
+                pilotViewYMap = jetCoarsePosY;
                 pilotViewZMap = scaledAltitude + 8;
             }
             break;
@@ -300,7 +299,7 @@ void handleControls(uint16 scanCode) {
                                                                                    : COLOR_LIGHTGREEN);
 
     switchIndicatorColor(LAMP_BRAKES, (ownAircraftFlags & PLAYERF_BRAKES) ? COLOR_YELLOW
-                                      : (uint8)gfxModeUnset != 0          ? COLOR_CYAN
+                                      : gfxModeUnset != 0                 ? COLOR_CYAN
                                                                           : COLOR_GREEN);
 }
 
@@ -316,10 +315,8 @@ void showSelectedWeapon() {
 }
 
 void makeSound(int16 soundId, int16 priority) {
-    if (priority >= soundReduction) {
-        if (ejected == 0 || priority > 1) {
-            audio_playSound(soundId);
-        }
+    if (priority >= soundReduction && (ejected == 0 || priority > 1)) {
+        audio_playSound(soundId);
     }
     updateEngineSound();
 }
