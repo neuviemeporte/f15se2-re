@@ -1,4 +1,4 @@
-/* Grid/terrain parsing entry point */
+/* st3dload.c - loading the terrain tiles and map grids of a theater */
 #include "stdata.h"
 #include "st3dload.h"
 #include "stgen.h"
@@ -53,6 +53,7 @@ void load3DT(char *filename) {
             fread(tileCounts, 2, 5, diskFilePtr);
             for (level = 0; level < 5; level++) {
                 if (tileCounts[level] > 32) {
+                    // BUGFIX: the file isn't closed.
                     showMsgWaitKey("Too many tiles.");
                     return;
                 }
@@ -64,6 +65,7 @@ void load3DT(char *filename) {
                     terrainTileStarts[level][tile] = (struct TileSceneObject *)((uint8 *)terrainObjBuf + dataPos);
                     for (tileNum = 0; tileNum < tileObjectCounts[level][tile]; tileNum++) {
                         if (dataPos > 3500) {
+                            // BUGFIX: the file isn't closed here either.
                             showMsgWaitKey("Too much tile data");
                             return;
                         }

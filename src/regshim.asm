@@ -5,7 +5,7 @@ DOSSEG
 ; regshim.asm — register-call ABI glue for f15.exe's virtual gfx overlay.
 ;
 ; A handful of original MGRAPHIC slots take their arguments in registers, not
-; on the stack (the ASM pic renderer in stcode.asm/pic_showpicfile.inc calls
+; on the stack (the ASM pic renderer in shared/picshow.asm calls
 ; them as `mov di,..; call far ptr _gfx_xxx`). MSC 5.1 has no inline asm and no
 ; calling convention that receives args in DI/SI/BP/BX, so these tiny FAR shims
 ; bridge the gap: capture the register args, push them as cdecl stack args, and
@@ -72,7 +72,7 @@ _gfx_getRowOffset endp
 
 ; Slot 0x38 — SI = page; selects current page, returns its segment in AX.
 ; MUST also leave ES = that segment: the original MGRAPHIC slot 0x38 does
-; `mov es,[cs:si*2+pageSegTable]`, and showPicFile (pic_showpicfile.inc) relies
+; `mov es,[cs:si*2+pageSegTable]`, and showPicFile (picshow.asm) relies
 ; on ES being the target page when the following _gfx_clearPage captures it.
 _gfx_getPageSeg proc far
     push si                         ; arg: page

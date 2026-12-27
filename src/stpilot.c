@@ -1,4 +1,4 @@
-/* Pilot selection and display */
+/* stpilot.c - the pilot roster: selecting, naming, loading and saving pilots */
 #include "stcode.h"
 #include "stdata.h"
 #include "stmain.h"
@@ -217,7 +217,6 @@ void processPilotInput() {
             selectedPilotNo &= HALLFAME_SLOTS - 1;
             xPos = (prevIdx < PILOTS_PER_COLUMN) ? PILOT_COL_LEFT : PILOT_COL_RIGHT;
             yPos = ((prevIdx & (PILOTS_PER_COLUMN - 1)) * PILOT_ROW_HEIGHT) + PILOT_TOP_MARGIN;
-            // looks like ChangeColor() from library.h?
             gfx_switchColor(screenBuf, xPos, yPos, xPos + PILOT_ENTRY_WIDTH, yPos + PILOT_NAME_HEIGHT, COLOR_WHITE, COLOR_LIGHTGRAY);
             xPos = (selectedPilotNo < PILOTS_PER_COLUMN) ? PILOT_COL_LEFT : PILOT_COL_RIGHT;
             yPos = ((selectedPilotNo & (PILOTS_PER_COLUMN - 1)) * PILOT_ROW_HEIGHT) + PILOT_TOP_MARGIN;
@@ -306,7 +305,6 @@ void inputPilotName(struct PageDesc *page, int16 maxLength, int16 unused, int16 
             if (nameSize > 0) {
                 nameSize--;
                 pilot->name[nameSize] = '\0';
-                // 2403 - duplicate code block coalesced with above
                 clearRect(page, xPos, yPos, xPos + nameWidth, yPos + height);
                 drawStringAt(page, pilot->name, xPos, yPos);
                 cursorX = page->x;

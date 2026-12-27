@@ -209,7 +209,7 @@ alongYdepth dw 64 dup(0)
 ; objects to draw, 32 bytes each, and pointers to them in the order of their distance
 sceneObjects db 35 * 32 dup(0)
 sortedObjList dw 35 dup(0)
-; also the file buffer while loading, 4160 bytes
+; the edges of the model being drawn, 26 bytes each. Also the file buffer while loading.
 _scratchBuf db 4160 dup(0)
 ; a point, rotated
 _objDirX dw 0

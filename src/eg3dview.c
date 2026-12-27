@@ -1,4 +1,4 @@
-// seg000 optimized code (/Ot)
+/* eg3dview.c - the 3D view of the world, waiting for the timer, and colour palettes */
 #include "eg3dload.h"
 #include "eg3dmap.h"
 #include "eg3dproj.h"
@@ -29,8 +29,6 @@ void loadRegion3D() {
     load3DAll();
 }
 
-// ==== seg000:0x21ca ====
-//
 void render3DView(int16 heading, int16 pitch, int16 bank, int32 worldX, int32 worldY, int32 worldZ, int16 clipLeft, int16 clipTop, int16 clipWidth, int16 clipHeight) {
     viewParams->clipTop = clipTop;
     viewParams->clipBottom = clipTop + clipHeight - 1;
@@ -47,7 +45,6 @@ void render3DView(int16 heading, int16 pitch, int16 bank, int32 worldX, int32 wo
     unusedRenderToggle ^= 1;
 }
 
-// ==== seg000:0x2278 ====
 void waitTimerTicks(int16 frames) {
     uint8 targetTick;
     if (frames > 0) {
@@ -58,7 +55,7 @@ void waitTimerTicks(int16 frames) {
             uint8 start = timerTickByte;
             while (targetTick != timerTickByte) {
                 if (++spins > 3000000UL) {
-                    LogWarn(("12278: SPIN TIMEOUT arg=%d want=%d cur=%d start=%d (ISR frozen?)", frames, (int16)targetTick, (int16)timerTickByte, (int16)start));
+                    LogWarn(("waitTimerTicks: SPIN TIMEOUT arg=%d want=%d cur=%d start=%d (ISR frozen?)", frames, (int16)targetTick, (int16)timerTickByte, (int16)start));
                     break;
                 }
             }
@@ -69,9 +66,6 @@ void waitTimerTicks(int16 frames) {
     }
 }
 
-// ==== seg000:0x229a selectColorLut ====
 void selectColorLut(int16 idx) {
     memcpy(colorLut, colorPalettes[idx], 16);
 }
-
-// ==== seg000:0x3224 ====

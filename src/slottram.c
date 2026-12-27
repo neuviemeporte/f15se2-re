@@ -1,5 +1,5 @@
 /*
- * slot_trampoline.c — Far-call wrapper functions for the virtual overlay.
+ * slottram.c — Far-call wrapper functions for the virtual overlay.
  */
 
 #include "inttype.h"

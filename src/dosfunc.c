@@ -1,3 +1,4 @@
+/* dosfunc.c - DOS memory and running programs */
 #include "dosfunc.h"
 #include "inttype.h"
 #include "log.h"

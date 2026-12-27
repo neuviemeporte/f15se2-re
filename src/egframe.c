@@ -1,4 +1,4 @@
-// seg000 debug code (/Zi) - split from egmain.c
+/* egframe.c - the mission as it runs: per-frame updates, decoys, gunfire, resupply, the director view, the event log and the world data */
 #include "eg3dmap.h"
 #include "eg3dview.h"
 #include "egcode.h"
@@ -92,7 +92,6 @@ int16 unusedOldYSnap;
 int16 unusedEventFramesBeforeB;
 int16 unusedEventsFlagOldestFrame;
 
-// ==== seg000:0x0720 ====
 void updateMission(void) {
     int16 unusedM;
     uint16 val;
@@ -433,7 +432,7 @@ void updateMission(void) {
         if (scaledAltitude == 0) {
             if ((gameVars->flightRealism != 0 || gunDamageTally > 4 || fuelRemaining == 0) &&
                 ejected == 0 && currentSpeedKnots > 50) {
-                LogInfo(("DEATH: altitude-zero crash, tick=%d var547=%d 3AA5A=%d", frameTick, scaledAltitude, currentSpeedKnots));
+                LogInfo(("DEATH: altitude-zero crash, tick=%d scaledAltitude=%d currentSpeedKnots=%d", frameTick, scaledAltitude, currentSpeedKnots));
                 makeSound(SOUND_BIG_EXPLOSION, 2);
                 setDrawColor(COLOR_BLACK);
                 fillRectBoth(0, 0, SCREEN_MAXX, SCREEN_MAXY);
@@ -447,7 +446,7 @@ void updateMission(void) {
 
     /* Flying into an object. */
     if (viewInSolidFlag != 0 && (curViewNo & VIEWF_EXTERNAL) == 0) {
-        LogInfo(("DEATH-path collision: viewInSolidFlag=%d flightRealism=%d var548=%d tick=%d", viewInSolidFlag, gameVars->flightRealism, altitude, frameTick));
+        LogInfo(("DEATH-path collision: viewInSolidFlag=%d flightRealism=%d altitude=%d tick=%d", viewInSolidFlag, gameVars->flightRealism, altitude, frameTick));
         if (gameVars->flightRealism != 0 && altitude != 0) {
             makeSound(SOUND_BIG_EXPLOSION, 2);
             gfx_waitRetrace();
@@ -508,7 +507,6 @@ void updateMission(void) {
     handleLastKey();
 }
 
-// ==== seg000:0x14e8 ====
 void handleLastKey(void) {
     int16 unused0, unused1, unused2, unused3, unused4, unused5, unused6, unused7;
 #ifdef DEBUG
@@ -519,11 +517,12 @@ void handleLastKey(void) {
     handleControls(lastKeyPress);
 }
 
-// ==== seg000:0x14fc ====
 void releaseDecoy(int16 decoyType) {
     const char *name;
     int16 decoyIdx, i;
     decoyIdx = -1;
+    // BUGFIX: the decoy is spent before looking for a free slot, so with three already out it is lost without being
+    // released.
     if ((decoyCount[decoyType])-- <= 0) {
         decoyCount[decoyType] = 0;
         showTopMessage("Stores exhausted");
@@ -558,7 +557,6 @@ void releaseDecoy(int16 decoyType) {
     }
 }
 
-// ==== seg000:0x1636 ====
 void tickDecoyTimers(void) {
     int16 i;
     for (i = 0; i < 4; i++) {
@@ -613,7 +611,6 @@ void updateBulletsAndFire(void) {
     }
 }
 
-// ==== seg000:0x1841 ====
 void updateSmoke() {
     int16 particleIdx, i;
     if (smokeSourceIdx != -1) {
@@ -633,7 +630,6 @@ void updateSmoke() {
     }
 }
 
-// ==== seg000:0x18d5 ====
 void updateWreckFall() {
     if (shotDownPlaneHeight > 0) {
         if (debrisClimbRate > -16) {
@@ -643,7 +639,6 @@ void updateWreckFall() {
     }
 }
 
-// ==== seg000:0x18f6 ====
 void initMissionRandom(void) {
     char unusedB[6];
     int16 seedSum;
@@ -662,7 +657,6 @@ void initMissionRandom(void) {
     missionFrameTick = 0;
 }
 
-// ==== seg000:0x1971 ====
 void resetAircraftTerrainColors() {
     int16 i;
     for (i = 0; i < mapPlanesNumber; i++) {
@@ -671,7 +665,6 @@ void resetAircraftTerrainColors() {
     unusedTrackedEnemyIdx = -1;
 }
 
-// ==== seg000:0x19a3 ====
 void resupplyAircraft() {
     int16 i;
 
@@ -689,7 +682,6 @@ void resupplyAircraft() {
     drawThrottleGauge();
 }
 
-// ==== seg000:0x1a18 ====
 void drawWeaponAmmo() {
     int16 x, i;
 
@@ -708,7 +700,6 @@ void drawWeaponAmmo() {
 const int16 weaponMarkerBoxX[3] = {76, 40, 115};
 int16 weaponMarkerSel = 0;
 
-// ==== seg000:0x1a88 ====
 void drawWeaponSelectMarker(int16 weaponIdx) {
     if (cockpitVisible == 0) return;
     pageFront->color = COLOR_BLACK;
@@ -722,7 +713,6 @@ void drawWeaponSelectMarker(int16 weaponIdx) {
     weaponMarkerSel = weaponIdx;
 }
 
-// ==== seg000:0x1b37 ====
 void finalizeMission(int16 outcome) {
     LogInfo(("DEATH/END finalizeMission: outcome=%d, ejected=%d, tick=%d", outcome, ejected, frameTick));
     if (ejected != 0 && outcome != OUTCOME_SURVIVED) {
@@ -742,7 +732,6 @@ void finalizeMission(int16 outcome) {
     logMissionEvent(EVENT_MISSION_START_END, 0);
 }
 
-// ==== seg000:0x1bc3 ====
 void directorViewObject(int16 viewObj, uint16 priority) {
     if (priority > directorMode) return;
     if (directorEventDeadline != -1) return;
@@ -750,7 +739,6 @@ void directorViewObject(int16 viewObj, uint16 priority) {
     setDirectorView(VIEW_MISSILE, directorMode == 1 ? 3 : 4);
 }
 
-// ==== seg000:0x1bfd setDirectorView ====
 void setDirectorView(ViewMode viewMode, int16 delay) {
     if (directorMode == 0) {
         return;
@@ -759,7 +747,6 @@ void setDirectorView(ViewMode viewMode, int16 delay) {
     directorEventDeadline = delay * framesPerSecond + frameTick;
 }
 
-// ==== seg000:0x1c21 ====
 void pickDemoView(void) {
     int16 idx;
 
@@ -793,7 +780,6 @@ void pickDemoView(void) {
     }
 }
 
-// ==== seg000:0x1d10 ====
 void logMissionEvent(int16 eventType, int16 eventArg) {
     if (eventCount >= 255) {
         return;
@@ -807,7 +793,6 @@ void logMissionEvent(int16 eventType, int16 eventArg) {
     missionTrackRecords[eventCount].type = 0;
 }
 
-// ==== seg000:0x1d6e buildTargetLabel ====
 void buildTargetLabel(int16 targetIdx) {
     strcpy(stringBuffer, placeNames[(targetObjectTable[targetIdx].objectIdx) & OBJECT_ID_MASK]);
     if (strlen(placeNames[targetObjectTable[targetIdx].placeIdx])) {
@@ -822,7 +807,6 @@ void buildTargetLabel(int16 targetIdx) {
     }
 }
 
-// ==== seg000:0x1e0e ====
 void loadMissionWorld() {
     int16 nameIdx, i;
     openWorldBuf();
@@ -835,7 +819,7 @@ void loadMissionWorld() {
             placeNames[nameIdx++] = &worldStrBuf[i + 1];
         }
     }
-    if (gameVars->difficulty != DIFFICULTY_ROOKIE) { // 1e6c
+    if (gameVars->difficulty != DIFFICULTY_ROOKIE) {
         playerJetFinePosX = ((int32)(targetObjectTable[targetData[0].baseIdx].mapX) << WORLD_COORD_SHIFT) + 2;
         playerJetFinePosY = (MAP_SIZE - (int32)(targetObjectTable[targetData[0].baseIdx].mapY)) << WORLD_COORD_SHIFT;
     } else {
@@ -846,7 +830,6 @@ void loadMissionWorld() {
     jetCoarsePosY = MAP_SIZE - ((playerJetFinePosY + 0x10) >> WORLD_COORD_SHIFT);
 }
 
-// ==== seg000:0x1f3e ====
 void installTargetPhotoModels() {
     int16 nameIdx, slot;
 
@@ -869,7 +852,6 @@ void installTargetPhotoModels() {
     render3DTiles = 0;
 }
 
-// ==== seg000:0x2049 ====
 void saveMissionWorld() {
     int16 unused1, unused2;
     openWorldBuf();
@@ -878,7 +860,6 @@ void saveMissionWorld() {
     transferWorldData(missionTrackRecords, sizeof(missionTrackRecords));
 }
 
-// ==== seg000:0x206d ====
 void transferWorldState() {
     transferWorldData(groundWreckageObjectShape, 1);
     transferWorldData(waterWreckShape, 1);
@@ -898,7 +879,6 @@ void transferWorldState() {
     transferWorldData(targetData, sizeof(targetData));
 }
 
-// ==== seg000:0x215c ====
 void transferWorldData(void *ptr, int16 size) {
     void FAR *farptr = ptr;
     if (commWorldFarToNear != 0) {
@@ -909,7 +889,6 @@ void transferWorldData(void *ptr, int16 size) {
     worldBuf += size;
 }
 
-// ==== seg000:0x21a9 ====
 int16 openWorldBuf() {
     worldBuf = (uint8 FAR *)&commonInfo->worldBuf;
     return 0;

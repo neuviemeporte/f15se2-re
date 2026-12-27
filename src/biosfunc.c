@@ -1,3 +1,4 @@
+/* biosfunc.c - BIOS keyboard flags */
 #include "biosfunc.h"
 #include "memory.h"
 #include "pointers.h"

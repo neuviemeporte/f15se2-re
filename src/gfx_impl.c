@@ -780,7 +780,7 @@ static void fillSlotTable(void) {
 }
 
 /* ---- Build the virtual overlay block ---- */
-/* OvlHeader-compatible block so setupOverlaySlots (lowlvl.asm) can patch
+/* OvlHeader-compatible block so setupOverlaySlots (ovlload.asm) can patch
  * start/end slot stubs to far-jump into f15.exe's gfx functions. */
 void gfx_buildVirtualOverlay(uint16 ovlSeg) {
     uint16 codeSeg;
@@ -805,7 +805,7 @@ void gfx_buildVirtualOverlay(uint16 ovlSeg) {
     for (i = 0; i < 640; i++)
         base[i] = 0;
 
-    /* OvlHeader fields read by setupOverlaySlots (lowlvl.asm) */
+    /* OvlHeader fields read by setupOverlaySlots (ovlload.asm) */
     *(uint16 FAR *)MK_FP(ovlSeg, 0x18) = codeSeg;        /* OVL_HDR_CODESEG  */
     *(uint16 FAR *)MK_FP(ovlSeg, 0x1C) = 0;              /* OVL_HDR_FIRSTIDX */
     *(uint16 FAR *)MK_FP(ovlSeg, 0x22) = GFX_SLOT_COUNT; /* OVL_HDR_SLOTCOUNT */

@@ -10,9 +10,9 @@ long lseek(int handle, long offset, int origin); /* C library */
 #endif
 
 #ifdef STRICT_TYPES
-void openShowPic(const char *filename, int16 page) /* Original chain: OpenFile + show/decode + CloseFile. Open, draw PIC to page, then close. */
+void openShowPic(const char *filename, int16 page)
 #else
-void openShowPic(const char *filename, int16 page, int16 garbage) /* Original chain: OpenFile + show/decode + CloseFile. Open, draw PIC to page, then close. */
+void openShowPic(const char *filename, int16 page, int16 garbage)
 #endif
 {
     int16 fileHandle;
@@ -38,7 +38,7 @@ void loadPicRaw(const char *filename, uint16 segment) {
 }
 #endif
 
-void loadPic(const char *filename, uint16 segment) { /* Original chain: OpenFile + DecodePic(InSeg, OutSeg) + CloseFile. Load PIC into segment. */
+void loadPic(const char *filename, uint16 segment) {
     int16 handle;
     handle = openFileWrapper(filename, 0);
     Log(("loadPic(): opened %s, loading into segment 0x%x", filename, segment));

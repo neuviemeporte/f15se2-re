@@ -1,4 +1,4 @@
-/* endbrui.c — debrief UI, compiled with /Gs /Zi */
+/* endbrui.c — debrief UI */
 #include "slot.h"
 #include <dos.h>
 #include "const.h"
@@ -95,7 +95,6 @@ void initMenu(MenuItem *items, int16 unused, int16 itemCount, int16 cursorStartX
     cursorTipPosY = cursorStartY;
 }
 
-// 224a
 int16 selectMenuItem(MenuItem *items, int16 unused, int16 itemCount, const struct CursorBounds *cursorBounds, struct PageDesc *gfxPage) {
     char crCode[2];
     int16 toColor;
@@ -127,23 +126,19 @@ int16 selectMenuItem(MenuItem *items, int16 unused, int16 itemCount, const struc
         curIdx++;
     joyRepeating = 0;
     for (;;) {
-        // 22a8
         do {
             gfx_commitPage();
             if ((items[curIdx].flags & MENUITEM_ENABLED) == 0) {
                 colorAnimEnabled = 1;
             }
-            // 22d4
             waitForMenuInput(cursorBounds, &items[curIdx], gfxPage);
         } while (inputChanged == 0 && selectDone == 0);
-        // 22e8
-        if (selectDone != 0) {              // 22f2
-            if (curIdx != curDebriefItem) { // 22fa
+        if (selectDone != 0) {
+            if (curIdx != curDebriefItem) {
                 curIdx = 0;
                 while (isCursorOnItem(&items[curIdx]) == 0 && curIdx < itemCount)
                     curIdx++;
-            } // 2320
-            // 232c
+            }
             if (items[curDebriefItem].colorTableIdx == 0) {
                 fromColor = COLOR_LIGHTCYAN;
                 toColor = COLOR_LIGHTBLUE;
@@ -153,9 +148,8 @@ int16 selectMenuItem(MenuItem *items, int16 unused, int16 itemCount, const struc
                 fromColor = COLOR_PANEL_TITLE;
                 gfx_switchColor(gfxPage, items[curDebriefItem].colorX1, items[curDebriefItem].colorY1, items[curDebriefItem].colorX2, items[curDebriefItem].colorY2, COLOR_PANEL_TITLE, toColor);
             }
-            // 23bc
             break;
-        } else { // 23c2
+        } else {
             curIdx = 0;
             while (isCursorOnItem(&items[curIdx]) == 0 && curIdx < itemCount)
                 curIdx++;
@@ -186,9 +180,8 @@ int16 selectMenuItem(MenuItem *items, int16 unused, int16 itemCount, const struc
                     toggleItemHighlight(&items[curIdx], gfxPage);
                 }
                 curDebriefItem = curIdx;
-                // 256f
                 drawDebriefPanel(items, curIdx, gfxPage);
-            } // 2575
+            }
         }
     }
     return curIdx;
@@ -224,7 +217,7 @@ int16 isCursorOnItem(const MenuItem *p) {
         return 0;
 }
 
-/*static*/ void waitForMenuInput(const struct CursorBounds *cursorBounds, const MenuItem *menuItem, struct PageDesc *gfxPage) {
+void waitForMenuInput(const struct CursorBounds *cursorBounds, const MenuItem *menuItem, struct PageDesc *gfxPage) {
     int16 unusedL, toColor, fromColor, joyBtn0, joyBtn1;
     char repeatActive;
     int16 unusedJ, unusedK, keyPressed;
@@ -411,7 +404,6 @@ int16 isCursorOnItem(const MenuItem *p) {
     }
 }
 
-// 2bd1
 void drawDebriefPanel(const MenuItem *items, uint16 index, struct PageDesc *gfxPage) {
     char newline[2];
     char unusedO[2];
@@ -433,9 +425,7 @@ void drawDebriefPanel(const MenuItem *items, uint16 index, struct PageDesc *gfxP
     purpleCode[1] = 0;
     blackCode[0] = TEXT_COLOR_CODE | COLOR_BLACK;
     blackCode[1] = 0;
-    // 2c07
     if ((items[index].flags & MENUITEM_HAS_SPRITE) != 0) {
-        // 2c1d
         if ((items[index].flags & MENUITEM_TYPE_MASK) == MENUITEM_TYPE_EXIT) {
             /* Section 1: mission complete display */
             clearRect(gfxPage, 235, 10, SCREEN_MAXX, 149);
@@ -493,8 +483,7 @@ void drawDebriefPanel(const MenuItem *items, uint16 index, struct PageDesc *gfxP
             formatInt(ownStructuresLost + ownTargetBombedTotal + ownPlanesDowned, reportString);
             drawStringAt(gfxPage, reportString, 305, 54);
             doReplayRestart = 1;
-        } // 2fbf
-        // 2fca
+        }
         if ((items[index].flags & MENUITEM_SPRITE_BLINK) == 0)
             return;
         if (doReplayRestart == 1) {
@@ -616,7 +605,7 @@ void drawDebriefPanel(const MenuItem *items, uint16 index, struct PageDesc *gfxP
         strcpy(reportString, blueCode);
         strcat(reportString, "Press Selector for next mission event");
         drawWrappedText(gfxPage, reportString, 80, 240, 130, 8);
-    } // 35db
+    }
 }
 
 void drawEventSprite(int16 recordIdx) {
@@ -625,6 +614,8 @@ void drawEventSprite(int16 recordIdx) {
     case EVENT_UNARMED_TARGET_DESTROYED:
         spriteTarget->dstX = cellXToScreen(missionTrackRecords[recordIdx].mapCellX) + mapViewX1 - 2;
         spriteTarget->dstY = cellYToScreen(missionTrackRecords[recordIdx].mapCellY) + mapViewY1 - 2;
+        // BUGFIX: this looks at the event being replayed instead of recordIdx, so when the whole flight is drawn all
+        // destroyed targets get the same symbol, ship or ground.
         if (targetObjectTable[missionTrackRecords[trackReplayPosition].arg & UNIT_ID_MASK].flags & TARGETF_BOAT) {
             spriteTarget->srcX = 286;
         } else {
@@ -871,6 +862,9 @@ int32 calcMissionScore(uint16 lastRecord) {
             } else if (missionTrackRecords[recordIdx].type & STATUS_SECONDARY_HIT) {
                 secondaryGoalBombed = 1;
                 enemyTargetBombedTotal++;
+                // BUGFIX: unitId is an index into targetObjectTable here, but unitSideTable goes by kind of object, so
+                // the side of an unrelated object decides if the target is friendly. The index should be
+                // targetObjectTable[unitId].objectIdx & OBJECT_ID_MASK.
             } else if (unitSideTable[unitId & UNIT_ID_MASK] & UNITSIDE_FRIENDLY) {
                 ownTargetBombedTotal++;
             } else if (!(targetObjectTable[unitId].flags & (TARGETF_NEUTRAL | TARGETF_FRIENDLY))) {

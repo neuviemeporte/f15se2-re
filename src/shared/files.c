@@ -36,8 +36,7 @@ int16 saveFileFar(const char *filename, const void FAR *buf, int16 offset, uint1
 }
 #endif
 
-int16 openFileWrapper(const char *filename, int16 mode) /* Original: OpenFile(file, attrib). Open resident file service; returns a file handle. */
-{
+int16 openFileWrapper(const char *filename, int16 mode) {
     return openFile(filename, mode);
 }
 
@@ -47,8 +46,7 @@ int16 createFileWrapper(const char *filename, int16 attributes) {
 }
 #endif
 
-void closeFileWrapper(int16 handle) /* Original: CloseFile(fh). Close a resident file-service handle. */
-{
+void closeFileWrapper(int16 handle) {
     closeFile(handle);
 }
 

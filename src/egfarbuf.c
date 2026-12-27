@@ -1,5 +1,5 @@
 /*
- * egfarbu2.c - Far runtime buffer for 3D world/model data (asm-free builds).
+ * egfarbuf.c - Far runtime buffer for 3D world/model data (asm-free builds).
  *
  * This is the NO_ASM / 64-bit counterpart of egfarbu2.asm. world3dData is one
  * contiguous buffer split into two regions:

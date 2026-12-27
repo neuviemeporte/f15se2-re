@@ -1,20 +1,10 @@
 #ifndef F15_SE2_EGTYPES
 #define F15_SE2_EGTYPES
-/* egame.exe compat macros + hardware/comm/overlay constants. */
+/* Types and constants of egame.exe. */
 #include "inttype.h"
 #include "sassert.h"
 
 #define AIRCRAFT_MODELS_OFFSET 0xADD4
-#define DOS_SET_VECTOR 0x25
-#define PORT_PIT_TIME0 0x40
-#define PORT_PIT_CNTRL 0x43
-#define OFF_IACA_START 0x4f0
-#define INT_CTRL_BREAK 0x1b
-#define INT_VIDEO 0x10
-#define OVL_HDR_CODESEG 0x18
-#define OVL_HDR_FIRSTIDX 0x1c
-#define OVL_HDR_SLOTCOUNT 0x22
-#define OVL_HDR_FIRSTPTR 0x24
 
 /* Models in 15FLT.3D3 that the code draws by number. The other ones are in aircraftTypes[] and weaponSpecs[]. */
 #define MODEL_SMOKE_NEW 3 /* white and gray */
@@ -178,34 +168,34 @@ typedef enum {
 #define LAMP_BRAKES 2
 #define LAMP_GEAR 3
 
-// A lamp on the panel: the rectangle it covers and the color it has now
+/* PanelIndicator: a lamp on the panel, the rectangle it covers and the color it has now */
 struct PanelIndicator {
     int16 x1, y1, x2, y2;
     int16 color;
 };
 STATIC_ASSERT(sizeof(struct PanelIndicator) == 10);
 
-// used in egame.exe renderView, 16 bytes
+/* ViewSnapshot: where the camera was and how it was turned, see renderView() */
 struct ViewSnapshot {
-    int32 worldX;  // +0x00  camera world X
-    int32 worldY;  // +0x04  camera world Y
-    int16 alt;     // +0x08  camera altitude
-    int16 heading; // +0x0A  yaw
-    int16 pitch;   // +0x0C
-    int16 roll;    // +0x0E
+    int32 worldX;  /* +0x00 camera world X */
+    int32 worldY;  /* +0x04 camera world Y */
+    int16 alt;     /* +0x08 camera altitude */
+    int16 heading; /* +0x0A yaw */
+    int16 pitch;   /* +0x0C */
+    int16 roll;    /* +0x0E */
 };
 STATIC_ASSERT(sizeof(struct ViewSnapshot) == 16);
 
 /* projectedViewpoint: the world-space origin (x,y,z) drawTerrainObjects() projects the 3D scene
  * relative to. Three int32 written from the routine's long parameters. */
 struct Proj3d {
-    int32 x; // +0x00
-    int32 y; // +0x04
-    int32 z; // +0x08
+    int32 x; /* +0x00 */
+    int32 y; /* +0x04 */
+    int32 z; /* +0x08 */
 };
 STATIC_ASSERT(sizeof(struct Proj3d) == 12);
 
-/* Vertex-projection cluster (block 0x34684..0x35AF7). One contiguous block
+/* Vertex-projection cluster. One contiguous block
  * consumed by the egmodel.asm 3D pipeline plus the C HUD/targeting code. The
  * genuine member overlaps (the HUD X is the low word of x.v[0]; the depth-sort
  * scratch starts at y.v[120]) are intrinsic to the original data, hence the

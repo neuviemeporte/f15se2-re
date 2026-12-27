@@ -208,13 +208,13 @@ STATIC_ASSERT(sizeof(struct UnitTypeRemap) == 4);
 
 #pragma pack(1)
 struct Pilot {
-    char name[PILOT_NAME_SIZE]; // 0
-    int32 totalScore;           // 0x16
-    uint16 bestScore;           // 0x1a
-    uint8 rank;                 // 0x1c
-    uint8 medals;               /* bits 0-4: earned medals, bits 5-6: PILOT_* */
-    uint8 theater;              // 0x1e
-    uint8 difficulty;           // 0x1f
+    char name[PILOT_NAME_SIZE]; /* +0x00 */
+    int32 totalScore;           /* +0x16 */
+    uint16 bestScore;           /* +0x1A */
+    uint8 rank;                 /* +0x1C bits 0-3: rank, bits 6-7: number of ejections */
+    uint8 medals;               /* +0x1D bits 0-4: earned medals, bits 5-6: PILOT_* */
+    uint8 theater;              /* +0x1E */
+    uint8 difficulty;           /* +0x1F */
 };
 #pragma pack()
 /* How the career ended, in Pilot.medals. They are shown like medals. */
@@ -228,22 +228,22 @@ STATIC_ASSERT(sizeof(struct Pilot) == 32);
 #define PROJECTILE_ENEMY_COUNT 8
 #define PROJECTILE_COUNT 12
 
-// In-flight guided-weapon tracking (projectiles[]). fireWeapon() claims a slot whose
-// ttl == 0 and seeds the position and attitude, which are then updated every frame; ttl
-// counts down the flight time. 0x18 bytes.
+/* Projectile: a guided weapon in flight, see projectiles[]. fireWeapon() claims a slot whose
+ * ttl == 0 and seeds the position and attitude, which are then updated every frame; ttl
+ * counts down the flight time. */
 struct Projectile {
-    uint16 mapX;      // +0x00  map X coord
-    uint16 mapY;      // +0x02  map Y coord
-    int16 alt;        // +0x04  altitude (render target)
-    int16 speed;      // +0x06  speed/range term
-    int16 heading;    // +0x08  yaw
-    int16 pitch;      // +0x0A
-    int16 bank;       // +0x0C  roll
-    int16 ttl;        // +0x0E  flight-time countdown (0 = free slot)
-    int16 specIdx;    // +0x10  weapon/threat spec index into weaponSpecs[]
-    int16 weaponIdx;  // +0x12  index into playerWeapons[] (player-fired)
-    int16 targetLock; // +0x14  tracked target id (-1 = none)
-    int16 targetRef;  // +0x16  ground threat: >0 targetObjectTable index / <0 -mapPlaneList index; player missile: loft angle
+    uint16 mapX;      /* +0x00 map X coord */
+    uint16 mapY;      /* +0x02 map Y coord */
+    int16 alt;        /* +0x04 altitude (render target) */
+    int16 speed;      /* +0x06 speed/range term */
+    int16 heading;    /* +0x08 yaw */
+    int16 pitch;      /* +0x0A */
+    int16 bank;       /* +0x0C roll */
+    int16 ttl;        /* +0x0E flight-time countdown (0 = free slot) */
+    int16 specIdx;    /* +0x10 weapon/threat spec index into weaponSpecs[] */
+    int16 weaponIdx;  /* +0x12 index into playerWeapons[] (player-fired) */
+    int16 targetLock; /* +0x14 tracked target id (-1 = none) */
+    int16 targetRef;  /* +0x16 ground threat: >0 targetObjectTable index / <0 -mapPlaneList index; player missile: loft angle */
 };
 STATIC_ASSERT(sizeof(struct Projectile) == 24);
 
@@ -252,12 +252,12 @@ STATIC_ASSERT(sizeof(struct Projectile) == 24);
  * velocity (updateBulletsAndFire) and projected to the HUD (projectWorldToHud). */
 #pragma pack(1)
 struct BulletTrack {
-    int16 mapX; // +0x00  map X coord
-    int16 mapY; // +0x02  map Y coord
-    int16 alt;  // +0x04  altitude
-    int16 velX; // +0x06  velocity X
-    int16 velY; // +0x08  velocity Y
-    int16 velZ; // +0x0A  velocity Z
+    int16 mapX; /* +0x00 map X coord */
+    int16 mapY; /* +0x02 map Y coord */
+    int16 alt;  /* +0x04 altitude */
+    int16 velX; /* +0x06 velocity X */
+    int16 velY; /* +0x08 velocity Y */
+    int16 velZ; /* +0x0A velocity Z */
 };
 #pragma pack()
 STATIC_ASSERT(sizeof(struct BulletTrack) == 12);
@@ -285,11 +285,11 @@ STATIC_ASSERT(sizeof(struct BulletTrack) == 12);
  * and end.exe shows it. The bytes are signed, although the map cells go up to 255. */
 #pragma pack(1)
 struct ReplayEvent {
-    int16 tick;    // +0x00  when it happened (missionFrameTick)
-    int8 mapCellX; // +0x02  the player's map X >> 7
-    int8 mapCellY; // +0x03  the player's map Y >> 7
-    int8 type;     // +0x04  EVENT_* (0 = end of the log) and STATUS_*_HIT
-    int8 arg;      // +0x05  type-specific argument
+    int16 tick;    /* +0x00 when it happened (missionFrameTick) */
+    int8 mapCellX; /* +0x02 the player's map X >> 7 */
+    int8 mapCellY; /* +0x03 the player's map Y >> 7 */
+    int8 type;     /* +0x04 EVENT_* (0 = end of the log) and STATUS_*_HIT */
+    int8 arg;      /* +0x05 type-specific argument */
 };
 #pragma pack()
 STATIC_ASSERT(sizeof(struct ReplayEvent) == 6);
@@ -354,8 +354,8 @@ STATIC_ASSERT(sizeof(struct NeighborSampling) == 46);
 #define WAYPT_BASE 3      /* where to land */
 
 struct Waypoint {
-    uint16 mapX; // +0x00  map X coord (worldX = mapX << 5)
-    uint16 mapY; // +0x02  map Y coord
+    uint16 mapX; /* +0x00 map X coord (worldX = mapX << 5) */
+    uint16 mapY; /* +0x02 map Y coord */
 };
 STATIC_ASSERT(sizeof(struct Waypoint) == 4);
 
@@ -413,7 +413,7 @@ STATIC_ASSERT(sizeof(struct WeaponSpec) == 18);
  * the alert, but has no missiles; the weaponSpecs[] entry with this index is the AA-10. */
 #define THREATTYPE_OTH 21
 
-// threat type entry: threatTypes[], indexed by MapTarget.threatType (14 bytes)
+/* ThreatType: an entry of threatTypes[], indexed by MapTarget.threatType */
 #pragma pack(1)
 struct ThreatType {
     char name[8];     /* null-terminated, zero-padded to 8 */
@@ -436,21 +436,21 @@ STATIC_ASSERT(sizeof(struct WeaponSlot) == 4);
  * The graphics overlay reads all fields by offset from the struct base address. */
 #pragma pack(1)
 struct SpriteParams {
-    int16 bufPtr;      /* +0x00: sprite buffer pointer */
-    int16 srcX;        /* +0x02: source X in sprite sheet */
-    int16 srcY;        /* +0x04: source Y in sprite sheet */
-    int16 page;        /* +0x06: target page */
-    int16 dstX;        /* +0x08: destination X */
-    int16 dstY;        /* +0x0A: destination Y */
-    int16 width;       /* +0x0C: blit width */
-    int16 height;      /* +0x0E: blit height */
+    int16 bufPtr;      /* +0x00 sprite buffer pointer */
+    int16 srcX;        /* +0x02 source X in sprite sheet */
+    int16 srcY;        /* +0x04 source Y in sprite sheet */
+    int16 page;        /* +0x06 target page */
+    int16 dstX;        /* +0x08 destination X */
+    int16 dstY;        /* +0x0A destination Y */
+    int16 width;       /* +0x0C blit width */
+    int16 height;      /* +0x0E blit height */
     uint8 pad10[2];    /* +0x10 */
-    uint8 byte12;      /* +0x12: 0x6D */
+    uint8 byte12;      /* +0x12 always 0x6D */
     uint8 pad13[3];    /* +0x13 */
-    uint8 byte16;      /* +0x16: 0x3F */
-    uint8 byte17;      /* +0x17: 0x01 */
-    uint8 flags;       /* +0x18: blit flags */
-    uint8 transparent; /* +0x19: color 0 is not drawn */
+    uint8 byte16;      /* +0x16 always 0x3F */
+    uint8 byte17;      /* +0x17 always 0x01 */
+    uint8 flags;       /* +0x18 blit flags */
+    uint8 transparent; /* +0x19 color 0 is not drawn */
     uint8 pad1A[4];    /* +0x1A */
 };
 #pragma pack()
@@ -461,12 +461,12 @@ STATIC_ASSERT(sizeof(struct SpriteParams) == 30);
  * bounds are inclusive, but the slots that clip text leave out clipRight. */
 #pragma pack(1)
 struct PageDesc {
-    int16 page;       /* +0x00: page number */
-    int16 textMode;   /* +0x02: TEXTMODE_* */
-    int16 color;      /* +0x04: of text, lines and filled shapes */
-    int16 bgColor;    /* +0x06: what clearRect() fills with, and for TEXTMODE_OPAQUE */
-    int16 x, y;       /* +0x08: position of the text */
-    int16 font;       /* +0x0C: FONT_* */
+    int16 page;       /* +0x00 page number */
+    int16 textMode;   /* +0x02 TEXTMODE_* */
+    int16 color;      /* +0x04 of text, lines and filled shapes */
+    int16 bgColor;    /* +0x06 what clearRect() fills with, and for TEXTMODE_OPAQUE */
+    int16 x, y;       /* +0x08 position of the text */
+    int16 font;       /* +0x0C FONT_* */
     int16 clipTop;    /* +0x0E */
     int16 clipBottom; /* +0x10 */
     int16 clipLeft;   /* +0x12 */
@@ -537,4 +537,4 @@ struct Decoy {
 #pragma pack()
 STATIC_ASSERT(sizeof(struct Decoy) == 12);
 
-#endif // STRUCT_H
+#endif /* STRUCT_H */

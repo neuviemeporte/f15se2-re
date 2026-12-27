@@ -1,4 +1,4 @@
-// seg000 optimized code (/Ot)
+/* egscope.c - the radar scope, and copying sprites and the map panel */
 #include "egcode.h"
 #include "egdata.h"
 #include "egmath.h"
@@ -138,7 +138,6 @@ void drawRadarScope(char page) {
     }
 }
 
-// ==== seg000:0xa740 ====
 void drawScopeMarkerBox(int16 centerX, int16 centerY, int16 color) {
     setDrawColor(color);
     drawScreenLineOnePage(vtxScratch.vproj.x.lo - 4, vtxScratch.vproj.y.lo - 3, vtxScratch.vproj.x.lo + 4, vtxScratch.vproj.y.lo - 3);
@@ -146,8 +145,6 @@ void drawScopeMarkerBox(int16 centerX, int16 centerY, int16 color) {
     drawScreenLineOnePage(vtxScratch.vproj.x.lo + 4, vtxScratch.vproj.y.lo + 3, vtxScratch.vproj.x.lo - 4, vtxScratch.vproj.y.lo + 3);
     drawScreenLineOnePage(vtxScratch.vproj.x.lo - 4, vtxScratch.vproj.y.lo + 3, vtxScratch.vproj.x.lo - 4, vtxScratch.vproj.y.lo - 3);
 }
-
-// ==== seg000:0xa7c4 ====
 
 void projectScopePoint(int16 mapX, int16 mapY) {
     int16 scaledX, scaledY;
@@ -168,7 +165,6 @@ void projectScopePoint(int16 mapX, int16 mapY) {
     }
 }
 
-// ==== seg000:0xa872 ====
 void blitScopeSymbol(int16 srcCol, int16 srcRow, int16 destX, int16 destY) {
     gaugeSpriteParams.bufPtr = gfxBufSeg;
     gaugeSpriteParams.srcX = srcCol * 8 + 1;
@@ -181,7 +177,6 @@ void blitScopeSymbol(int16 srcCol, int16 srcRow, int16 destX, int16 destY) {
     gfx_blitSpriteClipped(&gaugeSpriteParams);
 }
 
-// ==== seg000:0xa8c8 ====
 void blitSprite(int16 destX, int16 destY, int16 srcX, int16 srcY, int16 spriteWidth, int16 spriteHeight, int16 transparent) {
     blitSpriteParams.bufPtr = gfxBufSeg;
     blitSpriteParams.srcX = srcX;
@@ -201,18 +196,15 @@ void blitSprite(int16 destX, int16 destY, int16 srcX, int16 srcY, int16 spriteWi
     gfx_blitSpriteOpaque(&blitSpriteParams);
 }
 
-// ==== seg000:0xa934 ====
 void saveMapPanel(void) {
     gfx_copyRect(pageFront->page, MAP_PANEL_X1, MAP_PANEL_Y1, pageOffscreen->page, MAP_PANEL_X1, MAP_PANEL_Y1, MAP_PANEL_WIDTH, MAP_PANEL_HEIGHT);
 }
 
-// ==== seg000:0xa962 ====
 void restoreMapPanelBothPages(void) {
     gfx_copyRect(pageOffscreen->page, MAP_PANEL_X1, MAP_PANEL_Y1, pageFront->page, MAP_PANEL_X1, MAP_PANEL_Y1, MAP_PANEL_WIDTH, MAP_PANEL_HEIGHT);
     gfx_copyRect(pageFront->page, MAP_PANEL_X1, MAP_PANEL_Y1, pageBack->page, MAP_PANEL_X1, MAP_PANEL_Y1, MAP_PANEL_WIDTH, MAP_PANEL_HEIGHT);
 }
 
-// ==== seg000:0xa9bc ====
 void restoreMapPanelActivePage(void) {
     gfx_copyRect(pageOffscreen->page, MAP_PANEL_X1, MAP_PANEL_Y1, currentBufPage ? pageBack->page : pageFront->page, MAP_PANEL_X1, MAP_PANEL_Y1, MAP_PANEL_WIDTH, MAP_PANEL_HEIGHT);
 }

@@ -1,5 +1,4 @@
-/* Mission generation */
-// offsets based on F-15 SE2 v451.03 start.exe (unpacked) MD5: 4dbb0b34cb26b030a7f62fd5067603e1
+/* stgen.c - reading the .wld file, generating the mission, and passing the world on to egame */
 #include "struct.h"
 #include "stdata.h"
 #include "stgen.h"
@@ -64,12 +63,12 @@ const int16 saddamsEyesX[3] = {17856, 15680, 3520};
 const int16 saddamsEyesY[3] = {15552, 17216, 9408};
 const int16 scudBustingSecondaryX[4] = {15552, 15424, 9408, 9280};
 const int16 scudBustingSecondaryY[4] = {16960, 17088, 14912, 15040};
-/* The weapon for the ground targets of each historical mission, index into playerWeapons[] */
+/* The third weapon to load for each missionPick, index into playerWeapons[] */
 const uint8 historicalWeapon[8] = {
     PLAYERWEAPON_HARM, PLAYERWEAPON_PAVEWAY, PLAYERWEAPON_MAVERICK, PLAYERWEAPON_PAVEWAY,
     PLAYERWEAPON_PAVEWAY, PLAYERWEAPON_PAVEWAY, PLAYERWEAPON_PAVEWAY, PLAYERWEAPON_ROCKEYE_II};
 
-/* The above for each missionPick */
+/* The coordinates for each missionPick */
 const int16 *targetCoordsXPtrs[8] = {
     saddamsEyesX, commandControlX, scudBustingX, noNukesX,
     babyMilkFactoryX, &stopTheSpillX, bridgesToNowhereX, republicanGuardsX};
@@ -102,11 +101,11 @@ void generateMission() {
 
     passCount = routeDistOffset = 0;
     minDist = 250;
-restart_40a8:
+pickTargets:
     do {
         Log(("generateMission(): outer, %d", passCount));
         passCount++;
-        if (passCount > 999) goto counterMore1k;
+        if (passCount > 999) goto setWaypoints;
         do {
             // BUGFIX: findOrPlaceTarget() can return -1 for the fixed coordinates too (for both targets), but
             // that is only checked for the random ones. It then reads targetObjectTable[-1], and should draw
@@ -161,11 +160,11 @@ restart_40a8:
         sumDistance = (targetDistance(targetData[0].targetIdx, targetData[1].targetIdx) >> 6) + (baseDist[0] >> 6) + (baseDist[1] >> 6);
         if (((passCount + 740 < sumDistance) || (sumDistance < minDist)) && ((targetObjectTable[targetData[0].baseIdx].flags & TARGETF_CARRIER) == 0)) {
             minDist -= 5 - difficulty;
-            goto restart_40a8;
+            goto pickTargets;
         }
     } else {
         if (baseDist[0] == 0x7fff) {
-            if (baseDist[1] == 0x7fff) goto restart_40a8;
+            if (baseDist[1] == 0x7fff) goto pickTargets;
             baseDist[0] = baseDist[1];
             targetData[0].baseIdx = targetData[1].baseIdx;
         }
@@ -175,6 +174,8 @@ restart_40a8:
         for (retryCount = 0; retryCount < 2; retryCount++) {
             candCount = 0;
             for (subIdx = 0; subIdx < 56; subIdx++) {
+                // BUGFIX: placeNames goes by kind of object, not by target, so this never finds "POW Camp" and one can be
+                // picked as a target to destroy or photograph. The index should be the same as for objTargetKind.
                 if (objTargetKind[targetObjectTable[targetData[item].targetIdx].objectIdx & OBJECT_ID_MASK] == missionTable[subIdx].objectKind && strcmp(placeNames[targetData[item].targetIdx], "POW Camp") != 0) {
                     if ((retryCount != 0) && (candCount == randChoice)) {
                         targetData[item].missionType = missionTable[subIdx].missionType;
@@ -191,7 +192,7 @@ restart_40a8:
         }
     }
     if ((targetData[0].missionType == MISSION_NONE) || (targetData[1].missionType == MISSION_NONE)) {
-        goto restart_40a8;
+        goto pickTargets;
     }
     if ((baseDist[0] < baseDist[1]) && (missionPick == HISTORICAL_NONE)) {
         tmp = targetData[0].targetIdx;
@@ -214,10 +215,10 @@ restart_40a8:
         baseDist[1] = tmp;
     }
     if (targetData[0].missionType == MISSION_LANDING) {
-        goto restart_40a8;
+        goto pickTargets;
     }
     escortAircraftSlot = 0xffff;
-    if (missionTable[targetData[0].missionNum].special < 0) { // 459e
+    if (missionTable[targetData[0].missionNum].special < 0) {
         mapPlaneList[0].spec = -missionTable[targetData[0].missionNum].special;
     }
     if (escortAircraftSlot == 0) {
@@ -236,7 +237,7 @@ restart_40a8:
         }
     }
     targetData[0].distance = routeDistOffset >> 4;
-counterMore1k:
+setWaypoints:
     playerJetFinePosX = (uint32)(targetObjectTable[targetData[0].baseIdx].mapX) << WORLD_COORD_SHIFT;
     /* Flip y, scale it up, and subtract 1800 unless the base is a carrier.
      * Example: mapY 17088 -> 32768 - 17088 = 15680 -> 15680 << 5 = 501760 -> 501760 - 1800 = 499960 */

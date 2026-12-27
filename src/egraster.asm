@@ -413,7 +413,7 @@ loc_1E60:
 windowOutcode endp
 
 ; Divide-error (INT 0) handler for the near-plane line-clip IDIVs (seg001 0x1E63;
-; installed via unk_34713 by clipToWindow). On an IDIV overflow it
+; installed by clipToWindow). On an IDIV overflow it
 ; saturates the quotient to +/-0x7F00 (sign from the dividend high word of
 ; whichever IDIV faulted, selected by the saved IP), zeroes the remainder, skips
 ; the 4-byte faulting IDIV, and returns. The 0x7F00 clamp is what makes a
@@ -856,7 +856,7 @@ loc_21C5:
 clipAndRasterizeEdgeImpl endp
 
 ; Divide-error (INT 0) handler for clipAndRasterizeEdge's near-plane IDIVs
-; (seg001 0x21D8; installed via unk_34A88 by clipAndRasterizeEdgeImpl). This stub
+; (seg001 0x21D8; installed by clipAndRasterizeEdgeImpl). This stub
 ; was MISSING from the reconstruction -- the segment ended at 0x21D8 and the
 ; installed vector pointed at zero-fill past the segment, so an IDIV overflow
 ; while rasterizing a near-plane edge (common when the ground is banked) jumped

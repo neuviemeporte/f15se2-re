@@ -244,7 +244,6 @@ loc_13B23:
     int 10h ;- VIDEO - SET BLOCK OF DAC REGISTERS (EGA, VGA/MCGA)
     retn
 _setupDac endp
-; ==== seg000:0x3b2f ====
 fixedMulQ15Round proc near
 _fixedMulQ15Round:
     mov BX,SP
@@ -257,7 +256,6 @@ _fixedMulQ15Round:
     mov AX,DX
     ret
 fixedMulQ15Round endp
-; ==== seg000:0x3b45 ====
 ; int fixedMulQ15(int a, int b), not used
 _fixedMulQ15 proc near
     mov BX,SP
@@ -267,7 +265,6 @@ _fixedMulQ15 proc near
     rcl DX,1h
     ret
 _fixedMulQ15 endp
-; ==== seg000:0x3b54 ====
 ; int divideQ8(int a, int b), not used. 7FFFh or -7FFFh if the result doesn't fit.
 _divideQ8 proc near
     mov BX,SP
@@ -298,7 +295,6 @@ divideOverflow:
 divideDone:
     ret
 _divideQ8 endp
-; ==== seg000:0x3b86 ====
 cosine proc near
     mov BX,SP
     mov BX,word ptr SS:[BX + 2h]
@@ -308,7 +304,6 @@ cosine proc near
     ret
 cosine endp
 _cosine equ cosine
-; ==== seg000:0x3b96 ====
 sine proc near
 _sine:
     mov BX,SP
@@ -317,7 +312,6 @@ _sine:
     mov AX,BX
     ret
 sine endp
-; ==== seg000:0x3ba2 ====
 sineLookup proc near
     mov DL,BL
     sub DH,DH
@@ -334,21 +328,17 @@ sineLookup proc near
     adc BX,DX
     ret
 sineLookup endp
-; ==== seg000:0x3bc1 ====
 lookupSineFar proc far
     call lookupSine
     retf
 lookupSineFar endp
-; ==== seg000:0x3bc5 ====
 lookupCosineFar proc far
     call lookupCosine
     retf
 lookupCosineFar endp
-; ==== seg000:0x3bc9 ====
 lookupCosine proc near
     add BX,4000h
 lookupCosine endp
-; ==== seg000:0x3bcd ====
 lookupSine proc near
     mov DL,BL
     sub DH,DH

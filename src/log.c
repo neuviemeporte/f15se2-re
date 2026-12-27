@@ -1,3 +1,4 @@
+/* log.c - the log of the debug build */
 #include "log.h"
 
 #ifdef DEBUG

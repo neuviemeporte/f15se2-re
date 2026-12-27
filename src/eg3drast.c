@@ -9,6 +9,10 @@
  *   clipping  model edges by bisection, everything else by clipToWindow
  *   horizon   the flat horizon of the lower detail levels
  *
+ * Everything has to stay inside the window, 0, 0 to clipMaxX, clipMaxY: the
+ * cockpit around it isn't drawn again every frame, so damage to it stays. The
+ * driver only clips lines to the whole page.
+ *
  * Built in its own far code segment, as _TEXT is full. The memory model has to
  * be medium (/AM) so that the compiler far-calls its `long` math helpers; every
  * function shared with the rest of the game is explicitly FAR, and the ones
@@ -72,7 +76,7 @@ uint8 modelWidePlaneMasks = 0;
 int16 visiblePlanesLo = 0;
 int16 visiblePlanesHi = 0;
 int16 spinAngle = 0;
-/* The world object 15FLT.3D3 puts at the end */
+/* The edges of the model being drawn, and the file buffer while loading */
 uint8 scratchBuf[0x1040] = {0};
 
 /* The area to draw in goes from 0, 0 to here. */
@@ -137,6 +141,8 @@ static int32 NEAR dotRow(const int16 *row, int16 x, int16 z, int16 y) {
 
 /* a * b / d, limited to +-0x7f00. Rounds to nearest, but like the original it */
 /* takes a remainder of just under half a divisor as half when d is odd.       */
+/* The original lets the division overflow, and sets the limit in a handler for */
+/* the divide error interrupt.                                                  */
 static int16 NEAR mulDivRound(int16 a, int16 b, int16 d) {
     int32 product = (int32)a * b;
     int16 negative = (HI16(product) ^ d) < 0;
@@ -405,6 +411,7 @@ static int16 NEAR clipToWindow(int16 fillSides) {
         return 0;
     }
 
+    /* the rings of the sky reach so far that a difference may not fit in 16 bits; only the ratio matters */
     longX = (int32)cutX - keepX;
     longY = (int32)cutY - keepY;
     deltaX = (int16)longX;
@@ -526,7 +533,7 @@ struct Edge {
 #define EDGE_SIDE1 0x20    /* the first end was clipped to another row */
 #define EDGE_SIDE2 0x10    /* the second end was */
 
-/* The edges of the current model, in the buffer it was loaded through. */
+/* The edges of the current model */
 #define edges ((struct Edge *)scratchBuf)
 
 /* 32-bit version of windowOutcode, as points near the viewer project far away. */

@@ -1,4 +1,4 @@
-// seg000 optimized code (/Ot)
+/* eg3dcam.c - position and rotation of the 3D camera */
 #include "eg3dcam.h"
 #include "egcode.h"
 #include "egdata.h"
@@ -7,8 +7,7 @@ void setViewRotation(int16 rotX, int16 rotY, int16 rotZ) {
     buildRotationMatrixFar(viewRotMatrix, -rotX, -rotY, -rotZ);
 }
 
-// ==== seg000:0x3a90 ====
-void setViewPosition(int16 viewX, int16 viewY, int16 viewZ) { /* Original: SetViewPos(X,Y,Z). Store viewer coordinates for 3D transforms. */
+void setViewPosition(int16 viewX, int16 viewY, int16 viewZ) {
     viewPosX = viewX;
     viewPosY = viewY;
     viewPosZ = viewZ;
@@ -16,7 +15,6 @@ void setViewPosition(int16 viewX, int16 viewY, int16 viewZ) { /* Original: SetVi
 
 #ifndef NO_ASM
 /* Nothing calls this. testVisibilityMask in egmodel.asm does the same. */
-// ==== seg000:0x3aa8 ====
 int16 isModelPartVisible(void) {
     if (modelWidePlaneMasks) {
         return (*(*(int32 FAR **)&modelStreamPtr)++ & *(int32 *)&visiblePlanesLo) ? 1 : 0;

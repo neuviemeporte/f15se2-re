@@ -1,4 +1,4 @@
-// seg000 optimized code (/Ot)
+/* eg3dmap.c - map objects (finding, replacing and hitting them), the terrain of the map displays, and drawing a 3D scene */
 #include "eg3dcam.h"
 #include "eg3dgrid.h"
 #include "eg3dmap.h"
@@ -44,8 +44,6 @@ void drawModelPoint(int16 x, int16 y);
 void findPlanesFacingUp(int16 screenX, int16 screenY);
 void projectModelVertices(int16 screenX, int16 screenY);
 int16 aspectScaleY(int16 screenY);
-
-// ==== seg000:0x2fda ====
 
 struct TileObject *findNearestTileObject(uint32 worldX, uint32 worldY) {
     /* In the order of the stack, which follows the hashes of the names (see tools/msc_hash.py). */
@@ -125,7 +123,6 @@ void replaceTileObject(struct TileObject *rec, int16 value, char tag) {
     rec->entry->shape |= TILESHAPE_REPLACED;
 }
 
-// ==== seg000:0x3266 ====
 int16 findReplacedTileObject(int16 lod, int16 subIndex, int16 tileX, int16 tileY) {
     for (addedTileIdx = tileItemsUsed - 1; addedTileIdx >= 0; addedTileIdx--) {
         if (addedTileList[addedTileIdx].lod == lod &&
@@ -162,6 +159,8 @@ void testInsideNearestObject(uint32 worldX, uint32 worldY, uint32 worldZ) {
     tileNum = lookupGridCell(lodIdx, nearTileX, nearTileY);
     if (tileNum != -1) {
         nextTileObj = terrainTileStarts[lodIdx][tileNum];
+        // BUGFIX: this counts from 1 but starts at the first object, so the last one is never tested. The first is
+        // the ground, but in most tiles with mountains the last is one of them, and can be flown through.
         for (objNum = 1; objNum < tileObjectCounts[lodIdx][tileNum]; objNum++) {
             relX = nextTileObj->x + offsetX;
             relY = nextTileObj->y + yOff;
@@ -190,7 +189,6 @@ void testInsideNearestObject(uint32 worldX, uint32 worldY, uint32 worldZ) {
     }
 }
 
-// ==== seg000:0x345e ====
 void renderMapTerrain(const struct PageDesc *viewParams, int16 mapX, int16 mapY, int16 zoomShift) {
     int16 tmp0, tmp1;
     objShade = 0;
@@ -199,8 +197,6 @@ void renderMapTerrain(const struct PageDesc *viewParams, int16 mapX, int16 mapY,
     drawMapTiles(mapX, mapY, zoomShift);
     drawQueuedObjects();
 }
-
-// ==== seg000:0x51f9 ====
 
 void drawMapTiles(int16 originX, int16 originY, int16 zoomShift) {
     int16 dotY, endY, minTileX, objNum, minTileY, tileNum, gridRow, col, dotX, endX;
@@ -239,7 +235,6 @@ void drawMapTiles(int16 originX, int16 originY, int16 zoomShift) {
     }
 }
 
-// ==== seg000:0x3638 ====
 void computeTileBounds(int16 *minTileX, int16 *maxTileX, int16 *minTileY, int16 *maxTileY) {
     screenToTileIndex(0, 0, minTileX, minTileY);
     if (*minTileX < 0) {
@@ -257,13 +252,11 @@ void computeTileBounds(int16 *minTileX, int16 *maxTileX, int16 *minTileY, int16 
     }
 }
 
-// ==== seg000:0x3694 ====
 void screenToTileIndex(int16 screenX, int16 screenY, int16 *outCol, int16 *outRow) {
     *outCol = (screenX - viewCenterX + mapPixelX) / tileSize;
     *outRow = ((screenY - viewCenterY) * 4 / 3 + mapPixelY) / tileSize;
 }
 
-// ==== seg000:0x36d2 ====
 void drawMapTileObject(char FAR *modelData, int16 screenX, int16 screenY) {
     modelStreamPtr = modelData;
     modelStreamPtr++;
@@ -292,7 +285,6 @@ void drawMapTileObject(char FAR *modelData, int16 screenX, int16 screenY) {
     drawModelDisplayList();
 }
 
-// ==== seg000:0x374a ====
 void drawModelPoint(int16 x, int16 y) {
     lineX2 = lineX1 = x + viewCenterX;
     lineY2 = lineY1 = -y + viewCenterY;
@@ -301,7 +293,6 @@ void drawModelPoint(int16 x, int16 y) {
     drawClipLineGlobal();
 }
 
-// ==== seg000:0x378e ====
 void findPlanesFacingUp(int16 screenX, int16 screenY) {
     int16 edgeIdx;
     int32 vertexMask;
@@ -324,7 +315,6 @@ void findPlanesFacingUp(int16 screenX, int16 screenY) {
     }
 }
 
-// ==== seg000:0x3816 ====
 void projectModelVertices(int16 screenX, int16 screenY) {
     int16 vtxIdx, packed, vertexData, screenVtxX, screenVtxY;
     packed = (uint8)*modelStreamPtr & MODELF_SHARED_VERTICES;
@@ -347,12 +337,10 @@ void projectModelVertices(int16 screenX, int16 screenY) {
     }
 }
 
-// ==== seg000:0x3922 ====
 int16 aspectScaleY(int16 screenY) {
     return screenY - (screenY >> 2);
 }
 
-// ==== seg000:0x3932 ====
 void beginScene(const struct PageDesc *viewParams, int16 heading, int16 pitch, int16 bank, int16 posX, int16 posY, int16 posZ, int16 renderScene) {
     setupViewport(viewParams);
     setViewRotation(heading, pitch, bank);
@@ -370,7 +358,7 @@ void beginScene(const struct PageDesc *viewParams, int16 heading, int16 pitch, i
             uint32 spins = 0;
             while (frameSyncPending != 0) {
                 if (++spins > 3000000UL) {
-                    LogWarn(("13932: SPIN TIMEOUT - timer ISR not clearing 378EE"));
+                    LogWarn(("beginScene: SPIN TIMEOUT - timer ISR not clearing frameSyncPending"));
                     frameSyncPending = 0;
                     break;
                 }
@@ -385,12 +373,9 @@ void beginScene(const struct PageDesc *viewParams, int16 heading, int16 pitch, i
     spinAngle -= 0x3000 / framesPerSecond;
 }
 
-// ==== seg000:0x39aa ====
 void drawQueuedObjects(void) {
     renderSortedListFar();
     gfx_setBlitOffset2();
     gfx_nop23();
     skipSharedVertices = 0;
 }
-
-// ==== seg000:0x3a6c ====

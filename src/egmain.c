@@ -1,4 +1,4 @@
-// seg000 debug code (/Zi)
+/* egmain.c - main(), loading what a flight needs, and starting and ending it */
 #include "eg3dview.h"
 #include "egcode.h"
 #include "egdata.h"
@@ -34,7 +34,6 @@ void loadFlightAssets();
 void runGameSession();
 void gfxInit();
 
-// ==== seg000:0x10 ====
 int main(void) {
     uint16 FAR *commPtr;
     int16 unused;
@@ -99,7 +98,6 @@ int main(void) {
     exit(exitCode);
 }
 
-// ==== seg000:0x147 ====
 void loadFlightAssets() {
     loadMissionWorld();
     loadAircraftModels();
@@ -121,7 +119,6 @@ void loadFlightAssets() {
     gfx_copyRect(1, 0, VIEW_BOTTOM, 2, 0, VIEW_BOTTOM, SCREEN_WIDTH, COCKPIT_HEIGHT + 1);
 }
 
-// ==== seg000:0x211 ====
 void runGameSession() {
     FP_OFF(bdaDisketteMotorCountdown) = OFF_BDA_FLOPPYMOTOR; // floppy motor runtime in bda???
     FP_SEG(bdaDisketteMotorCountdown) = 0;
@@ -133,7 +130,7 @@ void runGameSession() {
 #ifdef NO_ASM
     /* The shared C timer ISR has no built-in per-tick game work; register
      * advanceTimerTick (frame-pacing tick + DAC colour-cycle) before
-     * installing it. shared/timer.asm does this inline, so verify-only. */
+     * installing it. The other builds use shared/timer.asm, which does this inline. */
     setTimerTickHook(advanceTimerTick);
 #endif
     setTimerIrqHandler();
@@ -153,16 +150,13 @@ void runGameSession() {
 
 #ifndef NO_ASM
 /* These replace the library's, which would split the command line and copy the environment */
-// ==== seg000:0x0294 ====
 void _setargv(void) {
 }
 
-// ==== seg000:0x0297 ====
 void _setenvp(void) {
 }
 #endif
 
-// ==== seg000:0x29a ====
 void gfxInit() {
     int16 pageSeg;
     gfx_allocPage(0);

@@ -34,7 +34,8 @@ int16 FAR cdecl misc_checkKeyBuf(void) {
         return 0;
     return 0xFFFF;
 }
-int16 FAR cdecl misc_getKey(void) { /* Original: GetKey. Blocking BIOS read: scan code in AH, ASCII in AL. */
+/* Blocking BIOS read: scan code in AH, ASCII in AL. */
+int16 FAR cdecl misc_getKey(void) {
     enum { BIOS_KEYBOARD_INT = 0x16,
            BIOS_READ_KEY = 0x00 };
     union REGS biosRegs;

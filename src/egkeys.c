@@ -1,4 +1,4 @@
-// seg000 debug code (/Zi)
+/* egkeys.c - handling the keys, sounds, and the speed of the game */
 #include "egcode.h"
 #include "egcombat.h"
 #include "egdata.h"
@@ -21,9 +21,9 @@
 void showSelectedWeapon();
 void resetVideoMode(void);
 
-/* frameSyncWait/597: standalone int16 scalars.
- * kbdSensitivity: detail-level counter (0..2), also a joystick-scaling factor. */
+/* How many timer ticks render3DView() waits before it draws, see recalcTimeScale() */
 int16 frameSyncWait = 1;
+/* How far the keys move the stick, 0 to 2 */
 int16 kbdSensitivity = 2;
 int16 fireCooldown = 0;
 
@@ -33,7 +33,6 @@ int16 buttonKeys[2] = {0, 0};
 int16 soundReduction = 0;
 int16 unusedSoundWord = 0;
 
-// ==== seg000:0xd260 ====
 void handleControls(uint16 scanCode) {
     char memStr[14]; /* local buffer at BP-0e, used by itoa for memory display */
 
@@ -305,11 +304,9 @@ void handleControls(uint16 scanCode) {
                                                                           : COLOR_GREEN);
 }
 
-/* voiceCueThresholds[0..2]: per-weapon digital-voice-cue thresholds (vs voiceDataSize). */
+/* By VOICECUE_*: voiceDataSize has to be larger than this for the cue to be played. */
 // BUGFIX: playVoiceCue(VOICECUE_SAFE_LANDING) reads past the end of this array.
 const uint16 voiceCueThresholds[3] = {0x31F3, 0x4796, 0x5C92};
-
-// ==== seg000:0xd9db ====
 
 void showSelectedWeapon() {
     strcpy(stringBuffer, playerWeapons[weaponSlots[weaponSlotIndex].weaponIdx].longName);
@@ -318,7 +315,6 @@ void showSelectedWeapon() {
     showTopMessage(stringBuffer);
 }
 
-// ==== seg000:0xda35 ====
 void makeSound(int16 soundId, int16 priority) {
     if (priority >= soundReduction) {
         if (ejected == 0 || priority > 1) {
@@ -328,7 +324,6 @@ void makeSound(int16 soundId, int16 priority) {
     updateEngineSound();
 }
 
-// ==== seg000:0xda5f ====
 void playVoiceCue(int16 cue) {
     if (soundReduction < 2 && ejected == 0 &&
         voiceCueThresholds[cue] < voiceDataSize) {
@@ -336,7 +331,6 @@ void playVoiceCue(int16 cue) {
     }
 }
 
-// ==== seg000:0xda8d ====
 void updateEngineSound(void) {
     if (soundReduction != 0 || ejected != 0) {
         audio_engineDroneOff();
@@ -345,7 +339,6 @@ void updateEngineSound(void) {
     }
 }
 
-// ==== seg000:0xdaae ====
 void recalcTimeScale(void) {
     if (framesPerSecond > 15) {
         frameSyncWait = clampRange((9 - 120 / framesPerSecond) >> 1, 1, 4);
@@ -358,7 +351,6 @@ void recalcTimeScale(void) {
     escortsAlertTimerFloor = 200 * framesPerSecond;
 }
 
-// ==== seg000:0xdb2b ====
 void setupLodDistances(void) {
     int16 lod;
     for (lod = 0; lod < 6; lod++) {
@@ -369,7 +361,6 @@ void setupLodDistances(void) {
     cullDistances[0] = (graphicsDetails > DETAIL_HIGH ? DETAIL_HIGH : graphicsDetails) * 3333 + 3333;
 }
 
-// ==== seg000:0xdb9c ====
 void exitTimeAccel() {
     if (timeAccelMode == 2) {
         timeAccelMode = 1;
@@ -380,14 +371,12 @@ void exitTimeAccel() {
 
 #ifndef NO_ASM
 /* Nothing calls this */
-// ==== seg000:0xdbb7 ====
 void setWaypointToTarget(int16 waypoint, int16 target) {
     waypoints[waypoint].mapX = targetObjectTable[target].mapX;
     waypoints[waypoint].mapY = targetObjectTable[target].mapY;
 }
 #endif
 
-// ==== seg000:0xdbe0 ====
 void resetVideoMode(void) {
     callRegsSet.h.ah = 0;
     callRegsSet.h.al = 0x8D;

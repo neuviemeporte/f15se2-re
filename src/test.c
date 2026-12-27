@@ -1,3 +1,4 @@
+/* test.c - tries out the log functions */
 #include <stdio.h>
 
 #include "log.h"

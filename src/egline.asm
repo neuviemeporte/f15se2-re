@@ -22,7 +22,6 @@ _TEXT segment word public 'CODE'
 PUBLIC _drawLineTo
 PUBLIC _drawPixelAtPos
 
-; ==== seg000:0xdc00 ====
 ; void drawLineTo(int *page, int x, int y)
 ; The line starts at the position in words 4 and 5 of the page, which moves to its end
 _drawLineTo proc near
@@ -63,7 +62,6 @@ _drawLineTo proc near
     ret
 _drawLineTo endp
 
-; ==== seg000:0xdc60 ====
 ; void drawPixelAtPos(int *page)
 _drawPixelAtPos proc near
     push bp

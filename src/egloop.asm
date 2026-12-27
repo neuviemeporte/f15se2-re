@@ -22,7 +22,6 @@ EXTRN _updateMission:NEAR
 PUBLIC _runGameLoop
 PUBLIC gameMainLoop
 
-; ==== seg000:0x3c3b ====
 _runGameLoop proc near
     push bp
     push si
@@ -35,7 +34,6 @@ _runGameLoop proc near
     pop bp
     retn
 _runGameLoop endp
-; ==== seg000:0x3c47 ====
 gameMainLoop proc near
     call _renderView
     call _renderHudFrame

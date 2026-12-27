@@ -1,3 +1,4 @@
+/* stmissn.c - the mission menus and the briefing */
 #include "inttype.h"
 #include "comm.h"
 #include "shared/common.h"
@@ -70,6 +71,7 @@ const char *missTypeDesc[] = {"Reenact history", "The core of the Air Campaign",
 const char *missHistorical1Names[] = {"Saddam's Eyes", "Command and Control", "Scud Busting", "No Nukes", "more historical missions"};
 const char *missHistorical1Desc[] = {"Iraq's Early Warning Radar", "Iraqi Defense Nerve Center", "Stop Saddam's Terror Weapon", "Nuclear Research Facility", ""};
 const char *missHistorical2Names[] = {"'Baby Milk Factory'", "Stop the Spill", "Bridges to Nowhere", "Republican Guards", "more historical missions"};
+// BUGFIX: the texts of "Bridges to Nowhere" and "Republican Guards" are swapped.
 const char *missHistorical2Desc[] = {"Chemical/Biological Weapons Plant", "Sever the Oil Pumping Manifold", "Saddam's Elite Armored Units", "Cut the Supply Lines", ""};
 const char *missionStr = "MISSION";
 
@@ -117,6 +119,7 @@ selectTheater:
             plh3d3Ptr[1] = *(scenarioCodePtr[index] + 1);
 
             if ((menuRowMissing[index] = ((diskFilePtr = fopen(plh3d3Ptr, "rb")) == NULL))) count--;
+            // BUGFIX: diskFilePtr is NULL for a scenario that isn't on the disk.
             fclose(diskFilePtr);
         }
         if (count == 0) { // no scenarios found, print message and go back to previous screen
@@ -217,7 +220,7 @@ void animateArm(int16 from, int16 to) {
         }
         showSprite(page1NumPtr->page, armBlitX[spriteIdx], armBlitY[spriteIdx], armSrcX[spriteIdx], armSrcY[spriteIdx], armBlitW[spriteIdx], armBlitH[spriteIdx]);
     }
-    if (commonInfo->gfxModeNum == GFX_MODE_MDA || commonInfo->gfxModeNum == GFX_MODE_EGA) { // mda or cga?
+    if (commonInfo->gfxModeNum == GFX_MODE_MDA || commonInfo->gfxModeNum == GFX_MODE_EGA) {
         gfx_nop53(page1NumPtr->page);
         waitRetraces(1);
         page1NumPtr->page ^= 1;
@@ -374,11 +377,7 @@ int16 readMenuInput() {
         pollJoystick();
     }
     while ((misc_checkKeyBuf() != 0 && joy0 == 0 && joy1 == 0 && joyAxes[0] >= JOY_DEADZONE_LO && joyAxes[0] <= JOY_DEADZONE_HI && joyAxes[1] >= JOY_DEADZONE_LO && joyAxes[1] <= JOY_DEADZONE_HI) || repeatHold == 1) {
-        // XXX: case study for instruction skipping in mzdiff, change above while condition to true and uncomment, run mzdiff with refskip 1 tgtskip 2 to repro
-        // if ((((((misc_checkKeyBuf() == 0) || (joy0 != 0)) || (joy1 != 0)) ||
-        //     ((joyAxes[0] < JOY_DEADZONE_LO || (joyAxes[0] > JOY_DEADZONE_HI)))) ||
-        //     ((joyAxes[1] < JOY_DEADZONE_LO || (joyAxes[1] > JOY_DEADZONE_HI)))) && (repeatHold != 1)) break;
-        if ((joyRepeatFlag == 1) && (15 < timerCounter)) { // 113f
+        if ((joyRepeatFlag == 1) && (15 < timerCounter)) {
             repeatHold = 0;
             joyRepeatFlag = 0;
         }

@@ -1,4 +1,4 @@
-/* Sprite display */
+/* stsprit.c - drawing the sprites of the menus */
 #include "stdata.h"
 #include "stsprit.h"
 #include "slot.h"

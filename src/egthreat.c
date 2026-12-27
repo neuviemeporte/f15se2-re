@@ -1,5 +1,4 @@
-// seg000 non-debug code (/Gs, no /Zi)
-// Functions whose block scheduling only matches when compiled without /Zi.
+/* egthreat.c - enemy radar and missile sites, and enemy aircraft: detection, tracking, flying and launching */
 #include "egcombat.h"
 #include "egdata.h"
 #include "egframe.h"
@@ -36,7 +35,6 @@ static int16 pursuerCount;
 void updateSiteTracking(int16 targetIdx);
 void updateAircraftTracking(int16 objIdx);
 
-// ==== seg000:0x6172 ====
 void updateThreatSites() {
     int16 arcRange, siteIdx, unusedL;
     char unused[4];
@@ -191,7 +189,6 @@ void updateSiteTracking(int16 targetIdx) {
     }
 }
 
-// ==== seg000:0x660e ====
 uint16 computeDetectionRange(int16 threatX, int16 threatY, int16 threatAlt, int16 threatType, int16 *outBearing, uint16 *outRange) {
     int16 threatBearing, deltaX;
     uint16 mapDist;
@@ -214,7 +211,6 @@ uint16 computeDetectionRange(int16 threatX, int16 threatY, int16 threatAlt, int1
     return score;
 }
 
-// ==== seg000:0x66be ====
 void raiseAlert(void) {
     int16 siteIdx;
     alertTimer = alertStateFrames;
@@ -235,7 +231,6 @@ void raiseAlert(void) {
     }
 }
 
-// ==== seg000:0x6742 ====
 int16 computeThreatScore(void) {
     int16 siteIdx, threatType, score;
     score = 0;
@@ -251,7 +246,6 @@ int16 computeThreatScore(void) {
 
 int16 lastSpawnTick = 0;
 
-// ==== seg000:0x67b4 ====
 void updateAircraft(void) {
     int16 unusedK, goalHeading, newPitch, relSector, viewBearing, skillTier, baseBearing;
     uint16 targetRange;
@@ -340,6 +334,8 @@ void updateAircraft(void) {
                         tgtZ = mapPlaneList[planeIdx].mapX - tgtX;
                         tgtY = targetObjectTable[mapPlaneList[planeIdx].destIdx].mapY;
                         tgtX = tgtX - tgtZ * 2;
+                        // BUGFIX: the distance is added to the flags before the test, so an aircraft can get the height
+                        // for a carrier at an airbase, and the other way around. Only the flags should be tested.
                         tgtZ = ((targetObjectTable[mapPlaneList[planeIdx].destIdx].flags + abs(tgtZ)) & TARGETF_CARRIER)
                                    ? CARRIER_DECK_ALTITUDE + 12
                                    : 12;
@@ -615,7 +611,6 @@ void updateAircraft(void) {
     }
 }
 
-// ==== seg000:0x7594 ====
 void updateAircraftTracking(int16 objIdx) {
     char unusedL0[4];
     uint16 acqRange;
@@ -709,7 +704,6 @@ void updateAircraftTracking(int16 objIdx) {
         clampRange(mapPlaneList[objIdx].lockLevel, 0, ALERT_MAX);
 }
 
-// ==== seg000:0x783A ====
 void launchAircraft(int16 slot, int16 baseIdx) {
     int16 spec;
 

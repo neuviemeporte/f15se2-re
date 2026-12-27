@@ -1,3 +1,4 @@
+/* stmain.c - main() of start.exe, start and exit, waiting for input, and full screen pictures */
 #include "inttype.h"
 #include "offsets.h"
 #include "pointers.h"
@@ -179,9 +180,7 @@ int main(void) {
 
     clearKeybuf();
     if (commonInfo->setupUseJoy == 1) {
-        /*
-            This data of length 0x14 is copied in su.exe at seg0001(683):d1 from dseg(692):eb4 to COMM:48, then later this copies it from there onto the stack (???)
-            1CC2:0CDE     6D 01 6D 01 00 00 00 00 73 01 73 01 00 00 00 00  m.m.....s.s.....\n            1CC2:0CEE     6E 01 6E 01 00 00 00 00 01 00 01 00 00 00 00 00  n.n.............\n        */
+        /* The calibration from su.exe */
         loadJoystickData(commonInfo->joyData);
     } else {
         joyAxes[0] = joyAxes[1] = JOY_CENTER;
@@ -253,12 +252,10 @@ void initGraphics() {
     seedRandom();
     gfx_setPageN(0);
     gfx_allocPage(0);
-    /* 0x4c4 - see f14 gmain.c InitGraphicPages() */
-    gfx_storeBufPtr(backSeg = gfx_allocPage(1), 1); // 64k framebuffer @ 2cc0:0
+    gfx_storeBufPtr(backSeg = gfx_allocPage(1), 1);
     if (*graphicsInitFlagPtr == 0) {
         /* looks like arg is unused inside driver function, maybe it was in an older version of the overlay? */
         gfx_setMode13(commonInfo->setupMono);
-        /* 0x4f2, looks like a gfx mode set flag? */
         *graphicsInitFlagPtr = 1;
     }
     commonInfo->gfxModeNum = gfx_getModecode();

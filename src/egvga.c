@@ -1,4 +1,4 @@
-// seg000 with stack checks (no /Gs)
+/* egvga.c - unused functions to clear the screen and to copy EGA memory */
 #include "inttype.h"
 #include "slot.h"
 
@@ -7,12 +7,10 @@
 
 /* Nothing calls these, so only the reference build has them. */
 
-// ==== seg000:0x3f02 ====
 void clearScreen(void) {
     gfx_clearVga();
 }
 
-// ==== seg000:0x3f0e ====
 /* Copy between two places in EGA memory, all four planes at once: with the bit
  * mask at 0, each byte written stores what the last read left in the latches. */
 void copyVgaLatched(uint16 srcSeg, uint16 srcOff, uint16 dstSeg, uint16 dstOff, uint16 size) {

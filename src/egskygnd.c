@@ -1,4 +1,4 @@
-// seg000 optimized code (/Ot)
+/* egskygnd.c - the shaded sky and ground, drawn as rings around the camera */
 #include "egcode.h"
 #include "egdata.h"
 #include "egskygnd.h"
@@ -17,7 +17,6 @@ const int16 horizonSkyRadiuses[16] = {
     0, 2, 3, 4, 6, 8, 0x0B, 0x0F, 0x14, 0x1B, 0x24, 0x30, 0x40, 0x57, 0x77, 0xA4};
 int16 unusedHorizonState[2] = {0, 0};
 
-// ==== seg000:0x0334 ====
 void drawHorizonGradient(int16 skyColor) {
     int16 radiusScale; // where the horizon is on the screen, from the pitch
     int16 ringIx;      // ring/loop index

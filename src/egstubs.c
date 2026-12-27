@@ -1,3 +1,4 @@
+/* egstubs.c - empty versions of the assembly routines that the NO_ASM build has no C version of */
 #include "egcode.h"
 #include "egdata.h"
 #include "inttype.h"

@@ -1,5 +1,4 @@
-/* Terrain parsing */
-// offsets based on F-15 SE2 v451.03 start.exe (unpacked) MD5: 4dbb0b34cb26b030a7f62fd5067603e1
+/* stterr.c - finding the map object nearest to a position */
 #include "struct.h"
 #include "stdata.h"
 #include "stterr.h"

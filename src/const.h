@@ -3,8 +3,6 @@
 
 #define INT_VIDEO 0x10
 
-#define DOS_ERROR_RMDIR 0x10
-
 /* Values of Game.theater, in the order of worldFiles[] and theaterFiles[]. */
 #define THEATER_LIBYA 0
 #define THEATER_PERSIAN_GULF 1

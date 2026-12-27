@@ -1,4 +1,4 @@
-// seg000 debug code (/Zi)
+/* eg3dload.c - loading the 3D models, terrain tiles and map grids of a theater */
 #include "eg3dload.h"
 #include "egdata.h"
 #include "egdraw.h"
@@ -85,7 +85,6 @@ void load3D3(char *);
 void load3DT(char *);
 void load3DG();
 
-// ==== seg000:0x2874 ====
 void load3DAll() {
     load3DG();
     load3DT(regionFileName);
@@ -93,7 +92,6 @@ void load3DAll() {
     unusedLoadDoneFlag = 0;
 }
 
-// ==== seg000:0x2898 ====
 void load3D3(char *fileName) {
     int16 partIdx;
     char FAR *writePos;
@@ -183,7 +181,6 @@ void load3D3(char *fileName) {
     }
 }
 
-// ==== seg000:0x2c82 ====
 void load3DT(char *fileName) {
     int16 shape, cat, dataPos, tile, itemNum;
     replaceExtension(fileName, ".3dT");
@@ -200,6 +197,7 @@ void load3DT(char *fileName) {
     fread(tileCounts, 2, 5, diskFilePtr);
     for (cat = 0; cat < 5; cat++) {
         if (tileCounts[cat] > 32) {
+            // BUGFIX: the file isn't closed.
             showLoadError("Too many tiles.");
             return;
         }
@@ -212,6 +210,7 @@ void load3DT(char *fileName) {
             terrainTileStarts[cat][tile] = GET_MATRIX(dataPos);
             for (itemNum = 0; tileObjectCounts[cat][tile] > itemNum; itemNum++) {
                 if (dataPos > MAX_TILE_DATA) {
+                    // BUGFIX: the file isn't closed here either.
                     showLoadError("Too much tile data");
                     return;
                 }
@@ -227,7 +226,6 @@ void load3DT(char *fileName) {
     fclose(diskFilePtr);
 }
 
-// ==== seg000:0x2e54 ====
 void load3DG() {
     int16 unused_1, unused_2, unused_3;
     replaceExtension(regionFileName, ".3dG");
@@ -253,14 +251,12 @@ void load3DG() {
     memcpy(gridResWorld, theaterGrids[gameVars->theater & 7], 64);
 }
 
-// ==== seg000:0x2f8c ====
 void showLoadError(const char *msg) {
     gfx_flipPage();
     drawStringBothPages(msg, 0, 96, COLOR_WHITE);
     getch();
 }
 
-// ==== seg000:0x2faf ====
 void replaceExtension(char *path, const char *extension) {
     char ch;
     while ((ch = *path) != '.' && ch != 0) {

@@ -215,7 +215,7 @@ $(NOASMDIR)/%.obj: $(SRCDIR)/%.asm | $(NOASMDIR) $(ASM)
 	$(ASM) $(ASMFLAGS) -Fo$@ $<
 
 #
-# egame.exe NO_ASM build (virtual gfx overlay - Phase 3 of plan)
+# egame.exe NO_ASM build (virtual gfx overlay)
 #
 EGAME_NOASM := $(NOASMDIR)/egame.exe
 # Source set mirrors CMakeLists.txt's EGAME_SOURCES: the full eg*.c list plus
@@ -261,7 +261,7 @@ EGAME_ASM := egdgtl.asm egclip.asm eghoriz.asm egscene.asm egmodel.asm egtrig.as
 	egkbd.asm egline.asm egfarbu2.asm
 # egmain.c split after gfxInit so drawHorizonGradient (egskygnd.c) links between
 # gfxInit and updateMission, matching its early position in map/egame.map.
-# The reference build gets byte_228D0/byte_2D6A4 from egfarbu2.asm (two distinct
+# The reference build gets world3dData/aircraftModels from egfarbu2.asm (two distinct
 # symbols at fixed offsets); the NO_ASM build uses egfarbuf.c (single buffer) instead.
 EGAME_SRC := egmain.c egskygnd.c egframe.c eg3dview.c eg3dproj.c eg3dgrid.c eg3dload.c eg3dmap.c eg3dvp.c eg3dcam.c egflight.c egthreat.c egcombat.c egtacmap.c egdraw.c egscope.c egtarget.c egmath.c egkeys.c egdata.c egvga.c
 EGAME_BASEHDR = $(addprefix $(SRCDIR)/,shared/globals.h egtypes.h egdata.h egcode.h eg3dcam.h eg3dgrid.h eg3dload.h eg3dmap.h eg3dproj.h eg3dview.h eg3dvp.h egcombat.h egflight.h egframe.h egkeys.h egmath.h egskygnd.h egtacmap.h egdraw.h egtarget.h egthreat.h egscope.h)
@@ -307,9 +307,7 @@ EGAME_DEBUG := $(DEBUGDIR)/egame.exe
 # egame's _TEXT sits right at the 64K small-model limit, so the whole debug
 # build is compiled /Os (size) and without /Zi. The debug build isn't verified,
 # so optimizing it freely is fine.
-# DBG_DEFS: extra debug-only defines. /DDISABLE_3D skips the 3D world
-# renderer (see sub_155AB) so 2D/HUD/radar render continuously.
-# Set DBG_DEFS=/DDISABLE_3D on the make command line to disable 3D.
+# DBG_DEFS: extra debug-only defines, to set on the make command line.
 DBG_DEFS ?=
 $(EGAME_DEBUG): MSC_CFLAGS := /Gs /Os /Id:\f15-se2 /DDEBUG $(DBG_DEFS)
 EGAME_DBG_OBJ := $(call asmobj,$(DEBUGDIR),$(EGAME_ASM)) $(call cobj,$(DEBUGDIR),$(EGAME_SRC)) \

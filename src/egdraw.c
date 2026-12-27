@@ -1,4 +1,4 @@
-// seg000 debug code (/Zi)
+/* egdraw.c - lines, boxes, text and messages on the cockpit screen, and how well a weapon works on a target */
 #include "egcode.h"
 #include "egdata.h"
 #include "egdraw.h"
@@ -15,7 +15,6 @@
 void drawStringOnPage(struct PageDesc *, const char *, int16, int16, int16);
 void drawCenteredLabelBox(int16 panel, const char *text);
 
-// ==== seg000:0x9c84 ====
 void drawClippedLineRegion(int16 x1, int16 y1, int16 x2, int16 y2, int16 clipLeft, int16 clipRight, int16 clipTop, int16 clipBottom, int16 drawBothPages) {
     int16 clipHeight, clipWidth;
     clipWidth = clipRight - clipLeft + 1;
@@ -47,12 +46,10 @@ void drawClippedLineRegion(int16 x1, int16 y1, int16 x2, int16 y2, int16 clipLef
     gfx_setBlitOffset(0);
 }
 
-// ==== seg000:0x9d86 ====
 void drawScreenLineOnePage(int16 x1, int16 y1, int16 x2, int16 y2) {
     drawClippedLineRegion(x1, y1, x2, y2, 0, SCREEN_MAXX, 0, SCREEN_MAXY, 0);
 }
 
-// ==== seg000:0x9db0 ====
 void drawHudViewLine(int16 x1, int16 y1, int16 x2, int16 y2) {
     if (halfScaleRender != 0) {
         if (gameVars->flightRealism < 2) {
@@ -67,25 +64,21 @@ void drawHudViewLine(int16 x1, int16 y1, int16 x2, int16 y2) {
     }
 }
 
-// ==== seg000:0x9e44 ====
 void setDrawColor(int16 color) {
     pageFront->color = color;
     pageBack->color = color;
 }
 
-// ==== seg000:0x9e5d ====
 void fillRectBoth(int16 x1, int16 y1, int16 x2, int16 y2) {
     fillSpanRect(pageFront, x1, y1, x2, y2);
     fillSpanRect(pageBack, x1, y1, x2, y2);
 }
 
-// ==== seg000:0x9e94 ====
 void drawColorPoint(int16 screenX, int16 screenY, int16 color) {
     setDrawColor(color);
     drawScreenLineBothPages(screenX, screenY, screenX, screenY);
 }
 
-// ==== seg000:0x9eb6 ====
 void switchIndicatorColor(int16 indicatorIdx, int16 color) {
     if (cockpitVisible == 0) return;
     if (panelIndicators[indicatorIdx].color != color) {
@@ -97,7 +90,6 @@ void switchIndicatorColor(int16 indicatorIdx, int16 color) {
 
 #ifndef NO_ASM
 /* Nothing calls this */
-// ==== seg000:0x9f47 ====
 void drawPanelTextAt(int16 panel, int16 column, int16 row, const char *text, int16 color) {
     if (cockpitVisible != 0) {
         if (panel == MAP_PANEL) {
@@ -110,13 +102,11 @@ void drawPanelTextAt(int16 panel, int16 column, int16 row, const char *text, int
 }
 #endif
 
-// ==== seg000:0x9fad ====
 void drawPanelText(int16 panel, const char *text, int16 color) {
     fillPanelBox(panel, color);
     drawCenteredLabelBox(panel, text);
 }
 
-// ==== seg000:0x9fcc ====
 void fillPanelBox(int16 panelId, int16 color) {
     setDrawColor(color);
     if (panelId == MAP_PANEL) {
@@ -130,7 +120,6 @@ void fillPanelBox(int16 panelId, int16 color) {
     }
 }
 
-// ==== seg000:0xa030 ====
 /* Turned off in the original, which jumps over the code */
 void drawCenteredLabelBox(int16 panel, const char *text) {
 #ifndef NO_ASM
@@ -153,13 +142,11 @@ void drawCenteredLabelBox(int16 panel, const char *text) {
 #endif
 }
 
-// ==== seg000:0xa0cb ====
 void drawStringBothPages(const char *text, int16 screenX, int16 screenY, int16 color) {
     drawStringOnPage(pageFront, text, screenX, screenY, color);
     drawStringOnPage(pageBack, text, screenX, screenY, color);
 }
 
-// ==== seg000:0xa0fe ====
 void drawStringActivePage(const char *text, int16 screenX, int16 screenY, int16 color) {
     if (currentBufPage == 0) {
         drawStringOnPage(pageFront, text, screenX, screenY, color);
@@ -168,7 +155,6 @@ void drawStringActivePage(const char *text, int16 screenX, int16 screenY, int16 
     }
 }
 
-// ==== seg000:0xa13a ====
 void drawStringOnPage(struct PageDesc *page, const char *text, int16 screenX, int16 screenY, int16 color) {
     page->font = 0;
     page->x = screenX;
@@ -181,14 +167,12 @@ void drawStringOnPage(struct PageDesc *page, const char *text, int16 screenX, in
 #endif
 }
 
-// ==== seg000:0xa183 ====
 void drawNumber(int16 value, int16 x, int16 y, int16 color) {
     char buf[20];
     itoa(value, buf, 10);
     drawStringBothPages(buf, x, y, color);
 }
 
-// ==== seg000:0xa1b1 ====
 int16 readScreenPixel(int16 screenX, int16 screenY) {
     callRegsSet.h.ah = 0x0D;
     callRegsSet.x.cx = screenX;
@@ -198,19 +182,16 @@ int16 readScreenPixel(int16 screenX, int16 screenY) {
     return callRegsSet.h.al;
 }
 
-// ==== seg000:0xa1e4 ====
 void showTopMessage(const char *src) {
     strcpy(viewMessageText, src);
     topMessageTimer = framesPerSecond * 3;
 }
 
-// ==== seg000:0xa204 ====
 void showBottomMessage(char *message) {
     strcpy(hudMsgShown, message);
     bottomMessageTimer = framesPerSecond * 3;
 }
 
-// ==== seg000:0xa224 ====
 int16 weaponEffectOnTarget(int16 weaponIdx, int16 targetIdx) {
     return targetCompatTable[weaponIdx][unitSideTable[targetObjectTable[targetIdx].objectIdx & OBJECT_ID_MASK] & UNITSIDE_KIND_MASK];
 }

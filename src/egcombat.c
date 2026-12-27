@@ -1,4 +1,4 @@
-// seg000 optimized code (/Ot)
+/* egcombat.c - missiles and bombs in flight, firing weapons, and damage to aircraft, targets and the player */
 #include "eg3dmap.h"
 #include "egcombat.h"
 #include "egdata.h"
@@ -37,7 +37,6 @@ static int16 unusedCombatC;
 int16 projectileCanTrack(int16 slot, int16 targetX, int16 targetY, int16 targetAlt, int16 weaponClass);
 int16 markObjectiveDone(int16 objective);
 
-// ==== seg000:0x79ee ====
 void updateProjectiles(void) {
     int16 mode, scan, unusedA, bestIdx;
     uint16 bestDist, impactDist;
@@ -93,6 +92,8 @@ void updateProjectiles(void) {
                         seekerLocked = projectileCanTrack(rocketNo, decoys[scan].mapX,
                                                           decoys[scan].mapY, scaledAltitude, mode);
                         if (seekerLocked != 0) {
+                            // BUGFIX: this stores the 1 of "can track", it should be seekerTargetBearing. The missile
+                            // isn't steered with it as locked is 0, but the check for the next chaff above uses it.
                             newBearing = seekerLocked;
                             locked = 0;
                         }
@@ -260,6 +261,9 @@ void updateProjectiles(void) {
                     setDirectorView(VIEW_COCKPIT, 1);
                     makeSound(SOUND_EXPLOSION, 2);
                     strcat(stringBuffer, " misses ");
+                    // BUGFIX: bombTargetIdx is only set for free-fall bombs, the other two are compared with the target
+                    // of the last one of those, or with entry 0. If that was dropped without a lock it is -1, which
+                    // reads in front of targetObjectTable.
                     impactDist = rangeApprox(recentBlastSiteXPos - targetObjectTable[bombTargetIdx].mapX,
                                              recentBlastSiteYPos - targetObjectTable[bombTargetIdx].mapY);
                     if (impactDist < (uint16)(0x100 / (difficulty + 1))) {
@@ -363,7 +367,6 @@ void updateProjectiles(void) {
     }
 }
 
-// ==== seg000:0x85be ====
 int16 projectileCanTrack(int16 slot, int16 targetX, int16 targetY, int16 targetAlt, int16 weaponClass) {
     int16 bearDiff, targetDist, dx, dy;
     dx = targetX - projectiles[slot].mapX;
@@ -403,7 +406,6 @@ int16 projectileCanTrack(int16 slot, int16 targetX, int16 targetY, int16 targetA
 /* The same values as ammoCountX in egtacmap.c, for the count after firing. The original has both. */
 const int16 ammoCountX2[3] = {65, 26, 101};
 
-// ==== seg000:0x86f8 ====
 void destroyAircraft(int16 objIdx) {
     int16 eventType;
 
@@ -497,7 +499,6 @@ void destroyGroundTarget(int16 targetIdx) {
     }
 }
 
-// ==== seg000:0x89aa ====
 int16 markObjectiveDone(int16 objective) {
     if (ownAircraftFlags & (PLAYERF_PRIMARY_DONE >> objective)) {
         return 0;
@@ -532,8 +533,6 @@ void damagePlayer(void) {
         makeSound(SOUND_BIG_EXPLOSION, 2);
     }
 }
-
-// ==== seg000:0x8aa6 ====
 
 void fireWeapon() {
     int16 spec, n, newIdx, weaponIdx;
@@ -632,7 +631,6 @@ void fireWeapon() {
     }
 }
 
-// ==== seg000:0x8df4 ====
 void testInsideObject(int16 mapX, int16 mapY, int16 alt) {
     insideObjectCount &= 0xff00;
     testInsideNearestObject((int32)mapX << WORLD_COORD_SHIFT, ((int32)MAP_SIZE - mapY) << WORLD_COORD_SHIFT, (int32)alt);

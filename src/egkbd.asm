@@ -22,7 +22,7 @@ _BSS ENDS
 
 ; kbdInt9Handler writes the keyboard virtual-stick RAW axes to joyRawX/joyRawY
 ; (DGROUP 0x56e8/0x56e9), which setInt9Handler initializes to center (0x80).
-; stepFlightModel's keyboard path reads them, scales by the gain (a15flt+0F2h),
+; stepFlightModel's keyboard path reads them, scales by kbdSensitivity,
 ; and writes the result to joyAxes (0x56e4/0x56e5), which the stick dot
 ; (renderHudFrame/egtacmap) displays. Writing 0x56e4/0x56e5 here directly let
 ; stepFlightModel overwrite the deflection with a centered value -> the stick

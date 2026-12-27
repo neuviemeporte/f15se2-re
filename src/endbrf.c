@@ -1,4 +1,4 @@
-/* endebrief.c — debrief main loop, compiled with /Gs */
+/* endbrf.c — debrief main loop */
 #include "slot.h"
 #include <stdio.h>
 #include "shared/common.h"

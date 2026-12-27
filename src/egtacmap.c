@@ -1,4 +1,4 @@
-// seg000 debug code (/Zi)
+/* egtacmap.c - the cockpit displays around the 3D view: radar panel, tactical map, and which panel is active */
 #include "eg3dmap.h"
 #include "eg3dview.h"
 #include "egcode.h"
@@ -103,26 +103,23 @@ struct SpriteParams blitSpriteParams = {
 /* mapZoomLevel: tactical-map zoom level (declared dw, used as a small int). */
 int16 mapZoomLevel = 8;
 
-/* radarScopeRange: radar range. mapCenterX/590: standalone int16 scalars.
- * topMessageTimer/bottomMessageTimer: tacmap blink/dwell countdown timers. */
+/* The range of the radar scope: 0 long, 1 medium, 2 short */
 int16 radarScopeRange = 1;
+/* The map position in the middle of the tactical map */
 int16 mapCenterX = 0;
 int16 mapCenterY = 0;
+/* How many more frames the messages at the top and bottom of the screen stay */
 int16 topMessageTimer = 0;
 int16 bottomMessageTimer = 0;
-
-// ==== seg000:0x8e38 ====
 
 void clearRadarPanel(void) {
     drawPanelText(SCOPE_PANEL, "", COLOR_BLACK);
 }
 
-// ==== seg000:0x8e50 ====
 void renderHudFrame(int16 unused) {
     int16 pointX, wayIconX, rawBearing, climbMarkerY, pointY, stepAngle, speedBarLen, prevX, prevY, markerX, markerY, seekerDx, seekerDy;
     char seekerShift;
     currentBufPage = gfx_getDisplayPage();
-    // probably x,y
     seekerDx = waypoints[waypointIndex].mapX - jetCoarsePosX;
     seekerDy = waypoints[waypointIndex].mapY - jetCoarsePosY;
     navBearingAngle = computeBearing(seekerDx, -seekerDy);
@@ -234,7 +231,6 @@ void renderHudFrame(int16 unused) {
 
 #ifndef NO_ASM
 /* Nothing calls this */
-// ==== seg000:0x9485 ====
 void setMapMode(int16 mapMode) {
     if (cockpitVisible == 0) {
         return;
@@ -251,7 +247,6 @@ void setMapMode(int16 mapMode) {
 }
 #endif
 
-// ==== seg000:0x94d0 ====
 void setActivePanel(int16 panelId) {
     int16 unused[10];
 
@@ -282,7 +277,6 @@ void setActivePanel(int16 panelId) {
     rightPanelState = panelId;
 }
 
-// ==== seg000:0x957a ====
 void refreshActivePanel(int16 panelId) {
     int16 unused;
 
@@ -292,7 +286,6 @@ void refreshActivePanel(int16 panelId) {
     }
 }
 
-// ==== seg000:0x9595 ====
 void initTacMapView(void) {
     leftScreenDisplayState = MAPMODE_MAP;
     scopeClipBoundXMin = MAP_PANEL_X1;
@@ -304,7 +297,6 @@ void initTacMapView(void) {
     zoomIn();
 }
 
-// ==== seg000:0x95c9 ====
 void redrawTacMap(int16 centerX, int16 centerY) {
     int16 screenX, screenY;
     char unusedH0[6];
@@ -358,7 +350,6 @@ void redrawTacMap(int16 centerX, int16 centerY) {
     resetAircraftTerrainColors();
 }
 
-// ==== seg000:0x9875 ====
 void zoomIn(void) {
     if (curViewNo & VIEWF_EXTERNAL) {
         externalCamDist--;
@@ -373,7 +364,6 @@ void zoomIn(void) {
     }
 }
 
-// ==== seg000:0x98b1 ====
 void zoomOut(void) {
     if (curViewNo & VIEWF_EXTERNAL) {
         externalCamDist++;
@@ -388,17 +378,14 @@ void zoomOut(void) {
     }
 }
 
-// ==== seg000:0x98fa ====
 int16 mapXToScreen(int16 mapX) {
     return ((mapX - mapCenterX) >> (10 - mapZoomLevel)) + 60;
 }
 
-// ==== seg000:0x9915 ====
 int16 mapYToScreen(int16 mapY) {
     return (((mapY - mapCenterY) >> (10 - mapZoomLevel)) * 3 >> 1 >> 1) + 140;
 }
 
-// ==== seg000:0x993a ====
 int16 plotMapObject(int16 mapX, int16 mapY, int16 color, int16 big) {
     int16 screenX, screenY;
     if (leftScreenDisplayState != MAPMODE_MAP || cockpitVisible == 0) {
@@ -419,7 +406,6 @@ int16 plotMapObject(int16 mapX, int16 mapY, int16 color, int16 big) {
     }
 }
 
-// ==== seg000:0x99ec ====
 int16 objectToScreen(int16 mapX, int16 mapY, int16 *outScreenX, int16 *outScreenY) {
     if (cockpitVisible == 0) {
         return 0;
@@ -434,7 +420,6 @@ int16 objectToScreen(int16 mapX, int16 mapY, int16 *outScreenX, int16 *outScreen
     }
 }
 
-// ==== seg000:0x9a4d ====
 int16 readMapPixelColor(int16 mapX, int16 mapY) {
     int16 screenX, screenY, color;
     if (leftScreenDisplayState != MAPMODE_MAP) return 0;
@@ -449,7 +434,6 @@ int16 readMapPixelColor(int16 mapX, int16 mapY) {
     return color;
 }
 
-// ==== seg000:0x9adb ====
 void drawMapRangeArc(int16 centerX, int16 centerY, int16 radius, int16 color, int16 connectLines, int16 startAngle, int16 endAngle) {
     int16 angleFixed, dashX, dashBearing, x, dashY, unusedE, y;
 
@@ -479,17 +463,14 @@ void drawMapRangeArc(int16 centerX, int16 centerY, int16 radius, int16 color, in
     }
 }
 
-// ==== seg000:0x9b98 ====
 void drawMapLine(int16 x1, int16 y1, int16 x2, int16 y2) {
     drawClippedLineRegion(mapXToScreen(x1), mapYToScreen(y1), mapXToScreen(x2), mapYToScreen(y2), scopeClipBoundXMin, scopeClipBoundXMax, scopeClipBoundYMin, scopeLimitBoundYMax, 1);
 }
 
-// ==== seg000:0x9be1 ====
 void drawScreenLineBothPages(int16 x1, int16 y1, int16 x2, int16 y2) {
     drawClippedLineRegion(x1, y1, x2, y2, 0, SCREEN_MAXX, 0, SCREEN_MAXY, 1);
 }
 
-// ==== seg000:0x9c0c ====
 void drawViewportLine(int16 x1, int16 y1, int16 x2, int16 y2) {
     int16 viewHeight, viewWidth;
     viewWidth = pageFront->clipRight - pageFront->clipLeft + 1;

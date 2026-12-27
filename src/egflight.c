@@ -1,3 +1,4 @@
+/* egflight.c - the flight model, the orientation of the player's aircraft, the camera of each view, and the gauges */
 #include "eg3dview.h"
 #include "egcode.h"
 #include "egdata.h"
@@ -119,8 +120,6 @@ void stepFlightModel(void) {
 
     /* Put the aircraft on the ground, engine off, facing down the runway. */
     if (gameStartup == 0) {
-        // (MSC stores chained assignments right-to-left:
-        // ref store order is thrust, throttle, velocity, altitude, scaledAltitude, roll, pitch)
         ourPitch =
             ourRoll =
                 scaledAltitude =
@@ -241,7 +240,6 @@ void stepFlightModel(void) {
             pollJoystick();
         } else {
 
-            // temp_si = kbdSensitivity + 1;
             joyAxes[0] = (uint8)(((int16)(joyRawX - 0x80) * (kbdSensitivity + 1)) / 3) - 0x80;
 
             joyAxes[1] = (uint8)(((int16)(joyRawY - 0x80) * (kbdSensitivity + 1)) / 3) - 0x80;
@@ -402,14 +400,12 @@ void stepFlightModel(void) {
     if (ejected != 0) {
         stickRollDemand = 0x40;
 
-        joyElevatorDemand = (abs(ourRoll) > 0x4000) ? 0x10 : -8; // pitch_input_modifier
+        joyElevatorDemand = (abs(ourRoll) > 0x4000) ? 0x10 : -8;
 
-        // ejected++;
         pilotViewZMap += clampRange(
             0x20 - ++ejected,
             (int16)0xFF00 / framesPerSecond,
             (int16)0x80 / framesPerSecond);
-        // pilotViewZMap += stall_decay_effect;
 
         if (pilotViewZMap < 0) {
             pilotViewZMap = 0;
@@ -558,7 +554,6 @@ void stepFlightModel(void) {
 
     if (arrestingWireSnagged != 0) {
         joyElevatorDemand = -0x400 - ourPitch;
-        // (ref stores velocity then throttle; chains store right-to-left)
         throttle =
             airspeed = 0;
     }
@@ -650,8 +645,6 @@ void stepFlightModel(void) {
     if (surfaceGroundHeight == scaledAltitude) {
         if (oldAlt > surfaceGroundHeight && inLandingCorridor != 0) {
             makeSound(SOUND_TOUCHDOWN, 2);
-            // temp_bx = landingBaseIndex << 4;
-
             if (((((targetObjectTable[landingBaseIndex].flags & TARGETF_CARRIER) ? MAX_SINK_RATE_CARRIER : MAX_SINK_RATE_RUNWAY) < ((int16)(-climbRateY * difficulty) / 2))) ||
                 ((gameVars->flightRealism != 0 &&
                   (((ownAircraftFlags & PLAYERF_GEAR_UP) != 0) ||
@@ -776,7 +769,7 @@ void rebuildOrientation() {
     rotationCounter = 0;
 }
 
-int16 divideQ15(int16 numerator, int16 denominator) { /* Original: IntDiv(A,B). Divide two signed 15-bit fractions. */
+int16 divideQ15(int16 numerator, int16 denominator) {
     char denominatorSign, numSign;
     int32 absNumerator;
     int32 absDenominator;
@@ -795,7 +788,8 @@ int16 divideQ15(int16 numerator, int16 denominator) { /* Original: IntDiv(A,B). 
 #define ASIN_TABLE_SHIFT 9
 #define WORD_DEGREE_STEP 256
 
-int16 arcsine(int16 value) { /* Original: Iasin(A). Return 16-bit word-degree arcsin by table interpolation. */
+/* Angle in 16-bit word degrees, interpolated from the sine table */
+int16 arcsine(int16 value) {
     int16 angle, absVal, tableSpan, tablePos;
     if (value == (int16)0x8000) return (int16)0xc000;
     absVal = abs(value);
@@ -813,12 +807,12 @@ int16 arcsine(int16 value) { /* Original: Iasin(A). Return 16-bit word-degree ar
     return angle;
 }
 
-int16 arccosine(int16 value) { /* Original: Iacos(A). Return 16-bit word-degree arccos as quarter-turn minus arcsin. */
+int16 arccosine(int16 value) {
     enum { WORD_DEGREES_QUARTER_TURN = 0x4000 };
     return WORD_DEGREES_QUARTER_TURN - arcsine(value);
 }
 
-int16 isqrt(int16 value) { /* Original: Sqrt(N). Return integer square root using Newton iteration. */
+int16 isqrt(int16 value) {
     int16 quotient, estimate;
     /* Integer square root using Newton iteration seeded from value >> 2. */
     value = abs(value);
@@ -908,7 +902,6 @@ void renderView() {
     case VIEW_TARGET:
         if (curViewNo != VIEW_MISSILE) {
             if (curCombatMode == WEAPONTYPE_AIR_TO_AIR) {
-                // XXX: test byte ptr airTargetLock, 80h -> check which byte is tested, other byte ptr instructions in this routine
                 if (!(airTargetLock & TARGETLOCK_NEXT)) viewTargetObj = airTargetLock + VIEWOBJ_AIRCRAFT;
             } else {
                 if (!(groundTargetLock & TARGETLOCK_NEXT)) viewTargetObj = groundTargetLock + VIEWOBJ_TARGET;
@@ -999,7 +992,6 @@ void renderView() {
         gfx_waitRetrace();
         if (cockpitVisible != 0) {
             gfx_nop23();
-            // the pointer arguments are probably rastports, RectCopy?
             gfx_copyRect(pageOffscreen->page, 0, COCKPIT_TOP, pageFront->page, 0, COCKPIT_TOP, SCREEN_WIDTH, COCKPIT_HEIGHT);
             gfx_copyRect(pageOffscreen->page, 0, COCKPIT_TOP, pageBack->page, 0, COCKPIT_TOP, SCREEN_WIDTH, COCKPIT_HEIGHT);
             drawThrottleGauge();

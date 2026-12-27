@@ -1,4 +1,4 @@
-// seg000 debug code (/Zi)
+/* eg3dgrid.c - looking up which terrain tile is in a cell of the map, at each level of detail */
 #include "eg3dgrid.h"
 #include "egdata.h"
 

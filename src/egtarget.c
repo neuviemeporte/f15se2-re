@@ -715,7 +715,6 @@ void drawTargetBox(int16 centerX, int16 centerY, int16 size, int16 mode) {
     }
 }
 
-// ==== seg000:0xC2F8 ====
 void drawMissileLock(void) {
     int16 markX, markY;
     if (hasLock != 0 && cockpitVisible != 0) {
@@ -730,7 +729,6 @@ void drawMissileLock(void) {
     }
 }
 
-// ==== seg000:0xc371 ====
 void drawTargetLabel(const char *text, int16 color, int16 size) {
     if (vtxScratch.vproj.x.lo == -1) {
         return;
@@ -746,7 +744,6 @@ void drawTargetLabel(const char *text, int16 color, int16 size) {
     }
 }
 
-// ==== seg000:0xc40b ====
 void buildRangeString(int16 rangeRaw) {
     int16 unused[5];
 
@@ -759,7 +756,6 @@ void buildRangeString(int16 rangeRaw) {
     strcat(stringBuffer, " km");
 }
 
-// ==== seg000:0xc488 ====
 void projectWorldToHud(int16 mapX, int16 mapY, int16 alt) {
     int32 eyeX;
     int16 relX;
@@ -813,7 +809,6 @@ void projectWorldToHud(int16 mapX, int16 mapY, int16 alt) {
     }
 }
 
-// ==== seg000:0xc661 ====
 int32 rotateVectorComponent(int16 axis, int16 vecX, int16 vecY, int16 vecZ) {
     int32 sum;
 
@@ -846,17 +841,14 @@ int16 findOrPlaceTarget(int16 mapX, int16 mapY) {
     }
 }
 
-// ==== seg000:0xc7a2 ====
 int16 computeMapTargetRange(int16 targetIdx) {
     return computePlayerRange(targetObjectTable[targetIdx].mapX, targetObjectTable[targetIdx].mapY, 1);
 }
 
-// ==== seg000:0xc7c6 ====
 int16 computeAircraftRange(int16 objIdx) {
     return computePlayerRange(mapPlaneList[objIdx].mapX, mapPlaneList[objIdx].mapY, 0);
 }
 
-// ==== seg000:0xc7ea ====
 int16 computePlayerRange(int16 targetX, int16 targetY, int16 wantBearing) {
     int16 dx, dy;
     dx = jetCoarsePosX - targetX;
@@ -868,12 +860,10 @@ int16 computePlayerRange(int16 targetX, int16 targetY, int16 wantBearing) {
     return targetRange;
 }
 
-// ==== seg000:0xc82d ====
 int16 computeBombFallPitch() {
     return (int16)((uint32)((int32)(0x4000 - abs(ourPitch)) << 12) / (uint32)(uint16)(scaledAltitude + 0x1000)) - 0x4000;
 }
 
-// ==== seg000:0xc864 ====
 int16 getTargetShape(int16 targetIdx) {
     if (targetObjectTable[targetIdx].flags & TARGETF_DESTROYED) {
         return (isTargetOverWater(targetIdx) ? waterWreckShape[0] : groundWreckageObjectShape[0]) + SHAPEF_REGION;
@@ -882,7 +872,6 @@ int16 getTargetShape(int16 targetIdx) {
     }
 }
 
-// ==== seg000:0xc8a4 ====
 int16 isTargetOverWater(int16 targetIdx) {
     int16 category;
 

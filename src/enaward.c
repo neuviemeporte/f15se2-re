@@ -74,7 +74,6 @@ extern const int16 mapViewY1 = 10;
 extern const int16 mapViewX2 = 232;
 extern const int16 mapViewY2 = 178;
 
-// 1e78
 void showPostMissionAwards(void) {
     int16 idx;
     awardPage->bgColor = COLOR_BLACK;
@@ -84,10 +83,8 @@ void showPostMissionAwards(void) {
             openShowPic("desk.pic", awardPage->page);
             drawStringCentered(awardPage, "After ditching three very expensive aircraft,", 36, 179, 250);
             drawStringCentered(awardPage, "you are assigned a desk job.", 36, 188, 250);
-            // 1ef4
             awardPageDesc.font = FONT_SMALL;
             awardPageDesc.color = COLOR_BLACK;
-            // 1f05
             for (idx = 0; (stringBuffer[idx] = gameVars->pilotName[idx]) != 0; idx++) {}
             drawStringCentered(awardPage, stringBuffer, 193, 153, 95);
             awardPageDesc.color = COLOR_LIGHTGRAY;
@@ -98,7 +95,6 @@ void showPostMissionAwards(void) {
             drawStringCentered(awardPage, "In the wake of the horrible crash,", 36, 173, 250);
             drawStringCentered(awardPage, "your family and friends mourn your loss.", 36, 182, 250);
         } else {
-            // 1fa8
             if ((gameVars->rank < 6) && (promoThresholds[gameVars->rank] < gameVars->totalScore)) {
                 gfx_setFadeSteps(6);
                 openShowPic("promo.pic", awardPage->page);

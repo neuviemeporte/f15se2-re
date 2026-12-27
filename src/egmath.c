@@ -1,4 +1,4 @@
-// seg000 optimized code (/Ot)
+/* egmath.c - aircraft models and the target view, bearings, random numbers and joystick buttons */
 #include "inttype.h"
 #include "eg3dcam.h"
 #include "eg3dload.h"
@@ -19,7 +19,7 @@
 /* Never set, so always 0 */
 int16 chaseViewPitch;
 
-/* 15FLT.3D3 starts with a word nobody needs and the offsets of its shapes */
+/* 15FLT.3D3 starts with a word nobody needs and the offsets of its shapes, which all regions share */
 static int16 fileHeaderWord;
 static int16 sharedShapeOffsets[32];
 static size_t offsetCount;
@@ -34,8 +34,6 @@ static int16 seedNumber;
 
 uint8 extraScaleShift = 0;
 char aircraftModelFile[] = "15FLT.xxx";
-
-// ==== seg000:0xc8de ====
 
 void loadAircraftModels() {
     int16 bytesLeft, chunkSize;
@@ -104,7 +102,6 @@ void drawWorldObject(int16 shapeId, int32 worldX, int32 worldY, int16 altitude, 
     }
 }
 
-// ==== seg000:0xcb42 ====
 void drawTargetView(int16 shapeId, int16 mapX, int16 mapY, int16 altitude, int16 objYaw, int16 objPitch, int16 objRoll, int16 mode, int16 shift) {
     int16 horizonY, radius, horizonColor, modelOffset, pitch, objGroup, vertOffset, viewRange, bearing, headingDelta, relX, relY, relZ;
     char modelGroup;
@@ -221,7 +218,6 @@ void drawTargetView(int16 shapeId, int16 mapX, int16 mapY, int16 altitude, int16
     extraScaleShift = 0;
 }
 
-// ==== seg000:0xcf32 ====
 int16 shapeDataOffset(int16 shapeId) {
     if (shapeId & SHAPEF_REGION) {
         return regionShapeOffsets[shapeId & OBJECT_ID_MASK];
@@ -229,8 +225,7 @@ int16 shapeDataOffset(int16 shapeId) {
     return (int16)(&aircraftModels[sharedShapeOffsets[shapeId]] - world3dData);
 }
 
-// ==== seg000:0xcf64 ====
-int16 clampRange(int16 value, int16 minVal, int16 maxVal) { /* Original: rng(x,a,b). Clamp value, preserving the <= -0x4000 wrap-to-max case. */
+int16 clampRange(int16 value, int16 minVal, int16 maxVal) {
     enum { RNG_WRAP_FLOOR = -0x4000 };
     /* Unlike a plain clamp, very negative wrapped angles select the high end. */
     if (value > maxVal) {
@@ -245,8 +240,7 @@ int16 clampRange(int16 value, int16 minVal, int16 maxVal) { /* Original: rng(x,a
     return minVal;
 }
 
-// ==== seg000:0xcf8e ====
-int16 clampValue(int16 value, int16 minVal, int16 maxVal) { /* Original: rng2(x,a,b). Plain clamp between min and max. */
+int16 clampValue(int16 value, int16 minVal, int16 maxVal) {
     if (value > maxVal) {
         return maxVal;
     }
@@ -258,8 +252,7 @@ int16 clampValue(int16 value, int16 minVal, int16 maxVal) { /* Original: rng2(x,
 
 #define XYDIST_MAX 0x7FFF
 
-// ==== seg000:0xcfa6 ====
-int16 rangeApprox(int16 deltaX, int16 deltaY) { /* Original: xydist(x,y). Fast 2D distance approximation capped at 0x7fff. */
+int16 rangeApprox(int16 deltaX, int16 deltaY) {
     int32 dist;
     deltaX = abs(deltaX);
     deltaY = abs(deltaY);
@@ -272,7 +265,6 @@ int16 rangeApprox(int16 deltaX, int16 deltaY) { /* Original: xydist(x,y). Fast 2
     return (int16)dist;
 }
 
-// ==== seg000:0xd008 ====
 int16 computeBearing(int16 deltaX, int16 deltaY) {
     int16 angle, bearing;
     int32 scaled;
@@ -310,21 +302,18 @@ int16 computeBearing(int16 deltaX, int16 deltaY) {
     return bearing;
 }
 
-// ==== seg000:0xd178 sinMul ====
-int16 sinMul(int16 angle, int16 value) { /* Original: sinX(angle,x). Fixed-point sine lookup multiplied by value. */
+int16 sinMul(int16 angle, int16 value) {
     /* Sine table values are fixed-point; fixedMulQ15Round applies the scale. */
     return fixedMulQ15Round(sine(angle), value);
 }
 
-// ==== seg000:0xd190 cosMul ====
-int16 cosMul(int16 angle, int16 value) { /* Original: cosX(angle,x). Cosine via sine phase shift. */
+int16 cosMul(int16 angle, int16 value) {
     enum { WORD_DEGREES_QUARTER_TURN = 0x4000 };
     return sinMul(angle + WORD_DEGREES_QUARTER_TURN, value);
 }
 
 #ifndef NO_ASM
 /* Nothing calls this */
-// ==== seg000:0xd1a6 ====
 int16 signExtendByte(int16 value) {
     if ((uint8)value < 0x80) {
         value = (uint8)value;
@@ -335,8 +324,7 @@ int16 signExtendByte(int16 value) {
 }
 #endif
 
-// ==== seg000:0xd1c8 ====
-int16 signOf(int16 value) { /* Original: sgn(x). Return -1, 0, or 1. */
+int16 signOf(int16 value) {
     if (value == 0) {
         return 0;
     }
@@ -355,12 +343,11 @@ void seedRng(void) {
 
 #define RAND_SCALE_SHIFT 15
 
-// ==== seg000:0xd200 randomRange ====
-int16 randomRange(int16 maxVal) { /* Original: rnd(Max). Deterministic ((int32)Max * rand()) >> 15 range scaling. */
+/* Random number from 0 up to, but not including, maxVal */
+int16 randomRange(int16 maxVal) {
     return (int16)(((int32)rand() * (int32)maxVal) >> RAND_SCALE_SHIFT);
 }
 
-// ==== seg000:0xd21e ====
 int16 readButton(int16 button) {
     int16 value;
 
