@@ -181,7 +181,6 @@ extern int16 firedMissileSlot;
 extern uint16 airspeed;
 extern int16 camOrientMatrix[];
 extern int16 currentSpeedKnots;
-extern int16 bulletEntryCount;
 extern uint8 objectPointXSlots[];
 extern uint8 objectPointZSlots[];
 extern int32 camWorldX;

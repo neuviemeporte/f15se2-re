@@ -27,7 +27,6 @@ extern uint16 tileObjectCounts[5][32];
 extern int16 difficulty;
 extern char *regionFileName;
 extern char stringBuffer[];
-extern int16 backSeg;
 extern uint8 gridResWorld[];
 extern char objTargetKind[];
 extern uint16 menuSpritesSeg;

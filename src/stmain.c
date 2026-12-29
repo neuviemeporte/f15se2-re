@@ -22,7 +22,6 @@
 int16 FAR *graphicsInitFlagPtr;
 /* OFF_IACA_NEEDSPLASH: 1 when the game starts, 0 after a mission */
 int16 FAR *freshStart;
-uint8 joyReadyDone[4];
 
 /* The screen, as passed to the graphics overlay */
 struct PageDesc bufPageDesc = {
@@ -51,7 +50,6 @@ struct PageDesc *unusedPagePtr = &unusedPageDesc;
 #endif
 
 int main(void) {
-    int16 unusedI0;
     uint16 FAR *sharedPtr;
     int16 initialTheater;
     uint16 spritesSize;
@@ -59,11 +57,12 @@ int main(void) {
     int16 unused, unusedF, unusedI;
     uint16 initialDifficulty;
     uint8 waitLoop;
+    int16 commSegment; /* never used, end has *sharedPtr in it */
 
     (void)unused;
     (void)unusedF;
     (void)unusedI;
-    (void)unusedI0;
+    (void)commSegment;
 
     log_set_app("start");
     FP_SEG(freshStart) = SEG_LOWMEM;
@@ -194,10 +193,10 @@ int main(void) {
     commonInfo->startDone = 1;
     /* Check if same diff and thea picked as last time */
     if (gameVars->difficulty == initialDifficulty && gameVars->theater == initialTheater && missionPick == HISTORICAL_NONE && askRepeatMission() != 0) {
-        /* Keep the seed, for the same mission. The room is that of a number as text, so this probably showed the seed. */
-        char unusedK[6];
+        /* Keep the seed. The unused buffer fits a decimal rand() result (0..32767) and its terminator. */
+        char seedText[6];
 
-        (void)unusedK;
+        (void)seedText;
     } else {
         gameVars->rand = rand();
     }
@@ -249,8 +248,10 @@ void checkQuitFlag(void) {
 #endif
 
 void initGraphics() {
-    /* Never used, but the original makes room for it. */
-    union REGS unused;
+    /* Never used, but the original makes room for it. cleanup() sets the video mode with one. */
+    union REGS regs;
+
+    (void)regs;
     seedRandom();
     gfx_setPageN(0);
     gfx_allocPage(0);

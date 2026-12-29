@@ -36,9 +36,9 @@ void gfxInit();
 
 int main(void) {
     uint16 FAR *commPtr;
-    int16 unused;
+    int16 commSeg; /* never used, end has *commPtr in it */
 
-    (void)unused;
+    (void)commSeg;
 
     log_set_app("egame");
     FP_SEG(commPtr) = SEG_LOWMEM;

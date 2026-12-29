@@ -10,12 +10,9 @@ int16 unusedWordF;
 char stringBuffer[100];
 int16 unusedWordO;
 int16 unusedWordZ;
-/* The segment of page 1 */
-int16 backSeg;
 /* The whole map in 4 x 4 cells */
 uint8 gridResWorld[16];
 char unusedIntJX;
-int16 unusedIntKZ;
 char unusedIntMZ[8];
 /* What kind of target each 3D object is, compared with missionTable */
 char objTargetKind[100];

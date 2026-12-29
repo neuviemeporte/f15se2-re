@@ -27,6 +27,12 @@
 GLOBAL struct GameComm FAR *commonInfo;
 /* The saved game, shared like commonInfo */
 GLOBAL struct Game FAR *gameVars;
+#ifndef GLOBALS_START
+/* Both egame and end have an unused word immediately after gameVars. */
+GLOBAL int16 unusedIntFY;
+#endif
+/* Unused in all three, which may be a coincidence */
+GLOBAL int16 unusedWordU;
 GLOBAL FILE *diskFilePtr;
 GLOBAL uint8 hercMode;
 
@@ -55,8 +61,12 @@ GLOBAL char worldStrBuf[WORLD_BUFSZ];
 /* What happened in the mission. egame writes it, end shows it */
 GLOBAL struct ReplayEvent missionTrackRecords[256];
 
-/* Only egame uses it */
+/* Only egame uses these two */
 GLOBAL struct BulletTrack tracerTrailList[20];
+/* How many entries of tracerTrailList are for the player's bullets. The last 4 are for the enemy's */
+GLOBAL int16 bulletEntryCount;
+/* The first byte is the exit code of start. egame and end don't use it */
+GLOBAL uint8 returnStatus[2];
 
 #ifndef GLOBALS_END
 /* The terrain */
@@ -82,8 +92,6 @@ GLOBAL int32 playerJetFinePosY;
 /* Half the size of the area that counts as the landing base. Only egame uses them */
 GLOBAL int16 landingStripHalfSizeX;
 GLOBAL int16 landingStripHalfSizeY;
-/* The first byte is the exit code of start. egame doesn't use it */
-GLOBAL uint8 returnStatus[2];
 /* For int 10h and 16h */
 GLOBAL union REGS callRegsSet;
 #endif
@@ -92,6 +100,8 @@ GLOBAL union REGS callRegsSet;
 GLOBAL int16 currentViewBank;
 
 #ifndef GLOBALS_EGAME
+/* The segment of page 1. Only start uses it */
+GLOBAL int16 backSeg;
 /* The first word of the .wld file, only passed on. For egame it is groundWreckageObjectShape and waterWreckShape */
 GLOBAL int16 mapFormatNumber;
 /* Which of mapPlaneList the escorts keep formation with, always -1 (none) */
@@ -101,8 +111,9 @@ GLOBAL int16 escortStartSiteIndex;
 /* Only end uses these two */
 GLOBAL char reportString[512];
 GLOBAL int16 worldBufLoaded;
-GLOBAL int16 unusedWordU;
-GLOBAL int16 unusedIntMW;
+/* start sets the first byte once the joystick is set up, but nothing reads it */
+GLOBAL uint8 joyReadyDone[4];
+GLOBAL int16 unusedIntMT;
 GLOBAL int16 unusedBE;
 GLOBAL char unusedAL[12];
 #endif

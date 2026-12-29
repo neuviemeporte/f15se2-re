@@ -248,9 +248,9 @@ void setMapMode(int16 mapMode) {
 #endif
 
 void setActivePanel(int16 panelId) {
-    int16 unused[10];
+    char panelLabel[20]; /* never used, the text is made in stringBuffer */
 
-    (void)unused;
+    (void)panelLabel;
     if (cockpitVisible == 0) {
         return;
     }

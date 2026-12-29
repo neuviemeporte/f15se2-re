@@ -624,11 +624,13 @@ escortAircraftSlot: Data1 VAR 4034
 diskFilePtr: Data1 VAR 4038
 gameVars: Data1 VAR 403a
 threatObjCount: Data1 VAR 4040
+backSeg: Data1 VAR 4042
 animExitRequested: Data1 VAR 4244
 mapFormatNumber: Data1 VAR 4246
 enemyPlanesDowned: Data1 VAR 4248
 ownPlanesDowned: Data1 VAR 424a
 targetObjectTable: Data1 VAR 424e
+bulletEntryCount: Data1 VAR 46fe
 mapCellSides: Data1 VAR 4700
 targetData: Data1 VAR 4800
 reportString: Data1 VAR 4824
@@ -637,6 +639,7 @@ escortStartSiteIndex: Data1 VAR 4a26
 trackReplayPosition: Data1 VAR 4a28
 mapPlaneList: Data1 VAR 4a2a
 hercMode: Data1 VAR 4cfa
+returnStatus: Data1 VAR 4efe
 totalEvents: Data1 VAR 4f00
 missionTrackRecords: Data1 VAR 4f02
 curDebriefItem: Data1 VAR 5502
@@ -660,6 +663,7 @@ prevTrackY: Data1 VAR 55fc
 eventPopupShown: Data1 VAR 55fe
 primaryHits: Data1 VAR 5600
 mapPlanesNumber: Data1 VAR 5602
+joyReadyDone: Data1 VAR 5604
 placeNames: Data1 VAR 5608
 worldStrBuf: Data1 VAR 56d0
 totalPoints: Data1 VAR 59be

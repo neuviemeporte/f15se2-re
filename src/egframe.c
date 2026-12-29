@@ -639,20 +639,23 @@ void updateWreckFall() {
 }
 
 void initMissionRandom(void) {
-    char unusedB[6];
-    int16 seedSum;
+    /* Starts like formatFlightTime() of end, which goes on to split the time into these. Never used here. */
+    int16 hours, minutes, seconds;
+    int16 timeBits;
 
-    (void)unusedB;
+    (void)hours;
+    (void)minutes;
+    (void)seconds;
 
     seedRng();
     clearRadarPanel();
     frameTick = randomRange(0x1000) & 0x7ff8;
-    seedSum = targetData[0].missionNum + targetData[1].missionNum;
+    timeBits = targetData[0].missionNum + targetData[1].missionNum;
     nightMode = (gameVars->theater == THEATER_DESERT_STORM ? 5 : 9) < randomRange(0x10);
     if (nightMode && dacSupported) {
         setupDac();
     }
-    unusedFrameSeed = (seedSum & 0xF) << 8;
+    unusedFrameSeed = (timeBits & 0xF) << 8;
     missionFrameTick = 0;
 }
 
@@ -852,7 +855,11 @@ void installTargetPhotoModels() {
 }
 
 void saveMissionWorld() {
-    int16 unused1, unused2;
+    /* Likely copied from loadMissionWorld(). Only loading rebuilds placeNames. */
+    int16 nameIdx, i;
+
+    (void)nameIdx;
+    (void)i;
     openWorldBuf();
     commWorldFarToNear = 0;
     transferWorldState();

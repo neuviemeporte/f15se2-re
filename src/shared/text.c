@@ -105,7 +105,8 @@ void drawWrappedText(struct PageDesc *page, char *str, uint16 maxWidth, int16 x,
     int16 fontId;
     char *lineStart;
     char *strStart;
-    int16 unusedC, charCount;
+    char *unusedC;
+    int16 charCount;
 #ifdef STRICT_TYPES
     char *scanPos;
 #else

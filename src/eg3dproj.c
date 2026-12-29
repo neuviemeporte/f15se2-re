@@ -58,11 +58,12 @@ int16 objColorBase = 0;
 
 void drawTerrainObjects(int16 heading, int16 pitch, int32 worldX, int32 worldY, int32 worldZ) {
     uint16 facingOctant;
-    int16 ofsX, ofsY, itemIdx, fracX, unusedA, ringIdx, tileX, tileY, unusedJ;
+    int16 ofsX, ofsY, itemIdx, fracX, ringIdx, tileX, tileY, unusedJ;
     uint32 scaled;
-    int16 fracY, tileNum;
+    int16 fracY, fracZ, tileNum;
 
-    (void)unusedA;
+    /* Only X and Y are split into tile and fractional coordinates. */
+    (void)fracZ;
     (void)unusedJ;
 
     projectedViewpoint.x = worldX;

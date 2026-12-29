@@ -273,12 +273,13 @@ void pilotToGameData(const struct Pilot *pilot) {
 const int16 pilotNameInputColors[] = {COLOR_BLACK, COLOR_DARKGRAY};
 
 void inputPilotName(struct PageDesc *page, int16 maxLength, int16 unused, int16 height, struct Pilot *pilot) {
-    int16 yPos, xPos, cursorOn, nameSize, unusedB;
+    int16 yPos, xPos, cursorOn, nameSize;
     uint16 keyCode;
-    int16 nameWidth, cursorX;
+    int16 nameWidth, cursorX, cursorY;
 
     (void)unused;
-    (void)unusedB;
+    /* Likely a pair. Only cursorX is set, and neither coordinate is read. */
+    (void)cursorY;
 
     cursorOn = 0;
     Log(("inputPilotName(): entering with page = %d, maxLength = %d, height = %d, pilot: %s", page->page, maxLength, height, pilot->name));

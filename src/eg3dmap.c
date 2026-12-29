@@ -136,34 +136,35 @@ int16 findReplacedTileObject(int16 lod, int16 subIndex, int16 tileX, int16 tileY
 }
 
 void testInsideNearestObject(uint32 worldX, uint32 worldY, uint32 worldZ) {
-    int16 lodIdx, fracX, yOff, fracY, relX, objNum, relY, nearTileX, nearTileY, tileNum, offsetX;
+    int16 offsetX, tileNum;
     uint32 scaledPos;
-    int16 unusedG;
+    int16 gridRow, relY, tileCol, relX, entryIdx, ringIdx, fracY, lodIdx, fracX, offsetY;
 
-    (void)unusedG;
+    /* Likely left over from findNearestTileObject(). Here only the current tile is searched. */
+    (void)ringIdx;
 
     insideObjectCount.lo = 0;
     hitTileObject.dist = 0x7fff;
     lodIdx = 4;
     scaledPos = scaleCoordToLod(lodIdx, worldX);
-    nearTileX = (int16)(scaledPos >> 12);
+    tileCol = (int16)(scaledPos >> 12);
     fracX = scaledPos & 0xfff;
     scaledPos = scaleCoordToLod(lodIdx, worldY);
-    nearTileY = (int16)(scaledPos >> 12);
+    gridRow = (int16)(scaledPos >> 12);
     fracY = scaledPos & 0xfff;
     viewPosZ = (int16)scaleCoordToLod(lodIdx, worldZ);
     offsetX = 0x800 - fracX;
-    yOff = 0x800 - fracY;
+    offsetY = 0x800 - fracY;
     viewPosX = fracX - 0x800;
     viewPosY = fracY - 0x800;
-    tileNum = lookupGridCell(lodIdx, nearTileX, nearTileY);
+    tileNum = lookupGridCell(lodIdx, tileCol, gridRow);
     if (tileNum != -1) {
         nextTileObj = terrainTileStarts[lodIdx][tileNum];
         // BUGFIX: this counts from 1 but starts at the first object, so the last one is never tested. The first is
         // the ground, but in most tiles with mountains the last is one of them, and can be flown through.
-        for (objNum = 1; objNum < tileObjectCounts[lodIdx][tileNum]; objNum++) {
+        for (entryIdx = 1; entryIdx < tileObjectCounts[lodIdx][tileNum]; entryIdx++) {
             relX = nextTileObj->x + offsetX;
-            relY = nextTileObj->y + yOff;
+            relY = nextTileObj->y + offsetY;
             objDistance = abs(relX) + abs(relY);
             if (hitTileObject.dist > objDistance) {
                 hitTileObject.entry = nextTileObj;

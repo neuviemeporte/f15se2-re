@@ -83,9 +83,13 @@ void checkQuitFlag(void) {
 }
 
 void initGraphics(void) {
-    int16 unused[8];
+    /* Never used. Their size fits the unused registers of start's initGraphics and the page segment
+     * of egame's gfxInit. */
+    union REGS regs;
+    int16 pageSeg;
 
-    (void)unused;
+    (void)regs;
+    (void)pageSeg;
     seedRandom();
     gfx_setPageN(0);
     gfx_allocPage(0);

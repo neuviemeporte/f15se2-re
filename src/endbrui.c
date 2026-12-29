@@ -43,32 +43,33 @@ int16 eventPicY;
 /* Private helpers for this translation unit. */
 uint16 cellYToScreen(uint8 mapCell);
 uint16 cellXToScreen(uint8 mapCell);
-void drawClippedLineEx(int16 x1, int16 y1, int16 x2, int16 y2, int16 clipLeft, int16 clipRight, int16 clipTop, int16 clipBottom, int16 unused);
+void drawClippedLineEx(int16 x1, int16 y1, int16 x2, int16 y2, int16 clipLeft, int16 clipRight, int16 clipTop, int16 clipBottom, int16 drawBothPages);
 void drawClippedLine(int16 x1, int16 y1, int16 x2, int16 y2);
 void drawEventSprite(int16 recordIdx);
-void drawMapPixel(int16 x, int16 y, int16 unused);
+void drawMapPixel(int16 x, int16 y, int16 color);
 int16 isCursorOnItem(const struct MenuItem *p);
 void toggleItemHighlight(MenuItem *item, struct PageDesc *gfxPage);
 uint16 drawFlightPath(struct PageDesc *gfxPage, uint16 maxRecord);
 void showEventPopup(void);
 void drawFlightLine(int16 x1, int16 y1, int16 x2, int16 y2);
 char *formatFlightTime(uint16 timeValue, char *buffer);
-void plotMapPoint(int16 x, int16 y, int16 color, int16 unused);
+void plotMapPoint(int16 x, int16 y, int16 color, int16 big);
 void waitForMenuInput(const struct CursorBounds *cursorBounds, const MenuItem *menuItem, struct PageDesc *gfxPage);
 void drawDebriefPanel(const MenuItem *items, uint16 index, struct PageDesc *gfxPage);
 
 /* The menu routines leave two bytes after each blue and black code on the
  * stack. Treat them as part of the buffers. drawDebriefPanel has this space
- * only after the black code. */
+ * only after the black code.
+ * textBuffer is never used, it has the size of numBuf in replayToNextEvent. */
 void initMenu(MenuItem *items, int16 unused, int16 itemCount, int16 cursorStartX, int16 cursorStartY, struct PageDesc *gfxPage) {
     char crCode[2];
     char blueCode[4];
     char purpleCode[2];
     int16 idx;
     char blackCode[4];
-    char unusedJ[22];
+    char textBuffer[22];
     (void)unused;
-    (void)unusedJ;
+    (void)textBuffer;
     crCode[0] = 0x0d;
     crCode[1] = 0;
     blueCode[0] = TEXT_COLOR_CODE | COLOR_LIGHTBLUE;
@@ -99,10 +100,10 @@ int16 selectMenuItem(MenuItem *items, int16 unused, int16 itemCount, const struc
     int16 fromColor;
     int16 otherIdx;
     char blackCode[4];
-    char unusedK[22];
+    char textBuffer[22];
     int16 curIdx;
     (void)unused;
-    (void)unusedK;
+    (void)textBuffer;
     crCode[0] = 0x0d;
     crCode[1] = 0;
     blueCode[0] = TEXT_COLOR_CODE | COLOR_LIGHTBLUE;
@@ -699,9 +700,9 @@ void replayToNextEvent(struct PageDesc *gfxPage) {
 uint16 drawFlightPath(struct PageDesc *gfxPage, uint16 maxRecord) {
     uint16 recordIdx;
     int16 currX, currY, prevX, prevY;
-    char unusedJ[20];
+    char numBuf[20]; /* never used, it has the size of the one in drawDebriefPanel */
 
-    (void)unusedJ;
+    (void)numBuf;
     recordIdx = -1;
     while ((missionTrackRecords[++recordIdx].type & STATUS_TYPE_MASK) != 0 && recordIdx <= maxRecord) {
         gfx_setColor(COLOR_BLACK);
@@ -760,9 +761,10 @@ uint16 cellYToScreen(uint8 mapCell) {
     return (mapCell << 7) / MAP_SCALE_Y;
 }
 
-void plotMapPoint(int16 x, int16 y, int16 color, int16 unused) {
+/* egame's plotMapObject() draws a square of 2 x 2 for big */
+void plotMapPoint(int16 x, int16 y, int16 color, int16 big) {
     uint16 sx, sy;
-    (void)unused;
+    (void)big;
     sx = cellXToScreen(x);
     sy = cellYToScreen(y);
     if (color != -1 &&
@@ -782,9 +784,10 @@ void drawClippedLine(int16 x1, int16 y1, int16 x2, int16 y2) {
     drawClippedLineEx(x1, y1, x2, y2, mapViewX1, mapViewX2, mapViewY1, mapViewY2, 1);
 }
 
-void drawClippedLineEx(int16 x1, int16 y1, int16 x2, int16 y2, int16 clipLeft, int16 clipRight, int16 clipTop, int16 clipBottom, int16 unused) {
+/* The same as drawClippedLineRegion() of egame, but without drawing on both pages */
+void drawClippedLineEx(int16 x1, int16 y1, int16 x2, int16 y2, int16 clipLeft, int16 clipRight, int16 clipTop, int16 clipBottom, int16 drawBothPages) {
     int16 viewHeight, viewWidth;
-    (void)unused;
+    (void)drawBothPages;
     viewWidth = clipRight - clipLeft;
     viewHeight = clipBottom - clipTop;
     gfx_setBlitOffset(gfx_calcRowAddr(clipLeft, clipTop));
@@ -805,8 +808,8 @@ void drawClippedLineEx(int16 x1, int16 y1, int16 x2, int16 y2, int16 clipLeft, i
     gfx_setBlitOffset(0);
 }
 
-void drawMapPixel(int16 x, int16 y, int16 unused) {
-    (void)unused;
+void drawMapPixel(int16 x, int16 y, int16 color) {
+    (void)color;
     drawClippedLine(x, y, x, y);
 }
 

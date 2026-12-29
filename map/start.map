@@ -745,6 +745,7 @@ threatObjCount: Data1 VAR 4608
 backSeg: Data1 VAR 4a0e
 placedTileResult: Data1 VAR 4e10
 menuRowMissing: Data1 VAR 5cd1
+bulletEntryCount: Data1 VAR 6188
 freshStart: Data1 VAR 628a
 targetData: Data1 VAR 628e
 escortStartSiteIndex: Data1 VAR 64ba

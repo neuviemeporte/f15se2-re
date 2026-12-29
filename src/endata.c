@@ -13,12 +13,8 @@ int16 unusedAfterTables[2] = {0, 0};
 #define GLOBAL
 #include "shared/globals.h"
 
-int16 unusedIntV;
-int16 unusedIntW;
-int16 unusedIntMT;
 /* Which entry of missionTrackRecords is shown */
 int16 trackReplayPosition;
-int16 unusedIntPU;
 int16 totalEvents;
 int32 unusedIntRS;
 /* Whose territory an ejected pilot came down in: 0 for the enemy's, see mapCellSides. 3 if the pilot didn't eject */
@@ -27,7 +23,6 @@ char unusedAB;
 /* The next event to show is the first one again */
 char doReplayRestart;
 int16 unusedBR;
-int32 unusedA;
 int32 totalPoints;
 int16 unusedWordBN;
 int16 spriteSheetBufPtr;

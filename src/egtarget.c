@@ -725,9 +725,9 @@ void drawTargetLabel(const char *text, int16 color, int16 size) {
 }
 
 void buildRangeString(int16 rangeRaw) {
-    int16 unused[5];
+    char numBuf[10]; /* never used, it has the size of numberBuf */
 
-    (void)unused;
+    (void)numBuf;
 
     strcpy(stringBuffer, "Range ");
     strcat(stringBuffer, itoa(rangeRaw >> 6, numberBuf, 10));

@@ -12,7 +12,6 @@ int16 arcLineColor;
 /* For putting texts together */
 char stringBuffer[80];
 int16 flightPathPitchOffset;
-int16 unusedWordT;
 /* The G meter reading, "<g>.<tenths>G" */
 char geeLoadMsg[10];
 int16 graphicsDetails;
@@ -21,7 +20,6 @@ int16 missionFrameTick;
 int16 shotFiredFlag;
 int16 playerHitReceivedFlag;
 int16 nearestBaseRangeFound;
-int16 unusedIntFY;
 int16 ownAircraftFlags;
 int16 targetPanelShown;
 int16 trackedTargetIsKilled;
@@ -39,7 +37,6 @@ int16 camOrientMatrix[9];
 int16 currentSpeedKnots;
 /* The points of a 3D object, as indexes into the lists of coordinates below */
 uint8 objectPointXSlots[0x96];
-int16 bulletEntryCount;
 /* The way the player takes off: 1 is north, -1 south */
 int16 startYDirection;
 /* How long an alert lasts, the start value of alertTimer */

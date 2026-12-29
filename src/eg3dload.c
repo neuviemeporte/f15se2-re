@@ -229,7 +229,13 @@ void load3DT(char *fileName) {
 }
 
 void load3DG() {
-    int16 unused_1, unused_2, unused_3;
+    /* Never used, start's load3DG() has the same ones */
+    char unusedA[4];
+    int16 idx;
+
+    (void)unusedA;
+    (void)idx;
+
     replaceExtension(regionFileName, ".3dG");
     while ((diskFilePtr = fopen(regionFileName, "rb")) == NULL) {
         drawStringBothPages("Please insert scenario disk", 104, 40, COLOR_WHITE);
