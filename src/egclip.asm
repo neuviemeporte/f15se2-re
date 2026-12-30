@@ -1,4 +1,10 @@
-; egclip.asm - polygon outlines, projection of vertices, and clipping of lines in 32 bits
+; egclip.asm - polygons, projection of vertices, and clipping of the edges of models
+;
+; A vertex just in front of the viewer lands far outside of the window, so the
+; edges of models are clipped with 32-bit coordinates. That is done by bisection:
+; halve the line until the middle is on the border of the window. It takes only
+; additions and shifts, as the 8086 has no division for numbers of that size.
+; Everything else is clipped by clipToWindow in egraster.asm.
 .MODEL large
 
 EXTRN _clipMaxX:word
@@ -25,98 +31,133 @@ EXTRN vtxScreenY:word
 EXTRN resetScanlineSpansImpl:near
 EXTRN clipAndRasterizeEdgeImpl:near
 
-PUBLIC clampToClipEdge
-PUBLIC clipComputeOutcode
-PUBLIC clipLineMidpoint
+PUBLIC limitToWindow
+PUBLIC windowOutcode32
+PUBLIC findInsidePoint
 PUBLIC clipLineSegment
-PUBLIC clipLineSubdivP1Outside
-PUBLIC clipMidpointSubdivide
-PUBLIC clipPointInside
-PUBLIC computeClipOutcode
+PUBLIC clipBothEnds
+PUBLIC findBorderCrossing
+PUBLIC pointOnBorder32
+PUBLIC windowOutcode16
 PUBLIC fillPolygon
 PUBLIC installDivZeroHandler
 PUBLIC restoreDivZeroVector
-PUBLIC pointOnClipEdge
+PUBLIC pointOnBorder16
 PUBLIC projectVertexToScreen
-PUBLIC rejectClippedLine
-PUBLIC writeClippedEnd
-PUBLIC writeClippedStart
-PUBLIC _clampToClipEdge
-PUBLIC _clipComputeOutcode
-PUBLIC _clipLineMidpoint
+PUBLIC hideEdge
+PUBLIC clipSecondEnd
+PUBLIC clipFirstEnd
+PUBLIC _limitToWindow
+PUBLIC _windowOutcode32
+PUBLIC _findInsidePoint
 PUBLIC _clipLineSegment
-PUBLIC _clipLineSubdivP1Outside
-PUBLIC _clipMidpointSubdivide
-PUBLIC _clipPointInside
-PUBLIC _computeClipOutcode
+PUBLIC _clipBothEnds
+PUBLIC _findBorderCrossing
+PUBLIC _pointOnBorder32
+PUBLIC _windowOutcode16
 PUBLIC _fillPolygon
 PUBLIC _installDivZeroHandler
 PUBLIC _restoreDivZeroVector
-PUBLIC _pointOnClipEdge
+PUBLIC _pointOnBorder16
 PUBLIC _projectVertexToScreen
-PUBLIC _rejectClippedLine
-PUBLIC _writeClippedEnd
-PUBLIC _writeClippedStart
+PUBLIC _hideEdge
+PUBLIC _clipSecondEnd
+PUBLIC _clipFirstEnd
 PUBLIC _savedDivZeroVecOff
 PUBLIC _savedDivZeroVecSeg
-PUBLIC _clipP1xLo
-PUBLIC _clipP1xHi
-PUBLIC _clipP1yLo
-PUBLIC _clipP1yHi
-PUBLIC _clipP2xLo
-PUBLIC _clipP2xHi
-PUBLIC _clipP2yLo
-PUBLIC _clipP2yHi
-PUBLIC _clipMidxLo
-PUBLIC _clipMidxHi
-PUBLIC _clipMidyLo
-PUBLIC _clipMidyHi
+PUBLIC _clipP1XLo
+PUBLIC _clipP1XHi
+PUBLIC _clipP1YLo
+PUBLIC _clipP1YHi
+PUBLIC _clipP2XLo
+PUBLIC _clipP2XHi
+PUBLIC _clipP2YLo
+PUBLIC _clipP2YHi
+PUBLIC _clipToXLo
+PUBLIC _clipToXHi
+PUBLIC _clipToYLo
+PUBLIC _clipToYHi
 PUBLIC _clipOutcode1
 PUBLIC _clipOutcode2
-PUBLIC _clipNeedsSubdiv
-PUBLIC _clipSavedxLo
-PUBLIC _clipSavedxHi
-PUBLIC _clipSavedyLo
-PUBLIC _clipSavedyHi
-PUBLIC _clipSaved2xLo
-PUBLIC _clipSaved2xHi
-PUBLIC _clipSaved2yLo
-PUBLIC _clipSaved2yHi
+PUBLIC _clipUse32Bit
+PUBLIC _clipFromXLo
+PUBLIC _clipFromXHi
+PUBLIC _clipFromYLo
+PUBLIC _clipFromYHi
+PUBLIC _clipInsideXLo
+PUBLIC _clipInsideXHi
+PUBLIC _clipInsideYLo
+PUBLIC _clipInsideYHi
 
 .DATA
 
 _savedDivZeroVecOff dw 0
 _savedDivZeroVecSeg dw 0
     dw 0 ; not used
-; end points and middle of a line, 32 bits each
-_clipP1xLo dw 0
-_clipP1xHi dw 0
-_clipP1yLo dw 0
-_clipP1yHi dw 0
-_clipP2xLo dw 0
-_clipP2xHi dw 0
-_clipP2yLo dw 0
-_clipP2yHi dw 0
-_clipMidxLo dw 0
-_clipMidxHi dw 0
-_clipMidyLo dw 0
-_clipMidyHi dw 0
-; which sides of the screen the end points are outside of
+; The ends of the edge
+_clipP1XLo dw 0
+_clipP1XHi dw 0
+_clipP1YLo dw 0
+_clipP1YHi dw 0
+_clipP2XLo dw 0
+_clipP2XHi dw 0
+_clipP2YLo dw 0
+_clipP2YHi dw 0
+; The part of the edge that is left to search goes from clipFrom to clipTo
+_clipToXLo dw 0
+_clipToXHi dw 0
+_clipToYLo dw 0
+_clipToYHi dw 0
+; The sides of the window that the ends are outside of
 _clipOutcode1 db 0
 _clipOutcode2 db 0
-_clipNeedsSubdiv db 0
-_clipSavedxLo dw 0
-_clipSavedxHi dw 0
-_clipSavedyLo dw 0
-_clipSavedyHi dw 0
-_clipSaved2xLo dw 0
-_clipSaved2xHi dw 0
-_clipSaved2yLo dw 0
-_clipSaved2yHi dw 0
+_clipUse32Bit db 0 ; not 0 if an end is too far away to add two coordinates in 16 bits
+_clipFromXLo dw 0
+_clipFromXHi dw 0
+_clipFromYLo dw 0
+_clipFromYHi dw 0
+; A point of the edge inside the window, when both ends are outside
+_clipInsideXLo dw 0
+_clipInsideXHi dw 0
+_clipInsideYLo dw 0
+_clipInsideYHi dw 0
+
+; Outcodes: the sides of the window that a point is outside of
+OUT_RIGHT equ 1
+OUT_BOTTOM equ 2
+OUT_TOP equ 4
+OUT_LEFT equ 8
+
+; An edge of a model. The ends start out in 32 bits. After clipping the low words
+; are the part inside the window, and the high words of an end that was outside
+; are its place before that, limited to the window.
+EDGE_X1 equ 0
+EDGE_OUTSIDE_X1 equ 2
+EDGE_Y1 equ 4
+EDGE_OUTSIDE_Y1 equ 6
+EDGE_X2 equ 8
+EDGE_OUTSIDE_X2 equ 0Ah
+EDGE_Y2 equ 0Ch
+EDGE_OUTSIDE_Y2 equ 0Eh
+EDGE_FLAGS equ 18h
+
+EDGE_HIDDEN equ 80h ; no part is inside the window
+EDGE_SIDE1 equ 20h ; the first end was clipped to another row
+EDGE_SIDE2 equ 10h ; the second end was
+
+STEPS_32 equ 32 ; how often to halve before giving up
+STEPS_16 equ 16
+
+BEHIND_VIEWER equ 8000h ; both words of the screen position
 
 seg001 segment word public 'CODE'
     assume cs:seg001
 
+; void far fillPolygon(int fillColor, int pointCount, int *points, int edgeColor)
+; Fill a polygon with edgeColor. fillColor is not used. The points are x and y.
+;
+; Clipping changes lineX1 to lineY2, so the points are kept on the stack: the
+; first one until the last edge, the end of each edge as the start of the next.
 fillPolygon proc far
     PUSH BP
     MOV BP,SP
@@ -136,7 +177,8 @@ fillPolygon proc far
     LODSW
     MOV [_lineY1],AX
     PUSH AX
-loc_0025:
+
+nextPoint:
     PUSH CX
     LODSW
     MOV [_lineX2],AX
@@ -150,10 +192,13 @@ loc_0025:
     POP WORD PTR [_lineY1]
     POP WORD PTR [_lineX1]
     POP CX
-    LOOP short loc_0025
+    LOOP short nextPoint
+
+; Back to the first point
     POP WORD PTR [_lineY2]
     POP WORD PTR [_lineX2]
     CALL clipAndRasterizeEdgeImpl
+
     MOV AX,[_dirtyRectMinY]
     MOV CX,[_dirtyRectMaxY]
     MOV BX,offset spanMinX
@@ -167,12 +212,14 @@ loc_0025:
     RETF
 fillPolygon endp
 
-    db 0                            ; padding
+    db 0                        ; padding
+
+; projectVertexToScreen for C, with the number of the vertex on the stack. Not used.
 projectVertexToScreenThunk proc near
     MOV BX,SP
     PUSH SI
     PUSH DI
-    MOV BX,SS:[BX+2]                ; arg1 = vertex index (above near return addr)
+    MOV BX,SS:[BX+2]
     SHL BX,1
     SHL BX,1
     CALL projectVertexToScreen
@@ -181,37 +228,51 @@ projectVertexToScreenThunk proc near
     RET
 projectVertexToScreenThunk endp
 
+; Perspective projection of a vertex:
+;   vtxScreenX = viewCenterX + (vtxCamX / 256) / depth
+;   vtxScreenY = viewCenterY - (vtxCamY / 256) * 3/4 / depth
+; where depth is the high word of vtxDepth, scaled for the zoom. Rows go down
+; while Y goes up, and pixels are taller than wide, hence the -3/4.
+;
+; In:   BX      the number of the vertex * 4, as all of these have 32 bits
+; Out:  vtxScreenX and vtxScreenY, or BEHIND_VIEWER
+; Uses: AX CX DX SI DI
+;
+; A quotient that doesn't fit in 16 bits ends up in divZeroStub.
 projectVertexToScreen proc near
     MOV CX,[BX+offset vtxDepth+2]
     CMP BYTE PTR [_halfScaleRender],0h
-    JZ short loc_0085
+    JZ short checkExtraScale
     SHL CX,1
-loc_0085:
+checkExtraScale:
     CMP BYTE PTR [_extraScaleShift],0h
-    JZ short loc_0096
-    db 087h, 0D1h
+    JZ short checkDepth
+    XCHG DX,CX
     MOV CL,[_extraScaleShift]
     SAR DX,CL
-    db 087h, 0D1h
-loc_0096:
+    XCHG DX,CX
+checkDepth:
     OR CX,CX
-    JNG short loc_00E7
+    JNG short behindViewer
+
+; Reading from the second byte on divides by 256
     MOV DX,[BX+offset vtxCamX+1h]
     MOV AL,[BX+offset vtxCamX+2+1h]
     CBW
     XCHG AX,DX
     IDIV CX
     CWD
-    OR AX,AX
+    OR AX,AX                    ; filler, see divZeroStub
     ADD AX,[_viewCenterX]
-    ADC DX,BYTE PTR +0x0
+    ADC DX,0
     MOV [BX+offset vtxScreenX+2h],DX
     MOV [BX+offset vtxScreenX],AX
+
     MOV DX,[BX+offset vtxCamY+1h]
     MOV AL,[BX+offset vtxCamY+2+1h]
     CBW
     XCHG AX,DX
-    MOV SI,DX
+    MOV SI,DX                   ; y / 4 - y = -3/4 * y
     MOV DI,AX
     SAR DX,1
     RCR AX,1
@@ -221,14 +282,15 @@ loc_0096:
     SBB DX,SI
     IDIV CX
     CWD
-    OR AX,AX
+    OR AX,AX                    ; filler, see divZeroStub
     ADD AX,[_viewCenterY]
-    ADC DX,BYTE PTR +0x0
+    ADC DX,0
     MOV [BX+offset vtxScreenY+2h],DX
     MOV [BX+offset vtxScreenY],AX
     RET
-loc_00E7:
-    MOV AX,8000h
+
+behindViewer:
+    MOV AX,BEHIND_VIEWER
     MOV [BX+offset vtxScreenX],AX
     MOV [BX+offset vtxScreenX+2h],AX
     MOV [BX+offset vtxScreenY],AX
@@ -236,41 +298,47 @@ loc_00E7:
     RET
 projectVertexToScreen endp
 
-; Divide-error (INT 0) handler stub, reached only via the INT 0 vector installed
-; by installDivZeroHandler, reached when projectVertexToScreen's IDIV overflows
-; (vertex too close to the camera). It advances the saved return IP past the
-; 3-byte faulting IDIV (so it does not re-fault), then recomputes an approximate,
-; overflow-safe quotient and IRETs. Lives at seg001 offset 0x00FB.
+; Handler for the divide error interrupt, while installDivZeroHandler has it
+; installed. It is for the two divisions in projectVertexToScreen, when the
+; vertex is so near that the quotient has more than 16 bits. This divides
+; DX:AX / 256 instead, and returns that quotient * 256 in DX:AX.
+;
+; From the 286 on, the return address is that of the IDIV, and adding 3 skips the
+; IDIV and the CWD. On an 8086 it is the instruction after the IDIV, and adding 3
+; skips the CWD and the filler.
 divZeroStub:
     PUSH BP
     MOV BP,SP
-    ADD WORD PTR [BP+2],3   ; skip the 3-byte faulting IDIV in the interrupted code
-    MOV AL,AH               ; -+ shift dividend DX:AX right one byte (~ /256)
-    MOV AH,DL               ;  |   so the retried quotient fits in 16 bits
-    MOV DL,DH               ; -+
-    IDIV CX                 ; retry the divide with the scaled-down dividend
+    ADD WORD PTR [BP+2],3
+    MOV AL,AH
+    MOV AH,DL
+    MOV DL,DH
+    IDIV CX
     CWD
-    MOV DL,AH               ; -+ shift quotient left one byte (x256); low 8 bits dropped
-    MOV AH,AL               ;  |
-    SUB AL,AL               ; -+
+    MOV DL,AH
+    MOV AH,AL
+    SUB AL,AL
     POP BP
     IRET
+
+; Point the divide error interrupt, vector 0, at divZeroStub. Uses AX.
 installDivZeroHandler proc near
     PUSH ES
     SUB AX,AX
     MOV ES,AX
     MOV AX,[ES:0h]
     MOV [_savedDivZeroVecOff],AX
-    LEA AX,[divZeroStub]    ; INT 0 IP = seg001 offset of the stub
+    LEA AX,[divZeroStub]
     MOV [ES:0h],AX
     MOV AX,[ES:2h]
     MOV [_savedDivZeroVecSeg],AX
-    MOV AX,SEG divZeroStub  ; seg001 frame; SEG emits a relocation so the loader
+    MOV AX,SEG divZeroStub
     MOV [ES:2h],AX
     POP ES
     RET
 installDivZeroHandler endp
 
+; Undo installDivZeroHandler. Uses AX.
 restoreDivZeroVector proc near
     PUSH ES
     SUB AX,AX
@@ -283,6 +351,7 @@ restoreDivZeroVector proc near
     RET
 restoreDivZeroVector endp
 
+; clipLineSegment for C, with the address of the edge as the second argument. Not used.
 clipLineSegmentThunk proc near
     PUSH BP
     MOV BP,SP
@@ -298,520 +367,617 @@ clipLineSegmentThunk proc near
     RET
 clipLineSegmentThunk endp
 
+; Clip an edge of a model to the window.
+;
+; In:   DI      the edge, with its ends in 32 bits
+; Out:  the edge as described at EDGE_X1, with EDGE_HIDDEN, EDGE_SIDE1 and
+;       EDGE_SIDE2 added to its flags where they apply
+; Uses: AX BX CX DX BP SI ES
+;
+; From here on, a point in registers has its x in CX:BX and its y in DX:SI, or in
+; BX and SI when 16 bits are enough.
 clipLineSegment proc near
-    MOV AX,[DI]
-    MOV CX,[DI+2h]
+
+; Nothing to do if all four fit in 16 bits and are inside the window. As unsigned
+; numbers, those below 0 are above the limit too.
+    MOV AX,[DI+EDGE_X1]
+    MOV CX,[DI+EDGE_X1+2]
     CWD
     CMP DX,CX
-    JNZ short loc_01A7
+    JNZ short clipEnds
     MOV SI,AX
-    MOV AX,[DI+4h]
-    MOV CX,[DI+6h]
+    MOV AX,[DI+EDGE_Y1]
+    MOV CX,[DI+EDGE_Y1+2]
     CWD
     CMP DX,CX
-    JNZ short loc_01A7
+    JNZ short clipEnds
     MOV CX,AX
-    MOV AX,[DI+8h]
-    MOV BX,[DI+0Ah]
+    MOV AX,[DI+EDGE_X2]
+    MOV BX,[DI+EDGE_X2+2]
     CWD
     CMP DX,BX
-    JNZ short loc_01A7
+    JNZ short clipEnds
     MOV BP,AX
-    MOV AX,[DI+0Ch]
-    MOV BX,[DI+0Eh]
+    MOV AX,[DI+EDGE_Y2]
+    MOV BX,[DI+EDGE_Y2+2]
     CWD
     CMP DX,BX
-    JNZ short loc_01A7
+    JNZ short clipEnds
     MOV DX,AX
     MOV AX,[_clipMaxX]
     CMP SI,AX
-    JA short loc_01A7
+    JA short clipEnds
     CMP BP,AX
-    JA short loc_01A7
+    JA short clipEnds
     MOV AX,[_clipMaxY]
     CMP CX,AX
-    JA short loc_01A7
+    JA short clipEnds
     CMP DX,AX
-    JA short loc_01A7
+    JA short clipEnds
     RET
-loc_01A7:
+
+clipEnds:
     SUB AL,AL
-    MOV [_clipNeedsSubdiv],AL
-    MOV BX,[DI]
-    MOV [_clipP1xLo],BX
-    MOV CX,[DI+2h]
-    MOV [_clipP1xHi],CX
-    MOV SI,[DI+4h]
-    MOV [_clipP1yLo],SI
-    MOV DX,[DI+6h]
-    MOV [_clipP1yHi],DX
-    CALL clipComputeOutcode
+    MOV [_clipUse32Bit],AL
+
+    MOV BX,[DI+EDGE_X1]
+    MOV [_clipP1XLo],BX
+    MOV CX,[DI+EDGE_X1+2]
+    MOV [_clipP1XHi],CX
+    MOV SI,[DI+EDGE_Y1]
+    MOV [_clipP1YLo],SI
+    MOV DX,[DI+EDGE_Y1+2]
+    MOV [_clipP1YHi],DX
+    CALL windowOutcode32
     MOV [_clipOutcode1],AL
-    JZ short loc_01D8
-    CALL clampToClipEdge
-    MOV [DI+2h],AX
-    MOV [DI+6h],BP
-loc_01D8:
-    MOV BX,[DI+8h]
-    MOV [_clipP2xLo],BX
-    MOV CX,[DI+0Ah]
-    MOV [_clipP2xHi],CX
-    MOV SI,[DI+0Ch]
-    MOV [_clipP2yLo],SI
-    MOV DX,[DI+0Eh]
-    MOV [_clipP2yHi],DX
-    CALL clipComputeOutcode
+    JZ short checkSecondEnd
+    CALL limitToWindow
+    MOV [DI+EDGE_OUTSIDE_X1],AX
+    MOV [DI+EDGE_OUTSIDE_Y1],BP
+
+checkSecondEnd:
+    MOV BX,[DI+EDGE_X2]
+    MOV [_clipP2XLo],BX
+    MOV CX,[DI+EDGE_X2+2]
+    MOV [_clipP2XHi],CX
+    MOV SI,[DI+EDGE_Y2]
+    MOV [_clipP2YLo],SI
+    MOV DX,[DI+EDGE_Y2+2]
+    MOV [_clipP2YHi],DX
+    CALL windowOutcode32
     MOV [_clipOutcode2],AL
-    JZ short loc_0205
-    CALL clampToClipEdge
-    MOV [DI+0Ah],AX
-    MOV [DI+0Eh],BP
-loc_0205:
+    JZ short compareOutcodes
+    CALL limitToWindow
+    MOV [DI+EDGE_OUTSIDE_X2],AX
+    MOV [DI+EDGE_OUTSIDE_Y2],BP
+
+; Both ends outside of the same side: no part of the edge is in the window
+compareOutcodes:
     MOV AH,[_clipOutcode1]
     MOV AL,[_clipOutcode2]
     OR AH,AL
     TEST [_clipOutcode1],AL
-    JNZ short loc_023B
+    JNZ short edgeOutside
+
     OR AL,AL
-    JZ short loc_0223
+    JZ short secondInside
     MOV AL,[_clipOutcode1]
     OR AL,AL
-    JZ short loc_0227
-    CALL clipLineSubdivP1Outside
+    JZ short firstInside
+    CALL clipBothEnds
     RET
-loc_0223:
-    CALL writeClippedStart
+secondInside:
+    CALL clipFirstEnd
     RET
-loc_0227:
-    MOV BX,[_clipP1xLo]
-    MOV CX,[_clipP1xHi]
-    MOV SI,[_clipP1yLo]
-    MOV DX,[_clipP1yHi]
-    CALL writeClippedEnd
+firstInside:
+    MOV BX,[_clipP1XLo]
+    MOV CX,[_clipP1XHi]
+    MOV SI,[_clipP1YLo]
+    MOV DX,[_clipP1YHi]
+    CALL clipSecondEnd
     RET
-loc_023B:
-    CALL rejectClippedLine
+edgeOutside:
+    CALL hideEdge
     RET
 clipLineSegment endp
 
-clipLineSubdivP1Outside proc near
-    MOV AX,[_clipP1xLo]
-    MOV [_clipMidxLo],AX
-    MOV AX,[_clipP1xHi]
-    MOV [_clipMidxHi],AX
-    MOV AX,[_clipP1yLo]
-    MOV [_clipMidyLo],AX
-    MOV AX,[_clipP1yHi]
-    MOV [_clipMidyHi],AX
-    MOV BX,[_clipP2xLo]
-    MOV CX,[_clipP2xHi]
-    MOV SI,[_clipP2yLo]
-    MOV DX,[_clipP2yHi]
-    CALL clipLineMidpoint
-    JZ short loc_0276
-    MOV DX,[DI+0Eh]
-    MOV [DI+4h],DX
-    CALL rejectClippedLine
+; Clip an edge with both ends outside. That needs a point in between that is
+; inside, if there is one.
+;
+; In:   DI      the edge
+;       clipP1, clipP2 and their outcodes
+; Uses: AX BX CX DX BP SI ES
+clipBothEnds proc near
+    MOV AX,[_clipP1XLo]
+    MOV [_clipToXLo],AX
+    MOV AX,[_clipP1XHi]
+    MOV [_clipToXHi],AX
+    MOV AX,[_clipP1YLo]
+    MOV [_clipToYLo],AX
+    MOV AX,[_clipP1YHi]
+    MOV [_clipToYHi],AX
+    MOV BX,[_clipP2XLo]
+    MOV CX,[_clipP2XHi]
+    MOV SI,[_clipP2YLo]
+    MOV DX,[_clipP2YHi]
+    CALL findInsidePoint
+    JZ short clipToInside
+    MOV DX,[DI+EDGE_OUTSIDE_Y2]
+    MOV [DI+EDGE_Y1],DX
+    CALL hideEdge
     RET
-loc_0276:
-    MOV [_clipSaved2xLo],BX
-    MOV [_clipSaved2xHi],CX
-    MOV [_clipSaved2yLo],SI
-    MOV [_clipSaved2yHi],DX
-    CALL writeClippedStart
-    MOV BX,[_clipSaved2xLo]
-    MOV CX,[_clipSaved2xHi]
-    MOV SI,[_clipSaved2yLo]
-    MOV DX,[_clipSaved2yHi]
-    CALL writeClippedEnd
-    RET
-clipLineSubdivP1Outside endp
 
-writeClippedStart proc near
-    MOV [_clipMidxLo],BX
-    MOV [_clipMidxHi],CX
-    MOV [_clipMidyLo],SI
-    MOV [_clipMidyHi],DX
-    MOV BX,[_clipP1xLo]
-    MOV CX,[_clipP1xHi]
-    MOV SI,[_clipP1yLo]
-    MOV DX,[_clipP1yHi]
-    CALL clipMidpointSubdivide
-    MOV [DI],BX
-    MOV [DI+4h],SI
-    MOV AX,[DI+4h]
-    CMP AX,[DI+6h]
-    JZ short loc_02D1
-    OR BYTE PTR [DI+18h],20h
-loc_02D1:
+clipToInside:
+    MOV [_clipInsideXLo],BX
+    MOV [_clipInsideXHi],CX
+    MOV [_clipInsideYLo],SI
+    MOV [_clipInsideYHi],DX
+    CALL clipFirstEnd
+    MOV BX,[_clipInsideXLo]
+    MOV CX,[_clipInsideXHi]
+    MOV SI,[_clipInsideYLo]
+    MOV DX,[_clipInsideYHi]
+    CALL clipSecondEnd
     RET
-writeClippedStart endp
+clipBothEnds endp
 
-writeClippedEnd proc near
-    MOV [_clipMidxLo],BX
-    MOV [_clipMidxHi],CX
-    MOV [_clipMidyLo],SI
-    MOV [_clipMidyHi],DX
-    MOV BX,[_clipP2xLo]
-    MOV CX,[_clipP2xHi]
-    MOV SI,[_clipP2yLo]
-    MOV DX,[_clipP2yHi]
-    CALL clipMidpointSubdivide
-    MOV [DI+8h],BX
-    MOV [DI+0Ch],SI
-    MOV AX,[DI+0Ch]
-    CMP AX,[DI+0Eh]
-    JZ short loc_0307
-    OR BYTE PTR [DI+18h],10h
-loc_0307:
+; Move the first end of the edge to the border of the window.
+;
+; In:   DI      the edge
+;       CX:BX DX:SI  a point of the edge that is inside
+; Uses: AX BX CX DX BP SI ES
+clipFirstEnd proc near
+    MOV [_clipToXLo],BX
+    MOV [_clipToXHi],CX
+    MOV [_clipToYLo],SI
+    MOV [_clipToYHi],DX
+    MOV BX,[_clipP1XLo]
+    MOV CX,[_clipP1XHi]
+    MOV SI,[_clipP1YLo]
+    MOV DX,[_clipP1YHi]
+    CALL findBorderCrossing
+    MOV [DI+EDGE_X1],BX
+    MOV [DI+EDGE_Y1],SI
+    MOV AX,[DI+EDGE_Y1]
+    CMP AX,[DI+EDGE_OUTSIDE_Y1]
+    JZ short firstEndDone
+    OR BYTE PTR [DI+EDGE_FLAGS],EDGE_SIDE1
+firstEndDone:
     RET
-writeClippedEnd endp
+clipFirstEnd endp
 
-rejectClippedLine proc near
-    MOV CL,[DI+18h]
-    OR CL,80h
-    MOV DX,[DI+0Eh]
-    MOV [DI+4h],DX
-    TEST AL,9h
-    JZ short loc_0330
+; The same for the second end
+clipSecondEnd proc near
+    MOV [_clipToXLo],BX
+    MOV [_clipToXHi],CX
+    MOV [_clipToYLo],SI
+    MOV [_clipToYHi],DX
+    MOV BX,[_clipP2XLo]
+    MOV CX,[_clipP2XHi]
+    MOV SI,[_clipP2YLo]
+    MOV DX,[_clipP2YHi]
+    CALL findBorderCrossing
+    MOV [DI+EDGE_X2],BX
+    MOV [DI+EDGE_Y2],SI
+    MOV AX,[DI+EDGE_Y2]
+    CMP AX,[DI+EDGE_OUTSIDE_Y2]
+    JZ short secondEndDone
+    OR BYTE PTR [DI+EDGE_FLAGS],EDGE_SIDE2
+secondEndDone:
+    RET
+clipSecondEnd endp
+
+; An edge with no part inside the window. To the left or right of the window it
+; still bounds the polygon, so its rows are kept, on that side of the window.
+;
+; In:   DI      the edge
+;       AL      an outcode for all of it
+; Uses: AX CX DX
+hideEdge proc near
+    MOV CL,[DI+EDGE_FLAGS]
+    OR CL,EDGE_HIDDEN
+    MOV DX,[DI+EDGE_OUTSIDE_Y2]
+    MOV [DI+EDGE_Y1],DX
+    TEST AL,OUT_LEFT or OUT_RIGHT
+    JZ short setHidden
+
     MOV DX,0h
-    TEST AL,8h
-    JNZ short loc_0323
+    TEST AL,OUT_LEFT
+    JNZ short setHiddenSide
     MOV DX,[_clipMaxX]
-loc_0323:
-    MOV [DI],DX
-    MOV AX,[DI+4h]
-    CMP AX,[DI+6h]
-    JZ short loc_0330
-    OR CL,20h
-loc_0330:
-    MOV [DI+18h],CL
+setHiddenSide:
+    MOV [DI+EDGE_X1],DX
+    MOV AX,[DI+EDGE_Y1]
+    CMP AX,[DI+EDGE_OUTSIDE_Y1]
+    JZ short setHidden
+    OR CL,EDGE_SIDE1
+setHidden:
+    MOV [DI+EDGE_FLAGS],CL
     RET
-rejectClippedLine endp
+hideEdge endp
 
-clipPointInside proc near
+; Is a point on the border of the window? In 32 bits.
+;
+; In:   CX:BX DX:SI  the point
+; Out:  NZ if it is
+; Uses: AX
+pointOnBorder32 proc near
     OR CX,CX
-    JNZ short loc_0343
-    CMP BX,BYTE PTR +0x0
-    JZ short loc_0355
+    JNZ short checkRowBorder32
+    CMP BX,0
+    JZ short columnOnBorder32
     CMP BX,[_clipMaxX]
-    JZ short loc_0355
-loc_0343:
+    JZ short columnOnBorder32
+checkRowBorder32:
     OR DX,DX
-    JNZ short loc_0352
-    CMP SI,BYTE PTR +0x0
-    JZ short loc_036C
+    JNZ short notOnBorder32
+    CMP SI,0
+    JZ short rowOnBorder32
     CMP SI,[_clipMaxY]
-    JZ short loc_036C
-loc_0352:
+    JZ short rowOnBorder32
+notOnBorder32:
     SUB AX,AX
     RET
-loc_0355:
+
+; On the line of the left or right side, but is it between the top and bottom?
+columnOnBorder32:
     SUB AX,AX
     OR DX,DX
-    JS short loc_0369
-    JNZ short loc_0369
-    CMP SI,BYTE PTR +0x0
-    JC short loc_0369
+    JS short columnChecked32
+    JNZ short columnChecked32
+    CMP SI,0
+    JC short columnChecked32
     CMP SI,[_clipMaxY]
-    JA short loc_0369
+    JA short columnChecked32
     INC AX
-loc_0369:
+columnChecked32:
     OR AX,AX
     RET
-loc_036C:
+
+rowOnBorder32:
     SUB AX,AX
     OR CX,CX
-    JS short loc_0380
-    JNZ short loc_0380
-    CMP BX,BYTE PTR +0x0
-    JC short loc_0380
+    JS short rowChecked32
+    JNZ short rowChecked32
+    CMP BX,0
+    JC short rowChecked32
     CMP BX,[_clipMaxX]
-    JA short loc_0380
+    JA short rowChecked32
     INC AX
-loc_0380:
+rowChecked32:
     OR AX,AX
     RET
-clipPointInside endp
+pointOnBorder32 endp
 
-clipComputeOutcode proc near
-    MOV AL,0Ch
+; Which sides of the window is a point outside of? In 32 bits.
+;
+; In:   CX:BX DX:SI  the point
+; Out:  AL      the outcode, and Z if it is inside
+;
+; This starts with left and top set. Each XOR replaces a side by the opposite one,
+; or clears that one again.
+windowOutcode32 proc near
+    MOV AL,OUT_LEFT or OUT_TOP
     OR CX,CX
-    JS short loc_039E
-    JNZ short loc_0390
-    CMP BX,BYTE PTR +0x0
-    JC short loc_039E
-loc_0390:
-    XOR AL,9h
+    JS short checkRow32
+    JNZ short notLeft32
+    CMP BX,0
+    JC short checkRow32
+notLeft32:
+    XOR AL,OUT_LEFT or OUT_RIGHT
     OR CX,CX
-    JNZ short loc_039E
+    JNZ short checkRow32
     CMP BX,[_clipMaxX]
-    JA short loc_039E
-    XOR AL,1h
-loc_039E:
+    JA short checkRow32
+    XOR AL,OUT_RIGHT
+
+checkRow32:
     OR DX,DX
-    JS short loc_03B7
-    JNZ short loc_03A9
-    CMP SI,BYTE PTR +0x0
-    JC short loc_03B7
-loc_03A9:
-    XOR AL,6h
+    JS short outcodeDone32
+    JNZ short notAbove32
+    CMP SI,0
+    JC short outcodeDone32
+notAbove32:
+    XOR AL,OUT_TOP or OUT_BOTTOM
     OR DX,DX
-    JNZ short loc_03B7
+    JNZ short outcodeDone32
     CMP SI,[_clipMaxY]
-    JA short loc_03B7
-    XOR AL,2h
-loc_03B7:
+    JA short outcodeDone32
+    XOR AL,OUT_BOTTOM
+outcodeDone32:
     OR AL,AL
     RET
-clipComputeOutcode endp
+windowOutcode32 endp
 
-clampToClipEdge proc near
+; Move a point to the nearest place in the window, and check if it is so far away
+; that the bisection has to use 32 bits.
+;
+; In:   CX:BX DX:SI  the point
+;       AL      its outcode
+; Out:  AX BP   x and y
+;       clipUse32Bit is set if x or y is outside of -4000h to 3FFFh
+limitToWindow proc near
     MOV AH,1h
-    MOV BP,CX
+    MOV BP,CX                   ; the high word has to be 0 or -1
     INC BP
-    CMP BP,BYTE PTR +0x1
-    JA short loc_03E6
-    MOV BP,CX
+    CMP BP,1
+    JA short setUse32Bit
+    MOV BP,CX                   ; and the top two bits of the low word equal to it
     SAR BP,1
     XOR BP,BX
     AND BP,0C000h
-    JNZ short loc_03E6
+    JNZ short setUse32Bit
     MOV BP,DX
     INC BP
-    CMP BP,BYTE PTR +0x1
-    JA short loc_03E6
+    CMP BP,1
+    JA short setUse32Bit
     MOV BP,DX
     SAR BP,1
     XOR BP,SI
     AND BP,0C000h
-    JNZ short loc_03E6
+    JNZ short setUse32Bit
     SUB AH,AH
-loc_03E6:
-    OR [_clipNeedsSubdiv],AH
+setUse32Bit:
+    OR [_clipUse32Bit],AH
+
     MOV BP,SI
-    TEST AL,4h
-    JZ short loc_03F3
+    TEST AL,OUT_TOP
+    JZ short limitBottom
     MOV BP,0h
-loc_03F3:
-    TEST AL,2h
-    JZ short loc_03FB
+limitBottom:
+    TEST AL,OUT_BOTTOM
+    JZ short limitLeft
     MOV BP,[_clipMaxY]
-loc_03FB:
-    TEST AL,8h
-    JZ short loc_0403
+limitLeft:
+    TEST AL,OUT_LEFT
+    JZ short limitRight
     MOV AX,0h
     RET
-loc_0403:
-    TEST AL,1h
-    JZ short loc_040B
+limitRight:
+    TEST AL,OUT_RIGHT
+    JZ short keepColumn
     MOV AX,[_clipMaxX]
     RET
-loc_040B:
+keepColumn:
     MOV AX,BX
     RET
-clampToClipEdge endp
+limitToWindow endp
 
-clipMidpointSubdivide proc near
-    MOV AL,[_clipNeedsSubdiv]
+; Find where a line crosses the border of the window, by bisection.
+;
+; In:   CX:BX DX:SI  a point that is outside
+;       clipTo  one that is inside
+; Out:  BX SI   the crossing, or the last point inside if it isn't hit exactly
+; Uses: AX CX DX BP ES
+findBorderCrossing proc near
+    MOV AL,[_clipUse32Bit]
     OR AL,AL
-    JNZ short loc_0418
-    JMP near ptr loc_058A
-loc_0418:
-    MOV BP,20h
-loc_041B:
-    MOV [_clipSavedxLo],BX
-    MOV [_clipSavedxHi],CX
-    MOV [_clipSavedyLo],SI
-    MOV [_clipSavedyHi],DX
-loc_042B:
-    ADD BX,[_clipMidxLo]
-    ADC CX,[_clipMidxHi]
+    JNZ short findCrossing32
+    JMP near ptr findCrossing16
+
+findCrossing32:
+    MOV BP,STEPS_32
+crossingFromMiddle32:
+    MOV [_clipFromXLo],BX
+    MOV [_clipFromXHi],CX
+    MOV [_clipFromYLo],SI
+    MOV [_clipFromYHi],DX
+crossingHalve32:
+    ADD BX,[_clipToXLo]
+    ADC CX,[_clipToXHi]
     SAR CX,1
     RCR BX,1
-    ADD SI,[_clipMidyLo]
-    ADC DX,[_clipMidyHi]
+    ADD SI,[_clipToYLo]
+    ADC DX,[_clipToYHi]
     SAR DX,1
     RCR SI,1
-    CALL clipPointInside
-    JNZ short loc_0472
+    CALL pointOnBorder32
+    JNZ short crossingFound32
     DEC BP
-    JZ short loc_0473
-    CALL clipComputeOutcode
-    JNZ short loc_041B
-    MOV [_clipMidxLo],BX
-    MOV [_clipMidxHi],CX
-    MOV [_clipMidyLo],SI
-    MOV [_clipMidyHi],DX
-    MOV BX,[_clipSavedxLo]
-    MOV CX,[_clipSavedxHi]
-    MOV SI,[_clipSavedyLo]
-    MOV DX,[_clipSavedyHi]
-    JMP short loc_042B
-loc_0472:
-    RET
-loc_0473:
-    MOV BX,[_clipMidxLo]
-    MOV CX,[_clipMidxHi]
-    MOV SI,[_clipMidyLo]
-    MOV DX,[_clipMidyHi]
-    RET
-clipMidpointSubdivide endp
+    JZ short crossingGiveUp32
+    CALL windowOutcode32
+    JNZ short crossingFromMiddle32
 
-clipLineMidpoint proc near
-    MOV AL,[_clipNeedsSubdiv]
+; The middle is inside: it becomes the new clipTo
+    MOV [_clipToXLo],BX
+    MOV [_clipToXHi],CX
+    MOV [_clipToYLo],SI
+    MOV [_clipToYHi],DX
+    MOV BX,[_clipFromXLo]
+    MOV CX,[_clipFromXHi]
+    MOV SI,[_clipFromYLo]
+    MOV DX,[_clipFromYHi]
+    JMP short crossingHalve32
+crossingFound32:
+    RET
+crossingGiveUp32:
+    MOV BX,[_clipToXLo]
+    MOV CX,[_clipToXHi]
+    MOV SI,[_clipToYLo]
+    MOV DX,[_clipToYHi]
+    RET
+findBorderCrossing endp
+
+; Both ends are outside: find a point of the line that is inside, by bisection.
+;
+; In:   CX:BX DX:SI  the second end
+;       clipTo  the first end
+;       clipOutcode1, clipOutcode2
+; Out:  Z and the point in CX:BX DX:SI, or only BX SI when it is done in 16 bits
+;       NZ if there is none, and the outcode of the last middle in AL
+; Uses: BP ES
+findInsidePoint proc near
+    MOV AL,[_clipUse32Bit]
     OR AL,AL
-    JNZ short loc_048E
-    JMP near ptr loc_0550
-loc_048E:
-    MOV BP,20h
-loc_0491:
-    MOV [_clipSavedxLo],BX
-    MOV [_clipSavedxHi],CX
-    MOV [_clipSavedyLo],SI
-    MOV [_clipSavedyHi],DX
-loc_04A1:
-    ADD BX,[_clipMidxLo]
-    ADC CX,[_clipMidxHi]
+    JNZ short findInside32
+    JMP near ptr findInside16
+
+findInside32:
+    MOV BP,STEPS_32
+insideFromMiddle32:
+    MOV [_clipFromXLo],BX
+    MOV [_clipFromXHi],CX
+    MOV [_clipFromYLo],SI
+    MOV [_clipFromYHi],DX
+insideHalve32:
+    ADD BX,[_clipToXLo]
+    ADC CX,[_clipToXHi]
     SAR CX,1
     RCR BX,1
-    ADD SI,[_clipMidyLo]
-    ADC DX,[_clipMidyHi]
+    ADD SI,[_clipToYLo]
+    ADC DX,[_clipToYHi]
     SAR DX,1
     RCR SI,1
-    CALL clipComputeOutcode
-    JZ short loc_04EF
+    CALL windowOutcode32
+    JZ short insideDone32
     DEC BP
-    JZ short loc_04EF
+    JZ short insideDone32
+
+; The half to go on with is the one with ends that aren't outside of the same side
     TEST [_clipOutcode1],AL
-    JZ short loc_0491
+    JZ short insideFromMiddle32
     TEST [_clipOutcode2],AL
-    JNZ short loc_04EF
-    MOV [_clipMidxLo],BX
-    MOV [_clipMidxHi],CX
-    MOV [_clipMidyLo],SI
-    MOV [_clipMidyHi],DX
-    MOV BX,[_clipSavedxLo]
-    MOV CX,[_clipSavedxHi]
-    MOV SI,[_clipSavedyLo]
-    MOV DX,[_clipSavedyHi]
-    JMP short loc_04A1
-loc_04EF:
+    JNZ short insideDone32
+    MOV [_clipToXLo],BX
+    MOV [_clipToXHi],CX
+    MOV [_clipToYLo],SI
+    MOV [_clipToYHi],DX
+    MOV BX,[_clipFromXLo]
+    MOV CX,[_clipFromXHi]
+    MOV SI,[_clipFromYLo]
+    MOV DX,[_clipFromYHi]
+    JMP short insideHalve32
+insideDone32:
     OR AL,AL
     RET
-clipLineMidpoint endp
+findInsidePoint endp
 
-pointOnClipEdge proc near
-    CMP BX,BYTE PTR +0x0
-    JZ short loc_050B
+; Is a point on the border of the window? In 16 bits.
+;
+; In:   BX SI   the point
+; Out:  NZ if it is
+; Uses: AX
+pointOnBorder16 proc near
+    CMP BX,0
+    JZ short columnOnBorder16
     CMP BX,[_clipMaxX]
-    JZ short loc_050B
-    CMP SI,BYTE PTR +0x0
-    JZ short loc_051C
+    JZ short columnOnBorder16
+    CMP SI,0
+    JZ short rowOnBorder16
     CMP SI,[_clipMaxY]
-    JZ short loc_051C
+    JZ short rowOnBorder16
     SUB AX,AX
     RET
-loc_050B:
+
+columnOnBorder16:
     SUB AX,AX
-    CMP SI,BYTE PTR +0x0
-    JL short loc_0519
+    CMP SI,0
+    JL short columnChecked16
     CMP SI,[_clipMaxY]
-    JG short loc_0519
+    JG short columnChecked16
     INC AX
-loc_0519:
+columnChecked16:
     OR AX,AX
     RET
-loc_051C:
+
+rowOnBorder16:
     SUB AX,AX
-    CMP BX,BYTE PTR +0x0
-    JL short loc_052A
+    CMP BX,0
+    JL short rowChecked16
     CMP BX,[_clipMaxX]
-    JG short loc_052A
+    JG short rowChecked16
     INC AX
-loc_052A:
+rowChecked16:
     OR AX,AX
     RET
-pointOnClipEdge endp
+pointOnBorder16 endp
 
-computeClipOutcode proc near
-    MOV AL,0Ch
-    CMP BX,BYTE PTR +0x0
-    JL short loc_053E
-    XOR AL,9h
+; Which sides of the window is a point outside of? In 16 bits, see windowOutcode32.
+;
+; In:   BX SI   the point
+; Out:  AL      the outcode, and Z if it is inside
+windowOutcode16 proc near
+    MOV AL,OUT_LEFT or OUT_TOP
+    CMP BX,0
+    JL short checkRow16
+    XOR AL,OUT_LEFT or OUT_RIGHT
     CMP BX,[_clipMaxX]
-    JG short loc_053E
-    XOR AL,1h
-loc_053E:
-    CMP SI,BYTE PTR +0x0
-    JL short loc_054D
-    XOR AL,6h
+    JG short checkRow16
+    XOR AL,OUT_RIGHT
+checkRow16:
+    CMP SI,0
+    JL short outcodeDone16
+    XOR AL,OUT_TOP or OUT_BOTTOM
     CMP SI,[_clipMaxY]
-    JG short loc_054D
-    XOR AL,2h
-loc_054D:
+    JG short outcodeDone16
+    XOR AL,OUT_BOTTOM
+outcodeDone16:
     OR AL,AL
     RET
-computeClipOutcode endp
+windowOutcode16 endp
 
-loc_0550:
+; The rest of findInsidePoint, in 16 bits. The part left to search goes from DI, ES
+; to CX, DX, and the middle is in BX, SI.
+findInside16:
     PUSH DI
-    MOV CX,[_clipMidxLo]
-    MOV DX,[_clipMidyLo]
-    MOV BP,10h
-loc_055C:
+    MOV CX,[_clipToXLo]
+    MOV DX,[_clipToYLo]
+    MOV BP,STEPS_16
+insideFromMiddle16:
     MOV DI,BX
     MOV ES,SI
-loc_0560:
+insideHalve16:
     ADD BX,CX
     SAR BX,1
     ADD SI,DX
     SAR SI,1
-    CALL computeClipOutcode
-    JZ short loc_0586
+    CALL windowOutcode16
+    JZ short insideDone16
     DEC BP
-    JZ short loc_0586
+    JZ short insideDone16
     TEST [_clipOutcode1],AL
-    JZ short loc_055C
+    JZ short insideFromMiddle16
     TEST [_clipOutcode2],AL
-    JNZ short loc_0586
+    JNZ short insideDone16
     MOV CX,BX
     MOV DX,SI
     MOV BX,DI
     MOV SI,ES
-    JMP short loc_0560
-loc_0586:
+    JMP short insideHalve16
+insideDone16:
     POP DI
     OR AL,AL
     RET
-loc_058A:
+
+; The rest of findBorderCrossing, in 16 bits, with the same registers
+findCrossing16:
     PUSH DI
-    MOV CX,[_clipMidxLo]
-    MOV DX,[_clipMidyLo]
-    MOV BP,10h
-loc_0596:
+    MOV CX,[_clipToXLo]
+    MOV DX,[_clipToYLo]
+    MOV BP,STEPS_16
+crossingFromMiddle16:
     MOV DI,BX
     MOV ES,SI
-loc_059A:
+crossingHalve16:
     ADD BX,CX
     SAR BX,1
     ADD SI,DX
     SAR SI,1
-    CALL pointOnClipEdge
-    JNZ short loc_05B9
+    CALL pointOnBorder16
+    JNZ short crossingFound16
     DEC BP
-    JZ short loc_05BB
-    CALL computeClipOutcode
-    JNZ short loc_0596
+    JZ short crossingGiveUp16
+    CALL windowOutcode16
+    JNZ short crossingFromMiddle16
     MOV CX,BX
     MOV DX,SI
     MOV BX,DI
     MOV SI,ES
-    JMP short loc_059A
-loc_05B9:
+    JMP short crossingHalve16
+crossingFound16:
     POP DI
     RET
-loc_05BB:
+crossingGiveUp16:
     MOV BX,CX
     MOV SI,DX
     POP DI
@@ -819,21 +985,21 @@ loc_05BB:
 
 seg001 ends
 
-_clampToClipEdge equ clampToClipEdge
-_clipComputeOutcode equ clipComputeOutcode
-_clipLineMidpoint equ clipLineMidpoint
+_limitToWindow equ limitToWindow
+_windowOutcode32 equ windowOutcode32
+_findInsidePoint equ findInsidePoint
 _clipLineSegment equ clipLineSegment
-_clipLineSubdivP1Outside equ clipLineSubdivP1Outside
-_clipMidpointSubdivide equ clipMidpointSubdivide
-_clipPointInside equ clipPointInside
-_computeClipOutcode equ computeClipOutcode
+_clipBothEnds equ clipBothEnds
+_findBorderCrossing equ findBorderCrossing
+_pointOnBorder32 equ pointOnBorder32
+_windowOutcode16 equ windowOutcode16
 _fillPolygon equ fillPolygon
 _installDivZeroHandler equ installDivZeroHandler
 _restoreDivZeroVector equ restoreDivZeroVector
-_pointOnClipEdge equ pointOnClipEdge
+_pointOnBorder16 equ pointOnBorder16
 _projectVertexToScreen equ projectVertexToScreen
-_rejectClippedLine equ rejectClippedLine
-_writeClippedEnd equ writeClippedEnd
-_writeClippedStart equ writeClippedStart
+_hideEdge equ hideEdge
+_clipSecondEnd equ clipSecondEnd
+_clipFirstEnd equ clipFirstEnd
 
 end

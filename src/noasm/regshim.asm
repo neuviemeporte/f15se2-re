@@ -153,7 +153,7 @@ _gfx_setCurPageSeg proc far
 _gfx_setCurPageSeg endp
 
 ; Slot 0x20 — AH = fill colour; store it for the next clear/fill. Preserves
-; everything but AX: clearRect needs ES, and loc_1828 in egmodel.asm keeps the edge
+; everything but AX: clearRect needs ES, and drawModelLine in egmodel.asm keeps the edge
 ; it is about to draw in BX.
 _gfx_setDrawColor proc far
     push bx
@@ -186,11 +186,11 @@ _gfx_setBlitOffsetReg endp
 ; cdecl args right-to-left: yMax, yMin, minBufOff.
 ; Preserve ES: MGRAPHIC's slot is hand-asm that leaves ES untouched, but the C
 ; body loads ES (gfx_getState + the per-row page writes leave ES=curPageSeg).
-; The 3D polygon rasterizer (egmodel.asm renderPrimitiveCommand loc_1929) calls
+; The 3D polygon rasterizer (egmodel.asm drawPrimitive) calls
 ; this as its last act and then RETs into drawDisplayList, which reads the
 ; next primitive's command bytes via ES:SI (the model far ptr). If ES is left
 ; pointing at the page buffer, the next vertex-count byte is read from the wrong
-; segment -> garbage count -> the loc_18AB edge loop runs on garbage and the
+; segment -> garbage count -> the loop over the edges runs on garbage and the
 ; flight hangs from frame 2 on. Preserving ES keeps the model segment intact.
 _gfx_dirtyRect2 proc far
     push es                         ; preserve caller's ES (model far-ptr seg)
@@ -205,7 +205,7 @@ _gfx_dirtyRect2 endp
 
 ; Slot 0x1f — AX=x1, BX=y1, CX=x2, DX=y2; draw a line into the current page
 ; with the stored fill colour. MGRAPHIC's slot 0x1f is register-called (the
-; egame 3D/HUD asm in egraster.asm loc_1CD8 loads AX/BX/CX/DX then calls with no
+; egame 3D/HUD asm in drawLine in egraster.asm loads AX/BX/CX/DX then calls with no
 ; stack args), so the C body cannot read these as cdecl args directly. Marshal
 ; them onto the stack (right-to-left: y2, x2, y1, x1) and call the C impl.
 ; MGRAPHIC's slot preserves DS/ES across the call; mirror that.

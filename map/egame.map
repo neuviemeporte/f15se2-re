@@ -328,24 +328,24 @@ projectVertexToScreen: seg001 NEAR 0078-00fa R0078-00fa assembly
 installDivZeroHandler: seg001 NEAR 0113-0136 R0113-0136 assembly
 restoreDivZeroVector: seg001 NEAR 0137-014b R0137-014b assembly
 clipLineSegment: seg001 NEAR 015d-023e R015d-023e assembly
-clipLineSubdivP1Outside: seg001 NEAR 023f-029c R023f-029c assembly
-writeClippedStart: seg001 NEAR 029d-02d1 R029d-02d1 assembly
-writeClippedEnd: seg001 NEAR 02d2-0307 R02d2-0307 assembly
-rejectClippedLine: seg001 NEAR 0308-0333 R0308-0333 assembly
-clipPointInside: seg001 NEAR 0334-0382 R0334-0382 assembly
-clipComputeOutcode: seg001 NEAR 0383-03b9 R0383-03b9 assembly
-clampToClipEdge: seg001 NEAR 03ba-040d R03ba-040d assembly
-clipMidpointSubdivide: seg001 NEAR 040e-0483 R040e-0483 R058a-05c0 assembly
-clipLineMidpoint: seg001 NEAR 0484-04f1 R0484-04f1 R0550-0589 assembly
-pointOnClipEdge: seg001 NEAR 04f2-052c R04f2-052c assembly
-computeClipOutcode: seg001 NEAR 052d-054f R052d-054f assembly
+clipBothEnds: seg001 NEAR 023f-029c R023f-029c assembly
+clipFirstEnd: seg001 NEAR 029d-02d1 R029d-02d1 assembly
+clipSecondEnd: seg001 NEAR 02d2-0307 R02d2-0307 assembly
+hideEdge: seg001 NEAR 0308-0333 R0308-0333 assembly
+pointOnBorder32: seg001 NEAR 0334-0382 R0334-0382 assembly
+windowOutcode32: seg001 NEAR 0383-03b9 R0383-03b9 assembly
+limitToWindow: seg001 NEAR 03ba-040d R03ba-040d assembly
+findBorderCrossing: seg001 NEAR 040e-0483 R040e-0483 R058a-05c0 assembly
+findInsidePoint: seg001 NEAR 0484-04f1 R0484-04f1 R0550-0589 assembly
+pointOnBorder16: seg001 NEAR 04f2-052c R04f2-052c assembly
+windowOutcode16: seg001 NEAR 052d-054f R052d-054f assembly
 sortModelPlanes: seg001 NEAR 05dc-066b R05dc-066b assembly
 drawFlatHorizon: seg001 FAR 066c-067d R066c-067d assembly
 renderHorizonSky: seg001 NEAR 067e-0883 R067e-0883 assembly
 drawOrQueueObject: seg001 FAR 0884-0907 R0884-0907 assembly
 transformAndCullObject: seg001 NEAR 0908-0a08 R0908-0a08 assembly
 selectLod: seg001 NEAR 0a09-0a31 R0a09-0a31 assembly
-storeObjTransformByOpcode: seg001 NEAR 0a36-0a46 R0a36-0a46 assembly
+setSpinAngle: seg001 NEAR 0a36-0a46 R0a36-0a46 assembly
 transformAndCullObjectFar: seg001 FAR 0a47-0a59 R0a47-0a59 assembly
 advanceModelPointerLod: seg001 FAR 0a5a-0a67 R0a5a-0a67 assembly
 renderSortedListFar: seg001 FAR 0a76-0a7f R0a76-0a7f assembly
@@ -368,8 +368,8 @@ multiplyMatrix3x3Far: seg001 FAR 15b8-15cc R15b8-15cc assembly
 multiplyMatrix3x3: seg001 NEAR 15cd-175b R15cd-175b assembly
 drawModelDisplayList: seg001 FAR 175c-1769 R175c-1769 assembly
 drawDisplayList: seg001 NEAR 176a-17f4 R176a-17f4 assembly
-renderPrimitiveCommand: seg001 NEAR 17f5-1939 R17f5-1939 assembly
-drawPrimitiveEdges: seg001 NEAR 193a-1989 R193a-1989 assembly
+drawPrimitive: seg001 NEAR 17f5-1939 R17f5-1939 assembly
+addEdgeToSpans: seg001 NEAR 193a-1989 R193a-1989 assembly
 testVisibilityMask: seg001 NEAR 1ba2-1bc2 R1ba2-1bc2 assembly
 fillSpanRect: seg001 FAR 1bc4-1c34 R1bc4-1c34 assembly
 clipLineFar: seg001 FAR 1ca6-1ca9 R1ca6-1ca9 assembly
@@ -704,29 +704,29 @@ unusedLoadDoneFlag: Data1 VAR 176a
 unusedLoadFlag: Data1 VAR 176c
 savedDivZeroVecOff: Data1 VAR 18a0
 savedDivZeroVecSeg: Data1 VAR 18a2
-clipP1xLo: Data1 VAR 18a6
-clipP1xHi: Data1 VAR 18a8
-clipP1yLo: Data1 VAR 18aa
-clipP1yHi: Data1 VAR 18ac
-clipP2xLo: Data1 VAR 18ae
-clipP2xHi: Data1 VAR 18b0
-clipP2yLo: Data1 VAR 18b2
-clipP2yHi: Data1 VAR 18b4
-clipMidxLo: Data1 VAR 18b6
-clipMidxHi: Data1 VAR 18b8
-clipMidyLo: Data1 VAR 18ba
-clipMidyHi: Data1 VAR 18bc
+clipP1XLo: Data1 VAR 18a6
+clipP1XHi: Data1 VAR 18a8
+clipP1YLo: Data1 VAR 18aa
+clipP1YHi: Data1 VAR 18ac
+clipP2XLo: Data1 VAR 18ae
+clipP2XHi: Data1 VAR 18b0
+clipP2YLo: Data1 VAR 18b2
+clipP2YHi: Data1 VAR 18b4
+clipToXLo: Data1 VAR 18b6
+clipToXHi: Data1 VAR 18b8
+clipToYLo: Data1 VAR 18ba
+clipToYHi: Data1 VAR 18bc
 clipOutcode1: Data1 VAR 18be
 clipOutcode2: Data1 VAR 18bf
-clipNeedsSubdiv: Data1 VAR 18c0
-clipSavedxLo: Data1 VAR 18c1
-clipSavedxHi: Data1 VAR 18c3
-clipSavedyLo: Data1 VAR 18c5
-clipSavedyHi: Data1 VAR 18c7
-clipSaved2xLo: Data1 VAR 18c9
-clipSaved2xHi: Data1 VAR 18cb
-clipSaved2yLo: Data1 VAR 18cd
-clipSaved2yHi: Data1 VAR 18cf
+clipUse32Bit: Data1 VAR 18c0
+clipFromXLo: Data1 VAR 18c1
+clipFromXHi: Data1 VAR 18c3
+clipFromYLo: Data1 VAR 18c5
+clipFromYHi: Data1 VAR 18c7
+clipInsideXLo: Data1 VAR 18c9
+clipInsideXHi: Data1 VAR 18cb
+clipInsideYLo: Data1 VAR 18cd
+clipInsideYHi: Data1 VAR 18cf
 unusedMapSettings: Data1 VAR 18d2
 mapTileLodTable: Data1 VAR 18d6
 planeHiddenFlags: Data1 VAR 18e0
@@ -752,10 +752,10 @@ objRelY: Data1 VAR 1992
 objTransform: Data1 VAR 1994
 objCamXLo: Data1 VAR 199c
 objCamXHi: Data1 VAR 199e
-camTransXLo: Data1 VAR 19a0
-camTransXHi: Data1 VAR 19a2
-camTransYLo: Data1 VAR 19a4
-camTransYHi: Data1 VAR 19a6
+objCamYLo: Data1 VAR 19a0
+objCamYHi: Data1 VAR 19a2
+objCamDepthLo: Data1 VAR 19a4
+objCamDepthHi: Data1 VAR 19a6
 objHasRotation: Data1 VAR 19a8
 objDistance: Data1 VAR 19b0
 objSizeClass: Data1 VAR 19b2
@@ -798,35 +798,35 @@ alongYdepth: Data1 VAR 2d68
 sceneObjects: Data1 VAR 2de8
 sortedObjList: Data1 VAR 3248
 scratchBuf: Data1 VAR 328e
-objDirX: Data1 VAR 42ce
-objDirY: Data1 VAR 42d0
-objDirZ: Data1 VAR 42d2
-rotInputX: Data1 VAR 42d4
+toViewerX: Data1 VAR 42ce
+toViewerZ: Data1 VAR 42d0
+toViewerY: Data1 VAR 42d2
+savedToViewerY: Data1 VAR 42d4
 insideObjectCount: Data1 VAR 42d6
 skipSharedVertices: Data1 VAR 42d8
 vtxLoopEnd: Data1 VAR 42d9
-vtxScale: Data1 VAR 42db
-primBitMasks: Data1 VAR 42de
+vtxModelY: Data1 VAR 42db
+planeBits: Data1 VAR 42de
 primListCount: Data1 VAR 42fe
 planeOrder: Data1 VAR 42ff
 planeHidden: Data1 VAR 4340
-primCoordPtr: Data1 VAR 4360
-primCountPtr: Data1 VAR 4362
-primDataBase: Data1 VAR 4364
-primRunCount: Data1 VAR 4366
-faceVtxCount: Data1 VAR 4367
-vtxSlotPhase: Data1 VAR 4368
-clipVtxA0: Data1 VAR 4369
-clipVtxA1: Data1 VAR 436b
-clipVtxA2: Data1 VAR 436d
-clipVtxA3: Data1 VAR 436f
-clipVtxB0: Data1 VAR 4371
-clipVtxB1: Data1 VAR 4373
-clipVtxB2: Data1 VAR 4375
-clipVtxB3: Data1 VAR 4377
-unusedClipFlag: Data1 VAR 4381
-edgeRunCount: Data1 VAR 4382
-savedPrimVtxScale: Data1 VAR 4383
+nodeOffsets: Data1 VAR 4360
+nodeCounts: Data1 VAR 4362
+nodePrimitives: Data1 VAR 4364
+nodePrimCount: Data1 VAR 4366
+faceEdgeCount: Data1 VAR 4367
+cutEdgeCount: Data1 VAR 4368
+closingX1Lo: Data1 VAR 4369
+closingX1Hi: Data1 VAR 436b
+closingY1Lo: Data1 VAR 436d
+closingY1Hi: Data1 VAR 436f
+closingX2Lo: Data1 VAR 4371
+closingX2Hi: Data1 VAR 4373
+closingY2Lo: Data1 VAR 4375
+closingY2Hi: Data1 VAR 4377
+closingFlags: Data1 VAR 4381
+dotCount: Data1 VAR 4382
+dotModelY: Data1 VAR 4383
 defaultDac: Data1 VAR 4386
 dacValues1: Data1 VAR 43b6
 dacValues: Data1 VAR 44a6
@@ -836,7 +836,7 @@ dacGroundPaletteSrc: Data1 VAR 4866
 sineTableBase: Data1 VAR 4896
 sineTableDelta: Data1 VAR 4898
 sineTable: Data1 VAR 4a98
-clipSwapFlag: Data1 VAR 4c9e
+clipOtherOutcode: Data1 VAR 4c9e
 clipDeltaX: Data1 VAR 4c9f
 clipDeltaY: Data1 VAR 4ca1
 clipHalfDeltaX: Data1 VAR 4ca3
@@ -853,11 +853,11 @@ rasterDeltaX: Data1 VAR 5025
 rasterDeltaY: Data1 VAR 5027
 dirtyRectMinY: Data1 VAR 5029
 dirtyRectMaxY: Data1 VAR 502b
-rasterClipFlags: Data1 VAR 502e
-clipDivisorX: Data1 VAR 502f
-clipDivisorY: Data1 VAR 5031
-clipMidpointX: Data1 VAR 5033
-clipMidpointY: Data1 VAR 5035
+edgeOtherOutcode: Data1 VAR 502e
+edgeDeltaX: Data1 VAR 502f
+edgeDeltaY: Data1 VAR 5031
+edgeHalfDeltaX: Data1 VAR 5033
+edgeHalfDeltaY: Data1 VAR 5035
 cbreakHit: Data1 VAR 5038
 origCBreakSeg: Data1 VAR 5039
 origCBreakOfs: Data1 VAR 503b
@@ -880,68 +880,68 @@ frameTimingAccum: Data1 VAR 505a
 timerTickByte: Data1 VAR 505c
 videoPageDesc: Data1 VAR 505e
 rungLabelOffsets: Data1 VAR 5076
-tapeText0: Data1 VAR 5276
-tapeText1: Data1 VAR 528c
-tapeText2: Data1 VAR 52a2
-tapeText3: Data1 VAR 52b8
-tapeSprite0: Data1 VAR 52ce
-tapeSprite1: Data1 VAR 52ec
-tapeSprite2: Data1 VAR 530a
-tapeSprite3: Data1 VAR 5328
-headingBase: Data1 VAR 5346
-tapeOriginX: Data1 VAR 5347
-tapeCursorBackShift: Data1 VAR 5349
-tapeTickPitch: Data1 VAR 534a
+tapeText: Data1 VAR 5276
+compassText: Data1 VAR 528c
+ladderText: Data1 VAR 52a2
+geeText: Data1 VAR 52b8
+compassScale: Data1 VAR 52ce
+gunSight: Data1 VAR 52ec
+unusedSprite1: Data1 VAR 530a
+unusedSprite2: Data1 VAR 5328
+compassX: Data1 VAR 5346
+tapeBottomY: Data1 VAR 5347
+tapeTicksOffset: Data1 VAR 5349
+tapeLabelRows: Data1 VAR 534a
 tapeScaleShift: Data1 VAR 534c
-speedTapeTickStep: Data1 VAR 534d
-altTapeTickStep: Data1 VAR 534f
-headingPixPerDeg: Data1 VAR 5351
-compassWrapLimit: Data1 VAR 5353
-headingModulus: Data1 VAR 5355
-headingWrapOffset: Data1 VAR 5357
-pitchVtxX0: Data1 VAR 5359
-pitchVtxX1: Data1 VAR 535b
-pitchVtxX2: Data1 VAR 535d
-pitchVtxX3: Data1 VAR 535f
-pitchRungVStep: Data1 VAR 5361
-pitchCenterY: Data1 VAR 5363
-pitchDrawX: Data1 VAR 5364
-pitchDrawY: Data1 VAR 5366
+speedLabelX: Data1 VAR 534d
+altLabelX: Data1 VAR 534f
+compassLabelColumns: Data1 VAR 5351
+compassMaxX: Data1 VAR 5353
+scaleTickColumns: Data1 VAR 5355
+scaleHalfTick: Data1 VAR 5357
+rungLeft: Data1 VAR 5359
+gapLeft: Data1 VAR 535b
+gapRight: Data1 VAR 535d
+rungRight: Data1 VAR 535f
+rungRows: Data1 VAR 5361
+ladderY: Data1 VAR 5363
+ladderCenterX: Data1 VAR 5364
+ladderCenterY: Data1 VAR 5366
 pitchLabelY: Data1 VAR 5368
 pitchLabelX: Data1 VAR 536a
 pitchBlitOfs: Data1 VAR 536c
 pitchClipMaxX: Data1 VAR 536e
 pitchClipMaxY: Data1 VAR 5370
-geeReadoutX: Data1 VAR 5372
+geeX: Data1 VAR 5372
 halfScaleRender: Data1 VAR 5374
-altRemainder: Data1 VAR 5375
-compassScrollIdx: Data1 VAR 5377
+altitudeFeet: Data1 VAR 5375
+compassLabel: Data1 VAR 5377
 compassDrawX: Data1 VAR 5379
-tapeRenderX: Data1 VAR 537b
-compassMarkerPhase: Data1 VAR 537d
-tapePageCounter: Data1 VAR 537e
+tapeTicksRow: Data1 VAR 537b
+compassOffset: Data1 VAR 537d
+tapeLabelsLeft: Data1 VAR 537e
 hudDrawnFlag: Data1 VAR 537f
 speedLabelBuf: Data1 VAR 5380
 speedLabelHi: Data1 VAR 5382
-tapeRenderMode: Data1 VAR 5385
+firstTapeLabel: Data1 VAR 5385
 altLabelBuf: Data1 VAR 5386
 tapeDigitStrip: Data1 VAR 538a
 compassTapeBuf: Data1 VAR 543a
-tapeColumn: Data1 VAR 563e
-tapeChar: Data1 VAR 563f
-tapeCursorX: Data1 VAR 5640
-tapeSegmentCount: Data1 VAR 5642
+ladderLinesDrawn: Data1 VAR 563e
+ladderLineCount: Data1 VAR 563f
+ladderRung: Data1 VAR 5640
+rungsLeft: Data1 VAR 5642
 pitchLabelTable: Data1 VAR 5644
-tapeDrawStr: Data1 VAR 56a0
-tapeDrawStrY: Data1 VAR 56a2
-tapeRollOfsB0: Data1 VAR 56a4
-tapeRollOfsB1: Data1 VAR 56a6
-tapeRollOfsB2: Data1 VAR 56a8
-tapeRollOfsB3: Data1 VAR 56aa
-tapeRollOfsA0: Data1 VAR 56ac
-tapeRollOfsA1: Data1 VAR 56ae
-tapeRollOfsA2: Data1 VAR 56b0
-tapeRollOfsA3: Data1 VAR 56b2
+ladderLabelStart: Data1 VAR 56a0
+ladderLabelEnd: Data1 VAR 56a2
+leftLabelX: Data1 VAR 56a4
+leftLabelY: Data1 VAR 56a6
+leftLowLabelX: Data1 VAR 56a8
+leftLowLabelY: Data1 VAR 56aa
+rightLabelX: Data1 VAR 56ac
+rightLabelY: Data1 VAR 56ae
+rightLowLabelX: Data1 VAR 56b0
+rightLowLabelY: Data1 VAR 56b2
 joyData: Data1 VAR 56b4
 joyAxes: Data1 VAR 56e4
 joyRawX: Data1 VAR 56e8

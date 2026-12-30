@@ -4,11 +4,9 @@
  * Functional C port of the hand-written keyboard IRQ handler in egkbd.asm
  * (seg003: setInt9Handler / restoreInt9Handler / kbdInt9Handler). It hooks INT 09h
  * and turns the arrow / numeric-keypad keys into a virtual analog stick:
- * it writes the raw axes to joyRawX (pitch, up/down) and joyRawY (roll,
- * left/right), which stepFlightModel (egflight.c) reads when no real joystick
- * is configured, scales by kbdSensitivity, and stores in joyAxes[]. Without
- * this handler the noasm build left joyRawX/Y pinned at centre (0x80), so the
- * plane could not be flown from the keyboard.
+ * it writes the raw axes to joyRawX (roll, left/right) and joyRawY (pitch,
+ * up/down), which stepFlightModel (egflight.c) reads when no real joystick
+ * is configured, scales by kbdSensitivity, and stores in joyAxes[].
  *
  * The handler still chains to the original BIOS INT 09h so ordinary keystrokes
  * reach the BIOS buffer: stepFlightModel's command dispatch reads them via
@@ -28,17 +26,21 @@
 #include <dos.h>
 
 /* The virtual stick's raw axes, 80h in the middle */
-uint8 joyRawX = 0; /* pitch */
-uint8 joyRawY = 0; /* roll */
+uint8 joyRawX = 0; /* roll */
+uint8 joyRawY = 0; /* pitch */
 
-/* Keyboard scancode -> direction-key bitmask table. Indexed by (scancode & 0x7f) - 0x29, range 0..0x28.
- * bit0 = Left, bit1 = Right, bit2 = Up, bit3 = Down (0x80 = centre key, no
- * direction). The non-zero entries are the numeric-keypad / arrow scancodes. */
+/* What each key does, by its scan code - 0x29: bit 0 up, bit 1 down, bit 2 left, bit 3 right.
+ * 0x80 is the 5 of the keypad, which centers the stick. */
+/* clang-format off */
 static uint8 kbdDirKeyTable[41] = {
-    1, 0, 4,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, /* 27 zero entries (idx 3..29) */
-    5, 1, 9, 2, 4, 0x80, 8, 8, 6, 2, 0x0A};
+    /* 0x29 */ 1, 0, 4, 0, 0, 0, 0,
+    /* 0x30 */ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    /* 0x40 */ 0, 0, 0, 0, 0, 0, 0,
+    /* 0x47 */ 5, 1, 9, 2,    /* Home, up, PgUp, - */
+    /* 0x4B */ 4, 0x80, 8, 8, /* left, 5, right, + */
+    /* 0x4F */ 6, 2, 0x0A     /* End, down, PgDn */
+};
+/* clang-format on */
 
 /* ISR-private state. */
 static uint8 kbdActiveScan = 0;   /* direction mask of the held key */
@@ -71,9 +73,7 @@ static void interrupt FAR kbdInt9Handler(void) {
      * @@delayKey that does `dec ah` BEFORE storing, so the E0 case (ah=1) leaves
      * the skip counter at 0 — it skips NOTHING; the prefix is remembered only via
      * kbdPrevScan so the following byte is processed as the real key. The E1 case
-     * (ah=3) leaves 2. Setting the E0 counter to 1 here (as the first cut did)
-     * skipped the next scancode — the real extended-arrow key and, critically, its
-     * RELEASE — so the stick never recentred and keys felt stuck. */
+     * (ah=3) leaves 2. */
     if (scan == 0xE0) {
         goto flush;
     }
@@ -119,10 +119,10 @@ processKey:
     kbdLastDirKey = mask;
     bl = (uint8)(0x80 - bh);
     bh = (uint8)(bh + 0x80);
-    if (mask & 1) joyRawY = bl; /* left  */
-    if (mask & 2) joyRawY = bh; /* right */
-    if (mask & 4) joyRawX = bl; /* up    */
-    if (mask & 8) joyRawX = bh; /* down  */
+    if (mask & 1) joyRawY = bl; /* up    */
+    if (mask & 2) joyRawY = bh; /* down  */
+    if (mask & 4) joyRawX = bl; /* left  */
+    if (mask & 8) joyRawX = bh; /* right */
     kbdLastTick = biosw[0x6C / 2];
 
 flush:

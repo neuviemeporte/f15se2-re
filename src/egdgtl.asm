@@ -22,9 +22,9 @@ _loadF15DgtlBin proc near
     mov bx, ax
     sub bx, 2
     cmp bx, 0FFFh
-    jbe short loc_102F5
+    jbe short allocate
     mov bx, 0FFFh
-loc_102F5:
+allocate:
     mov _allocSize, bx
     mov ah, 48h
     int 21h ;DOS - 2+ - ALLOCATE MEMORY

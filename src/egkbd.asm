@@ -14,19 +14,14 @@ kbdLastTick dw 0
 kbdPrevScan db 0
 kbdLastDirKey db 0
 kbdDelayCounter db 0
-; directions of the keys from scan code 29h: 1 left, 2 right, 4 up, 8 down
+; directions of the keys from scan code 29h: 1 up, 2 down, 4 left, 8 right
 kbdDirKeyTable db 1, 0, 4, 27 dup(0), 5, 1, 9, 2, 4, 80h, 8, 8, 6, 2, 0Ah
 _DATA ENDS
 _BSS SEGMENT WORD PUBLIC 'BSS'
 _BSS ENDS
 
-; kbdInt9Handler writes the keyboard virtual-stick RAW axes to joyRawX/joyRawY
-; (DGROUP 0x56e8/0x56e9), which setInt9Handler initializes to center (0x80).
-; stepFlightModel's keyboard path reads them, scales by kbdSensitivity,
-; and writes the result to joyAxes (0x56e4/0x56e5), which the stick dot
-; (renderHudFrame/egtacmap) displays. Writing 0x56e4/0x56e5 here directly let
-; stepFlightModel overwrite the deflection with a centered value -> the stick
-; only reacted intermittently. joyRawX=Up/Down (pitch), joyRawY=Left/Right.
+; kbdInt9Handler sets joyRawX (left and right) and joyRawY (up and down), with 80h
+; as the center. stepFlightModel scales them by kbdSensitivity into joyAxes.
 PUBLIC _joyRawX
 PUBLIC _joyRawY
 PUBLIC kbdActiveScan
@@ -163,21 +158,21 @@ kbdInt9Handler proc near
     sub bl, bh
     add bh, 80h
     test al, 1
-    jz short @@noLeft
-    mov byte ptr [_joyRawY], bl
-@@noLeft:
-    test al, 2
-    jz short @@noRight
-    mov byte ptr [_joyRawY], bh
-@@noRight:
-    test al, 4
     jz short @@noUp
-    mov byte ptr [_joyRawX], bl
+    mov byte ptr [_joyRawY], bl
 @@noUp:
-    test al, 8
+    test al, 2
     jz short @@noDown
-    mov byte ptr [_joyRawX], bh
+    mov byte ptr [_joyRawY], bh
 @@noDown:
+    test al, 4
+    jz short @@noLeft
+    mov byte ptr [_joyRawX], bl
+@@noLeft:
+    test al, 8
+    jz short @@noRight
+    mov byte ptr [_joyRawX], bh
+@@noRight:
     mov bx, es:6Ch
     mov kbdLastTick, bx
     jmp short @@flushKbd

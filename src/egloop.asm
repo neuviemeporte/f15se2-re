@@ -38,9 +38,9 @@ gameMainLoop proc near
     call _renderView
     call _renderHudFrame
     cmp _curViewNo, 0
-    jnz short loc_13C59
+    jnz short updateScreenEffects
     call far ptr _drawHudTapesFar
-loc_13C59:
+updateScreenEffects:
     mov bx, 0
     mov ax, _hudBottomY
     call far ptr _gfx_dacAnimate

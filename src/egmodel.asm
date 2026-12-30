@@ -1,4 +1,21 @@
 ; egmodel.asm - rotates, projects and draws the models of the 3D view
+;
+; A model has these parts, one after the other:
+;   planes        the planes of its faces, see findVisiblePlanes in egscene.asm
+;   vertices      see transformVertices
+;   edges         pairs of vertices, see projectModelEdges
+;   display list  the faces and lines to draw, see drawDisplayList
+;
+; Vertices, edges and lines start with a mask, with a bit for each plane that they
+; belong to. When all of those planes face away from the viewer, they are skipped.
+;
+; A position in a model is x, y and z, with z for the height. In camera space X is
+; to the right, Y is up, and depth is ahead. Those have 32 bits, 16 of them below
+; the point.
+;
+; Sines, cosines and the entries of matrices have 15 bits below the point. After an
+; IMUL with one of those, a shift of DX:AX to the left puts the whole part of the
+; product in DX.
 .MODEL large
 
 EXTRN _objectPointXSlots:byte
@@ -34,12 +51,12 @@ PUBLIC cutAtNearPlane
 PUBLIC drawModelDisplayList
 PUBLIC drawModelDot
 PUBLIC drawModelDots
-PUBLIC drawPrimitiveEdges
+PUBLIC addEdgeToSpans
 PUBLIC multiplyMatrix3x3
 PUBLIC multiplyMatrix3x3Far
 PUBLIC projectModelEdges
 PUBLIC projectModelEdgesFar
-PUBLIC renderPrimitiveCommand
+PUBLIC drawPrimitive
 PUBLIC drawDisplayList
 PUBLIC testVisibilityMask
 PUBLIC rotateSharedVertices
@@ -51,12 +68,12 @@ PUBLIC _buildRotationMatrix
 PUBLIC _buildRotationMatrixFar
 PUBLIC _cutAtNearPlane
 PUBLIC _drawModelDisplayList
-PUBLIC _drawPrimitiveEdges
+PUBLIC _addEdgeToSpans
 PUBLIC _multiplyMatrix3x3
 PUBLIC _multiplyMatrix3x3Far
 PUBLIC _projectModelEdges
 PUBLIC _projectModelEdgesFar
-PUBLIC _renderPrimitiveCommand
+PUBLIC _drawPrimitive
 PUBLIC _drawDisplayList
 PUBLIC _testVisibilityMask
 PUBLIC _rotateSharedVertices
@@ -70,10 +87,10 @@ PUBLIC _objTransform
 PUBLIC _vtxScratch
 PUBLIC _objCamXLo
 PUBLIC _objCamXHi
-PUBLIC _camTransXLo
-PUBLIC _camTransXHi
-PUBLIC _camTransYLo
-PUBLIC _camTransYHi
+PUBLIC _objCamYLo
+PUBLIC _objCamYHi
+PUBLIC _objCamDepthLo
+PUBLIC _objCamDepthHi
 PUBLIC _objHasRotation
 PUBLIC _objDistance
 PUBLIC _objSizeClass
@@ -116,35 +133,35 @@ PUBLIC alongYdepth
 PUBLIC sceneObjects
 PUBLIC sortedObjList
 PUBLIC _scratchBuf
-PUBLIC _objDirX
-PUBLIC _objDirY
-PUBLIC _objDirZ
-PUBLIC _rotInputX
+PUBLIC _toViewerX
+PUBLIC _toViewerZ
+PUBLIC _toViewerY
+PUBLIC _savedToViewerY
 PUBLIC _insideObjectCount
 PUBLIC _skipSharedVertices
 PUBLIC _vtxLoopEnd
-PUBLIC vtxScale
-PUBLIC primBitMasks
+PUBLIC vtxModelY
+PUBLIC planeBits
 PUBLIC primListCount
 PUBLIC planeOrder
 PUBLIC planeHidden
-PUBLIC _primCoordPtr
-PUBLIC _primCountPtr
-PUBLIC _primDataBase
-PUBLIC _primRunCount
-PUBLIC _faceVtxCount
-PUBLIC _vtxSlotPhase
-PUBLIC clipVtxA0
-PUBLIC clipVtxA1
-PUBLIC clipVtxA2
-PUBLIC clipVtxA3
-PUBLIC clipVtxB0
-PUBLIC clipVtxB1
-PUBLIC clipVtxB2
-PUBLIC clipVtxB3
-PUBLIC _unusedClipFlag
-PUBLIC _edgeRunCount
-PUBLIC _savedPrimVtxScale
+PUBLIC _nodeOffsets
+PUBLIC _nodeCounts
+PUBLIC _nodePrimitives
+PUBLIC _nodePrimCount
+PUBLIC _faceEdgeCount
+PUBLIC _cutEdgeCount
+PUBLIC closingX1Lo
+PUBLIC closingX1Hi
+PUBLIC closingY1Lo
+PUBLIC closingY1Hi
+PUBLIC closingX2Lo
+PUBLIC closingX2Hi
+PUBLIC closingY2Lo
+PUBLIC closingY2Hi
+PUBLIC _closingFlags
+PUBLIC _dotCount
+PUBLIC _dotModelY
 
 .DATA
 
@@ -156,10 +173,10 @@ _objTransform dw 4 dup(0)
 _vtxScratch label word
 _objCamXLo dw 0
 _objCamXHi dw 0
-_camTransXLo dw 0
-_camTransXHi dw 0
-_camTransYLo dw 0
-_camTransYHi dw 0
+_objCamYLo dw 0
+_objCamYHi dw 0
+_objCamDepthLo dw 0
+_objCamDepthHi dw 0
 _objHasRotation dw 0
     dw 3 dup(0) ; not used
 _objDistance dw 0
@@ -185,18 +202,18 @@ _modelWidePlaneMasks dw 0
 _visiblePlanesLo dw 0
 _visiblePlanesHi dw 0
 _spinAngle dw 0
-; Four arrays with one entry of 32 bits for each vertex. The third holds the depth,
-; or the numerator and denominator of a projection.
+; The vertices of the model: their place in camera space and on the screen, with one
+; entry of 32 bits for each. The last one, NEAR_CUT_VTX, is for cutAtNearPlane.
 vtxCamX dw 242 dup(0)
 vtxCamY dw 242 dup(0)
 vtxDepth dw 242 dup(0)
 vtxScreenX dw 242 dup(0)
 vtxScreenY dw 242 dup(0)
-; vertices shared by the primitives of a model
+; Vertices shared by the models of the region, rotated but not moved
 sharedVtxX dw 300 dup(0)
 sharedVtxY dw 300 dup(0)
 sharedVtxDepth dw 300 dup(0)
-; view matrix times each value of the coordinate tables of the model
+; The view matrix times each value in the tables of coordinates that those use
 alongXx dw 64 dup(0)
 alongXy dw 64 dup(0)
 alongXdepth dw 64 dup(0)
@@ -211,39 +228,72 @@ sceneObjects db 35 * 32 dup(0)
 sortedObjList dw 35 dup(0)
 ; the edges of the model being drawn, 26 bytes each. Also the file buffer while loading.
 _scratchBuf db 4160 dup(0)
-; a point, rotated
-_objDirX dw 0
-_objDirY dw 0
-_objDirZ dw 0
-_rotInputX dw 0
+; The position of the viewer from the object, turned to how the model is stored
+_toViewerX dw 0
+_toViewerZ dw 0
+_toViewerY dw 0
+_savedToViewerY dw 0
 _insideObjectCount dw 0
 _skipSharedVertices db 0
 _vtxLoopEnd dw 0
-vtxScale dw 0
+vtxModelY dw 0 ; y of the vertex being transformed
     db 0 ; not used
-primBitMasks dw 1, 2, 4, 8, 10h, 20h, 40h, 80h
+; The bit of a plane in visiblePlanesLo or visiblePlanesHi
+planeBits dw 1, 2, 4, 8, 10h, 20h, 40h, 80h
     dw 100h, 200h, 400h, 800h, 1000h, 2000h, 4000h, 8000h
 primListCount db 0
 planeOrder db 65 dup(0) ; the planes from back to front, see sortModelPlanes
 planeHidden db 32 dup(0) ; 0 for each plane that faces the viewer, 0FFh for the others
-_primCoordPtr dw 0
-_primCountPtr dw 0
-_primDataBase dw 0
-_primRunCount db 0
-_faceVtxCount db 0
-_vtxSlotPhase db 0
-clipVtxA0 dw 0
-clipVtxA1 dw 0
-clipVtxA2 dw 0
-clipVtxA3 dw 0
-clipVtxB0 dw 0
-clipVtxB1 dw 0
-clipVtxB2 dw 0
-clipVtxB3 dw 0
+; The parts of the tree in a display list
+_nodeOffsets dw 0
+_nodeCounts dw 0
+_nodePrimitives dw 0
+_nodePrimCount db 0 ; left to draw for this plane
+_faceEdgeCount db 0 ; left to do for this face
+_cutEdgeCount db 0 ; how many of them are cut at the near plane
+; An edge between the places where two others are cut, like those in scratchBuf
+closingX1Lo dw 0
+closingX1Hi dw 0
+closingY1Lo dw 0
+closingY1Hi dw 0
+closingX2Lo dw 0
+closingX2Hi dw 0
+closingY2Lo dw 0
+closingY2Hi dw 0
     db 8 dup(0) ; not used
-_unusedClipFlag db 0
-_edgeRunCount db 0
-_savedPrimVtxScale dw 0
+_closingFlags db 0
+_dotCount db 0
+_dotModelY dw 0
+
+; An edge in scratchBuf, see EDGE_X1 in egclip.asm
+EDGE_X1 equ 0
+EDGE_Y1 equ 4
+EDGE_OUTSIDE_Y1 equ 6
+EDGE_X2 equ 8
+EDGE_Y2 equ 0Ch
+EDGE_OUTSIDE_Y2 equ 0Eh
+EDGE_CUT_X equ 10h ; with EDGE_NEAR_CUT, where on the screen that is, in 32 bits
+EDGE_CUT_Y equ 14h
+EDGE_FLAGS equ 18h
+EDGE_SIZE equ 1Ah
+
+EDGE_HIDDEN equ 80h ; no part is inside the window
+EDGE_NEAR_CUT equ 40h ; one end is behind the viewer
+EDGE_SIDE1 equ 20h ; the first end was clipped to another row
+EDGE_SIDE2 equ 10h ; the second end was
+
+NEAR_CUT_VTX equ 120 * 4
+SHARED_VERTICES equ 80h ; in the number of vertices of a model
+DISPLAY_TREE equ 0FFh ; instead of the number of primitives
+PRIM_FACE equ 1 ; in the lowest two bits of a primitive
+NO_COLOR equ 0FFh ; of a face that isn't drawn
+
+; Points of a point cloud get darker with the distance
+DOT_FAR equ 5000
+DOT_MIDDLE equ 2500
+COLOR_GRAY equ 7
+COLOR_DARKGRAY equ 8
+COLOR_WHITE equ 15
 
 seg001 segment word public 'CODE'
     assume cs:seg001
@@ -258,6 +308,7 @@ EXTRN rasterizeEdge:near
 EXTRN clampScanlineSpan:near
 EXTRN clipToWindow:near
 
+; void far rotateSharedVerticesFar(void)
 rotateSharedVerticesFar proc far
     PUSH BP
     PUSH SI
@@ -269,7 +320,8 @@ rotateSharedVerticesFar proc far
     RETF
 rotateSharedVerticesFar endp
 
-transformVertexListThunk proc near
+; transformVertices with modelStreamPtr. Not used.
+transformVerticesThunk proc near
     PUSH BP
     PUSH SI
     PUSH DI
@@ -280,112 +332,129 @@ transformVertexListThunk proc near
     POP SI
     POP BP
     RET
-transformVertexListThunk endp
+transformVerticesThunk endp
 
+; Rotate the vertices that the models of the region share. Once per frame, so that
+; for each object only its position has to be added.
+;
+; The coordinates of the vertices are numbers of entries in three small tables. So
+; this first multiplies each entry by its three entries of the matrix. After that,
+; a vertex takes 6 additions, and not 9 multiplications.
+;
+; In:   viewRotMatrix, sharedVertexCount and the tables
+; Out:  sharedVtxX, sharedVtxY, sharedVtxDepth
+; Uses: all registers
 rotateSharedVertices proc near
-    CMP WORD PTR [_sharedVertexCount],BYTE PTR +0x0
-    JNZ short loc_0DFC
+    CMP WORD PTR [_sharedVertexCount],0
+    JNZ short multiplyTables
     RET
-loc_0DFC:
+
+multiplyTables:
     MOV BX,[_coordCountX]
     DEC BX
     SHL BX,1
     MOV DI,BX
     SHL DI,1
-loc_0E07:
-    MOV CX,[BX + offset _pointVertPoolOfX]
+multiplyX:
+    MOV CX,[BX+offset _pointVertPoolOfX]
     MOV AX,[_viewRotMatrix]
-    IMUL CX
+    IMUL WORD PTR CX
     SHL AX,1
     RCL DX,1
     MOV [DI+offset DGROUP:alongXx],AX
     MOV [DI+offset DGROUP:alongXx+2],DX
     MOV AX,[_viewRotMatrix+2]
-    IMUL CX
+    IMUL WORD PTR CX
     SHL AX,1
     RCL DX,1
     MOV [DI+offset DGROUP:alongXy],AX
     MOV [DI+offset DGROUP:alongXy+2],DX
     MOV AX,[_viewRotMatrix+4]
-    IMUL CX
+    IMUL WORD PTR CX
     SHL AX,1
     RCL DX,1
     MOV [DI+offset DGROUP:alongXdepth],AX
     MOV [DI+offset DGROUP:alongXdepth+2],DX
-    SUB DI,BYTE PTR +0x4
-    SUB BX,BYTE PTR +0x2
-    JNS short loc_0E07
+    SUB DI,4
+    SUB BX,2
+    JNS short multiplyX
+
     MOV BX,[_coordCountZ]
     DEC BX
     SHL BX,1
     MOV DI,BX
     SHL DI,1
-loc_0E51:
-    MOV CX,[BX + offset _pointVertPoolOfZ]
+multiplyZ:
+    MOV CX,[BX+offset _pointVertPoolOfZ]
     MOV AX,[_viewRotMatrix+6]
-    IMUL CX
+    IMUL WORD PTR CX
     SHL AX,1
     RCL DX,1
     MOV [DI+offset DGROUP:alongZx],AX
     MOV [DI+offset DGROUP:alongZx+2],DX
     MOV AX,[_viewRotMatrix+8]
-    IMUL CX
+    IMUL WORD PTR CX
     SHL AX,1
     RCL DX,1
     MOV [DI+offset DGROUP:alongZy],AX
     MOV [DI+offset DGROUP:alongZy+2],DX
-    MOV AX,[_viewRotMatrix+0Ah]
-    IMUL CX
+    MOV AX,[_viewRotMatrix+10]
+    IMUL WORD PTR CX
     SHL AX,1
     RCL DX,1
     MOV [DI+offset DGROUP:alongZdepth],AX
     MOV [DI+offset DGROUP:alongZdepth+2],DX
-    SUB DI,BYTE PTR +0x4
-    SUB BX,BYTE PTR +0x2
-    JNS short loc_0E51
+    SUB DI,4
+    SUB BX,2
+    JNS short multiplyZ
+
     MOV BX,[_coordCountY]
     DEC BX
     SHL BX,1
     MOV DI,BX
     SHL DI,1
-loc_0E9B:
-    MOV CX,[BX + offset _pointVertPoolOfY]
-    MOV AX,[_viewRotMatrix+0Ch]
-    IMUL CX
+multiplyY:
+    MOV CX,[BX+offset _pointVertPoolOfY]
+    MOV AX,[_viewRotMatrix+12]
+    IMUL WORD PTR CX
     SHL AX,1
     RCL DX,1
     MOV [DI+offset DGROUP:alongYx],AX
     MOV [DI+offset DGROUP:alongYx+2],DX
-    MOV AX,[_viewRotMatrix+0Eh]
-    IMUL CX
+    MOV AX,[_viewRotMatrix+14]
+    IMUL WORD PTR CX
     SHL AX,1
     RCL DX,1
     MOV [DI+offset DGROUP:alongYy],AX
     MOV [DI+offset DGROUP:alongYy+2],DX
-    MOV AX,[_viewRotMatrix+10h]
-    IMUL CX
+    MOV AX,[_viewRotMatrix+16]
+    IMUL WORD PTR CX
     SHL AX,1
     RCL DX,1
     MOV [DI+offset DGROUP:alongYdepth],AX
     MOV [DI+offset DGROUP:alongYdepth+2],DX
-    SUB DI,BYTE PTR +0x4
-    SUB BX,BYTE PTR +0x2
-    JNS short loc_0E9B
+    SUB DI,4
+    SUB BX,2
+    JNS short multiplyY
+
+; Add up the three parts of each vertex, from the last to the first
     MOV SI,[_sharedVertexCount]
     DEC SI
-loc_0EDF:
-    MOV BX,[SI + offset _objectPointXSlots]
+nextSharedVertex:
+    MOV BX,[SI+offset _objectPointXSlots]
     AND BX,0FFh
     SHL BX,1
     SHL BX,1
-    MOV DI,[SI + offset _objectPointYSlots]
+    MOV DI,[SI+offset _objectPointYSlots]
     AND DI,0FFh
     SHL DI,1
     SHL DI,1
-    MOV BP,[SI + offset _objectPointZSlots]
+    MOV BP,[SI+offset _objectPointZSlots]
     AND BP,0FFh
     SHL BP,1
     SHL BP,1
+
+; An LES loads 32 bits at once, with the high word in ES
     LES AX,DWORD PTR [BX+offset DGROUP:alongXx]
     MOV DX,ES
     LES CX,DWORD PTR [BP+offset DGROUP:alongZx]
@@ -427,53 +496,56 @@ loc_0EDF:
     SHR SI,1
     SHR SI,1
     DEC SI
-    JS short loc_0F77
-    JMP near ptr loc_0EDF
-loc_0F77:
+    JS short sharedVerticesDone
+    JMP near ptr nextSharedVertex
+sharedVerticesDone:
     RET
 rotateSharedVertices endp
 
-loc_0F78:
+; The part of transformVertices for shared vertices with skipSharedVertices, when
+; they haven't been rotated yet: get their coordinates from the tables.
+transformPoolVertices:
     MOV BL,AL
-    AND BX,BYTE PTR +0x7f
+    AND BX,7Fh
     SHL BX,1
     SHL BX,1
     MOV [_vtxLoopEnd],BX
-    MOV BX,0FFFCh
-loc_0F88:
-    ADD BX,BYTE PTR +0x4
+    MOV BX,-4
+nextPoolVertex:
+    ADD BX,4
     CMP BX,[_vtxLoopEnd]
-    JL short loc_0F92
+    JL short readPoolVertex
     RET
-loc_0F92:
+readPoolVertex:
     CALL testVisibilityMask
     INC SI
     OR AX,AX
-    JZ short loc_0F88
+    JZ short nextPoolVertex
     MOV BP,[ES:SI-1h]
     AND BP,0FFh
-    MOV AL,[BP + offset _objectPointZSlots]
+    MOV AL,[BP+offset _objectPointZSlots]
     SUB AH,AH
     SHL AX,1
     MOV BP,AX
-    MOV CX,[BP + offset _pointVertPoolOfZ]
+    MOV CX,[BP+offset _pointVertPoolOfZ]
     MOV BP,[ES:SI-1h]
     AND BP,0FFh
-    MOV AL,[BP + offset _objectPointYSlots]
+    MOV AL,[BP+offset _objectPointYSlots]
     SUB AH,AH
     SHL AX,1
     MOV BP,AX
-    MOV AX,[BP + offset _pointVertPoolOfY]
-    MOV [vtxScale],AX
+    MOV AX,[BP+offset _pointVertPoolOfY]
+    MOV [vtxModelY],AX
     MOV BP,[ES:SI-1h]
     AND BP,0FFh
-    MOV AL,[BP + offset _objectPointXSlots]
+    MOV AL,[BP+offset _objectPointXSlots]
     SUB AH,AH
     SHL AX,1
     MOV BP,AX
-    MOV BP,[BP + offset _pointVertPoolOfX]
+    MOV BP,[BP+offset _pointVertPoolOfX]
+
     PUSH SI
-    MOV AX,[vtxScale]
+    MOV AX,[vtxModelY]
     IMUL WORD PTR [modelViewMatrix+12]
     MOV DI,DX
     MOV SI,AX
@@ -491,7 +563,8 @@ loc_0F92:
     ADC DI,[_objCamXHi]
     MOV [BX+offset DGROUP:vtxCamX],SI
     MOV [BX+offset DGROUP:vtxCamX+2],DI
-    MOV AX,[vtxScale]
+
+    MOV AX,[vtxModelY]
     IMUL WORD PTR [modelViewMatrix+14]
     MOV DI,DX
     MOV SI,AX
@@ -505,11 +578,12 @@ loc_0F92:
     ADC DI,DX
     SHL SI,1
     RCL DI,1
-    ADD SI,[_camTransXLo]
-    ADC DI,[_camTransXHi]
+    ADD SI,[_objCamYLo]
+    ADC DI,[_objCamYHi]
     MOV [BX+offset DGROUP:vtxCamY],SI
     MOV [BX+offset DGROUP:vtxCamY+2],DI
-    MOV AX,[vtxScale]
+
+    MOV AX,[vtxModelY]
     IMUL WORD PTR [modelViewMatrix+16]
     MOV DI,DX
     MOV SI,AX
@@ -523,31 +597,34 @@ loc_0F92:
     ADC DI,DX
     SHL SI,1
     RCL DI,1
-    ADD SI,[_camTransYLo]
-    ADC DI,[_camTransYHi]
+    ADD SI,[_objCamDepthLo]
+    ADC DI,[_objCamDepthHi]
     MOV [BX+offset DGROUP:vtxDepth],SI
     MOV [BX+offset DGROUP:vtxDepth+2],DI
     CALL projectVertexToScreen
     POP SI
-    JMP near ptr loc_0F88
-loc_107A:
-    JMP near ptr loc_0F78
-loc_107D:
+    JMP near ptr nextPoolVertex
+
+jumpPoolVertices:
+    JMP near ptr transformPoolVertices
+
+; The part of transformVertices for shared vertices: add the position of the object
+; to what rotateSharedVertices has made of them. CX is the number that is left.
+transformSharedVertices:
     CMP BYTE PTR [_skipSharedVertices],0h
-    JNZ short loc_107A
+    JNZ short jumpPoolVertices
     MOV CL,AL
-    AND CX,BYTE PTR +0x7f
+    AND CX,7Fh
     SUB BX,BX
-loc_108B:
+nextSharedRef:
     CALL testVisibilityMask
-    JNZ short loc_1097
+    JNZ short projectSharedRef
     INC SI
-    ADD BX,BYTE PTR +0x4
-    LOOP short loc_108B
+    ADD BX,4
+    LOOP short nextSharedRef
     RET
-loc_1097:
-    db 026h
-    LODSB
+projectSharedRef:
+    LODS BYTE PTR ES:[SI]
     SUB AH,AH
     SHL AX,1
     SHL AX,1
@@ -558,16 +635,16 @@ loc_1097:
     MOV AX,[_objCamXHi]
     ADC AX,[DI+offset DGROUP:sharedVtxX+2]
     MOV [BX+offset DGROUP:vtxCamX+2],AX
-    MOV AX,[_camTransXLo]
+    MOV AX,[_objCamYLo]
     ADD AX,[DI+offset DGROUP:sharedVtxY]
     MOV [BX+offset DGROUP:vtxCamY],AX
-    MOV AX,[_camTransXHi]
+    MOV AX,[_objCamYHi]
     ADC AX,[DI+offset DGROUP:sharedVtxY+2]
     MOV [BX+offset DGROUP:vtxCamY+2],AX
-    MOV AX,[_camTransYLo]
+    MOV AX,[_objCamDepthLo]
     ADD AX,[DI+offset DGROUP:sharedVtxDepth]
     MOV [BX+offset DGROUP:vtxDepth],AX
-    MOV AX,[_camTransYHi]
+    MOV AX,[_objCamDepthHi]
     ADC AX,[DI+offset DGROUP:sharedVtxDepth+2]
     MOV [BX+offset DGROUP:vtxDepth+2],AX
     PUSH CX
@@ -575,37 +652,53 @@ loc_1097:
     CALL projectVertexToScreen
     POP SI
     POP CX
-    ADD BX,BYTE PTR +0x4
-    LOOP short loc_108B
+    ADD BX,4
+    LOOP short nextSharedRef
     RET
+
+; Read the vertices of a model, and project the ones that are visible.
+;
+; In:   ES:SI   the number of vertices. Then for each one a mask, and its x, y and z.
+;               Or, if SHARED_VERTICES is added to the number, a mask and a byte
+;               with the number of a shared vertex.
+;       modelViewMatrix, objCamX, objCamY, objCamDepth
+; Out:  ES:SI   the byte after the vertices
+;       vtxCamX, vtxCamY, vtxDepth, vtxScreenX, vtxScreenY
+; Uses: AX BX CX DX BP DI
+;
+; BX is the number of the vertex * 4. The vertex is rotated and then moved, with
+; x, y and z in BP, vtxModelY and CX:
+;   camera X = matrix[0] * x + matrix[3] * z + matrix[6] * y + objCamX
+;   camera Y = matrix[1] * x + matrix[4] * z + matrix[7] * y + objCamY
+;   depth    = matrix[2] * x + matrix[5] * z + matrix[8] * y + objCamDepth
 transformVertices proc near
-    db 026h
-    LODSB
-    TEST AL,80h
-    JNZ short loc_107D
+    LODS BYTE PTR ES:[SI]
+    TEST AL,SHARED_VERTICES
+    JNZ short transformSharedVertices
     TEST AL,7Fh
-    JZ short loc_1113
+    JZ short verticesDone
     MOV BL,AL
-    AND BX,BYTE PTR +0x7f
+    AND BX,7Fh
     SHL BX,1
     SHL BX,1
     MOV [_vtxLoopEnd],BX
-    MOV BX,0FFFCh
-loc_110A:
-    ADD BX,BYTE PTR +0x4
+    MOV BX,-4
+nextVertex:
+    ADD BX,4
     CMP BX,[_vtxLoopEnd]
-    JL short loc_1114
-loc_1113:
+    JL short readVertex
+verticesDone:
     RET
-loc_1114:
+readVertex:
     CALL testVisibilityMask
-    ADD SI,BYTE PTR +0x6
+    ADD SI,6
     OR AX,AX
-    JZ short loc_110A
+    JZ short nextVertex
     MOV BP,[ES:SI-6h]
     MOV CX,[ES:SI-2h]
     MOV AX,[ES:SI-4h]
-    MOV [vtxScale],AX
+    MOV [vtxModelY],AX
+
     PUSH SI
     IMUL WORD PTR [modelViewMatrix+12]
     MOV DI,DX
@@ -624,7 +717,8 @@ loc_1114:
     ADC DI,[_objCamXHi]
     MOV [BX+offset DGROUP:vtxCamX],SI
     MOV [BX+offset DGROUP:vtxCamX+2],DI
-    MOV AX,[vtxScale]
+
+    MOV AX,[vtxModelY]
     IMUL WORD PTR [modelViewMatrix+14]
     MOV DI,DX
     MOV SI,AX
@@ -638,11 +732,12 @@ loc_1114:
     ADC DI,DX
     SHL SI,1
     RCL DI,1
-    ADD SI,[_camTransXLo]
-    ADC DI,[_camTransXHi]
+    ADD SI,[_objCamYLo]
+    ADC DI,[_objCamYHi]
     MOV [BX+offset DGROUP:vtxCamY],SI
     MOV [BX+offset DGROUP:vtxCamY+2],DI
-    MOV AX,[vtxScale]
+
+    MOV AX,[vtxModelY]
     IMUL WORD PTR [modelViewMatrix+16]
     MOV DI,DX
     MOV SI,AX
@@ -656,19 +751,22 @@ loc_1114:
     ADC DI,DX
     SHL SI,1
     RCL DI,1
-    ADD SI,[_camTransYLo]
-    ADC DI,[_camTransYHi]
+    ADD SI,[_objCamDepthLo]
+    ADC DI,[_objCamDepthHi]
     MOV [BX+offset DGROUP:vtxDepth],SI
     MOV [BX+offset DGROUP:vtxDepth+2],DI
     CALL projectVertexToScreen
     POP SI
-    JMP near ptr loc_110A
+    JMP near ptr nextVertex
 transformVertices endp
 
-    db 000h
+    db 0                        ; padding
+
+; void far projectModelEdgesFar(void)
+; projectModelEdges with modelStreamPtr
 projectModelEdgesFar proc far
-    db 055h
-    db 056h
+    PUSH BP
+    PUSH SI
     PUSH DI
     LES SI,DWORD PTR [_modelStreamPtr]
     CALL projectModelEdges
@@ -679,92 +777,112 @@ projectModelEdgesFar proc far
     RETF
 projectModelEdgesFar endp
 
+; Read the edges of a model, and clip the ones that are visible to the window.
+;
+; In:   ES:SI   the number of edges. Then for each one a mask, and two bytes with
+;               the numbers of its vertices.
+;       vtxScreenX, vtxScreenY, vtxDepth
+; Out:  ES:SI   the byte after the edges
+;       scratchBuf  an edge for each, see EDGE_X1
+; Uses: AX BX CX DX BP DI
 projectModelEdges proc near
     SUB AH,AH
-    db 026h
-    LODSB
+    LODS BYTE PTR ES:[SI]
     OR AX,AX
-    JZ short loc_11F5
+    JZ short edgesDone
     MOV CX,AX
     SUB DI,DI
     ADD DI, offset DGROUP:_scratchBuf
-loc_11E8:
+nextEdge:
     CALL testVisibilityMask
-    JNZ short loc_11F6
-    ADD SI,BYTE PTR +0x2
-    ADD DI,BYTE PTR +0x1a
-    LOOP short loc_11E8
-loc_11F5:
+    JNZ short readEdge
+    ADD SI,2
+    ADD DI,EDGE_SIZE
+    LOOP short nextEdge
+edgesDone:
     RET
-loc_11F6:
+
+; BX and BP are the vertices * 4
+readEdge:
     SUB AH,AH
-    db 026h
-    LODSB
+    LODS BYTE PTR ES:[SI]
     MOV BX,AX
     SHL BX,1
     SHL BX,1
-    db 026h
-    LODSB
+    LODS BYTE PTR ES:[SI]
     MOV BP,AX
     SHL BP,1
     SHL BP,1
-    MOV BYTE PTR [DI+18h],0h
-    CMP WORD PTR [BX+offset DGROUP:vtxDepth+2],BYTE PTR +0x1
-    JL short loc_1240
-    CMP WORD PTR [BP+offset DGROUP:vtxDepth+2],BYTE PTR +0x1
-    JL short loc_1238
+    MOV BYTE PTR [DI+EDGE_FLAGS],0h
+
+; A vertex with a depth below 1 is behind the viewer, and has no place on the screen
+    CMP WORD PTR [BX+offset DGROUP:vtxDepth+2],1
+    JL short firstBehind
+    CMP WORD PTR [BP+offset DGROUP:vtxDepth+2],1
+    JL short secondBehind
     MOV AX,[BX+offset DGROUP:vtxScreenX]
-    MOV [DI],AX
+    MOV [DI+EDGE_X1],AX
     MOV AX,[BX+offset DGROUP:vtxScreenX+2h]
-    MOV [DI+2h],AX
+    MOV [DI+EDGE_X1+2],AX
     MOV AX,[BX+offset DGROUP:vtxScreenY]
-    MOV [DI+4h],AX
+    MOV [DI+EDGE_Y1],AX
     MOV AX,[BX+offset DGROUP:vtxScreenY+2h]
-    MOV [DI+6h],AX
-    JMP short loc_1251
+    MOV [DI+EDGE_Y1+2],AX
+    JMP short setSecondEnd
     NOP
-loc_1238:
-    db 087h, 0EBh
+secondBehind:
+    XCHG BP,BX
     CALL cutAtNearPlane
-    JMP short loc_1251
+    JMP short setSecondEnd
     NOP
-loc_1240:
-    CMP WORD PTR [BP+offset DGROUP:vtxDepth+2],BYTE PTR +0x1
-    JNL short loc_124E
-    OR BYTE PTR [DI+18h],80h
-    JMP short loc_1278
+firstBehind:
+    CMP WORD PTR [BP+offset DGROUP:vtxDepth+2],1
+    JNL short cutFirst
+    OR BYTE PTR [DI+EDGE_FLAGS],EDGE_HIDDEN
+    JMP short edgeDone
     NOP
-loc_124E:
+cutFirst:
     CALL cutAtNearPlane
-loc_1251:
+
+setSecondEnd:
     MOV AX,[BP+offset DGROUP:vtxScreenX]
-    MOV [DI+8h],AX
+    MOV [DI+EDGE_X2],AX
     MOV AX,[BP+offset DGROUP:vtxScreenX+2h]
-    MOV [DI+0Ah],AX
+    MOV [DI+EDGE_X2+2],AX
     MOV AX,[BP+offset DGROUP:vtxScreenY]
-    MOV [DI+0Ch],AX
+    MOV [DI+EDGE_Y2],AX
     MOV AX,[BP+offset DGROUP:vtxScreenY+2h]
-    MOV [DI+0Eh],AX
+    MOV [DI+EDGE_Y2+2],AX
     PUSH CX
     PUSH SI
     CALL clipLineSegment
     MOV ES,[_modelStreamPtr+2]
     POP SI
     POP CX
-loc_1278:
-    ADD DI,BYTE PTR +0x1a
+edgeDone:
+    ADD DI,EDGE_SIZE
     DEC CX
-    JZ short loc_1281
-    JMP near ptr loc_11E8
-loc_1281:
+    JZ short allEdgesDone
+    JMP near ptr nextEdge
+allEdgesDone:
     RET
 projectModelEdges endp
 
+; Cut an edge where it goes behind the viewer, at a depth of 1.
+;
+; In:   BX      the vertex that is behind, * 4
+;       BP      the one that is in front, * 4
+;       DI      the edge
+; Out:  its first end is at the cut, and EDGE_CUT_X and EDGE_CUT_Y are too
+; Uses: AX DX
 cutAtNearPlane proc near
     PUSH ES
     PUSH CX
     PUSH SI
     PUSH DI
+
+; CX = (front depth - 1) / (front depth - behind depth), as a fraction. This is how
+; far the cut is on the way from the front to behind.
     MOV AX,[BP+offset DGROUP:vtxDepth]
     MOV DX,[BP+offset DGROUP:vtxDepth+2]
     MOV CX,DX
@@ -773,21 +891,24 @@ cutAtNearPlane proc near
     DIV CX
     SHR AX,1
     MOV CX,AX
+
+; X and Y of the cut = front - (front - behind) * CX
     MOV DX,[BP+offset DGROUP:vtxCamX]
     MOV AX,[BP+offset DGROUP:vtxCamX+2]
     MOV SI,DX
     MOV DI,AX
     SUB DX,[BX+offset DGROUP:vtxCamX]
     SBB AX,[BX+offset DGROUP:vtxCamX+2]
-    SHL DX,1
-    db 015h, 000h, 000h
+    SHL DX,1                    ; round
+    ADC AX,word ptr 0
     IMUL CX
     SHL AX,1
     RCL DX,1
     SUB SI,AX
     SBB DI,DX
-    MOV [vtxCamX+1E0h],SI
-    MOV [vtxCamX+1E2h],DI
+    MOV [vtxCamX+NEAR_CUT_VTX],SI
+    MOV [vtxCamX+NEAR_CUT_VTX+2],DI
+
     MOV DX,[BP+offset DGROUP:vtxCamY]
     MOV AX,[BP+offset DGROUP:vtxCamY+2]
     MOV SI,DX
@@ -795,47 +916,49 @@ cutAtNearPlane proc near
     SUB DX,[BX+offset DGROUP:vtxCamY]
     SBB AX,[BX+offset DGROUP:vtxCamY+2]
     SHL DX,1
-    db 015h, 000h, 000h
+    ADC AX,word ptr 0
     IMUL CX
     SHL AX,1
     RCL DX,1
     SUB SI,AX
     SBB DI,DX
-    MOV [vtxCamY+1E0h],SI
-    MOV [vtxCamY+1E2h],DI
-    MOV WORD PTR [vtxDepth+1E0h],0h
-    MOV WORD PTR [vtxDepth+1E2h],1h
+    MOV [vtxCamY+NEAR_CUT_VTX],SI
+    MOV [vtxCamY+NEAR_CUT_VTX+2],DI
+    MOV WORD PTR [vtxDepth+NEAR_CUT_VTX],0h
+    MOV WORD PTR [vtxDepth+NEAR_CUT_VTX+2],1h
+
     PUSH BX
-    MOV BX,1E0h
+    MOV BX,NEAR_CUT_VTX
     CALL projectVertexToScreen
     POP BX
     POP DI
-    LES AX,DWORD PTR [vtxScreenX+1E0h]
-    MOV [DI],AX
-    MOV [DI+2h],ES
-    MOV [DI+10h],AX
-    MOV [DI+12h],ES
-    LES AX,DWORD PTR [vtxScreenY+1E0h]
-    MOV [DI+4h],AX
-    MOV [DI+6h],ES
-    MOV [DI+14h],AX
-    MOV [DI+16h],ES
-    OR WORD PTR [DI+18h],BYTE PTR +0x40
+    LES AX,DWORD PTR [vtxScreenX+NEAR_CUT_VTX]
+    MOV [DI+EDGE_X1],AX
+    MOV [DI+EDGE_X1+2],ES
+    MOV [DI+EDGE_CUT_X],AX
+    MOV [DI+EDGE_CUT_X+2],ES
+    LES AX,DWORD PTR [vtxScreenY+NEAR_CUT_VTX]
+    MOV [DI+EDGE_Y1],AX
+    MOV [DI+EDGE_Y1+2],ES
+    MOV [DI+EDGE_CUT_Y],AX
+    MOV [DI+EDGE_CUT_Y+2],ES
+    OR WORD PTR [DI+EDGE_FLAGS],EDGE_NEAR_CUT
     POP SI
     POP CX
     POP ES
     RET
 cutAtNearPlane endp
 
-    db 000h
+    db 0                        ; padding
+
+; void far buildRotationMatrixFar(int *matrix, int yaw, int pitch, int roll)
 buildRotationMatrixFar proc far
-    db 055h
-    db 08Bh
-    IN AL,DX
+    PUSH BP
+    MOV BP,SP
     PUSH SI
     PUSH DI
     MOV DI,[BP+6h]
-    MOV CX,[BP+8h]
+    MOV CX,[BP+8]
     MOV SI,[BP+0Ah]
     MOV BP,[BP+0Ch]
     CALL buildRotationMatrix
@@ -845,7 +968,8 @@ buildRotationMatrixFar proc far
     RETF
 buildRotationMatrixFar endp
 
-buildOrientationFromAngles proc near
+; Set objRotMatrix to the rotation of the object. Not used.
+buildObjRotMatrixThunk proc near
     PUSH BP
     PUSH SI
     PUSH DI
@@ -858,8 +982,20 @@ buildOrientationFromAngles proc near
     POP SI
     POP BP
     RET
-buildOrientationFromAngles endp
+buildObjRotMatrixThunk endp
 
+; Make the matrix that turns the world to how the viewer sees it: first by the yaw,
+; then the pitch, and then the roll.
+;
+; In:   DI      the matrix
+;       CX SI BP  yaw, pitch and roll
+; Out:  the matrix, and the rot* variables
+; Uses: AX BX CX DX BP SI
+;
+; With s and c for sine and cosine, and y, p and r for yaw, pitch and roll:
+;    sp*sr*sy + cy*cr    sp*cr*sy - cy*sr    sy*cp
+;    sr*cp               cr*cp               -sp
+;    sp*sr*cy - sy*cr    sp*cr*cy + sy*sr    cy*cp
 buildRotationMatrix proc near
     MOV BX,CX
     call far ptr lookupSineFar
@@ -879,6 +1015,8 @@ buildRotationMatrix proc near
     MOV BX,SI
     call far ptr lookupCosineFar
     MOV [_rotCosPitch],BX
+
+; SI = sp*sr and BP = sp*cr, which are used twice
     MOV AX,[_rotSinPitch]
     IMUL WORD PTR [_rotSinRoll]
     SHL AX,1
@@ -897,6 +1035,7 @@ buildRotationMatrix proc near
     ADD AX,BX
     ADC DX,CX
     MOV [DI],DX
+
     MOV AX,[_rotSinPitch]
     IMUL WORD PTR [_rotCosRoll]
     SHL AX,1
@@ -915,6 +1054,7 @@ buildRotationMatrix proc near
     SUB BX,AX
     SBB CX,DX
     MOV [DI+2h],CX
+
     MOV AX,[_rotSinYaw]
     IMUL WORD PTR [_rotCosPitch]
     SHL AX,1
@@ -929,10 +1069,11 @@ buildRotationMatrix proc near
     IMUL WORD PTR [_rotCosPitch]
     SHL AX,1
     RCL DX,1
-    MOV [DI+8h],DX
+    MOV [DI+8],DX
     MOV AX,[_rotSinPitch]
     NEG AX
     MOV [DI+0Ah],AX
+
     MOV AX,SI
     IMUL WORD PTR [_rotCosYaw]
     SHL AX,1
@@ -946,6 +1087,7 @@ buildRotationMatrix proc near
     SUB BX,AX
     SBB CX,DX
     MOV [DI+0Ch],CX
+
     MOV AX,BP
     IMUL WORD PTR [_rotCosYaw]
     SHL AX,1
@@ -959,6 +1101,7 @@ buildRotationMatrix proc near
     ADD AX,BX
     ADC DX,CX
     MOV [DI+0Eh],DX
+
     MOV AX,[_rotCosYaw]
     IMUL WORD PTR [_rotCosPitch]
     SHL AX,1
@@ -967,6 +1110,12 @@ buildRotationMatrix proc near
     RET
 buildRotationMatrix endp
 
+; The same for an object, to turn it to its place in the world. That takes the same
+; three turns in the opposite order: roll, pitch and then yaw.
+;
+;    cy*cr - sp*sr*sy    -sr*cp              sp*sr*cy + sy*cr
+;    sp*cr*sy + cy*sr    cr*cp               sy*sr - sp*cr*cy
+;    -sy*cp              sp                  cy*cp
 buildInverseRotationMatrix proc near
     MOV BX,CX
     call far ptr lookupSineFar
@@ -986,6 +1135,7 @@ buildInverseRotationMatrix proc near
     MOV BX,SI
     call far ptr lookupCosineFar
     MOV [_rotCosPitch],BX
+
     MOV AX,[_rotSinPitch]
     IMUL WORD PTR [_rotSinRoll]
     SHL AX,1
@@ -1004,6 +1154,7 @@ buildInverseRotationMatrix proc near
     SUB AX,BX
     SBB DX,CX
     MOV [DI],DX
+
     MOV AX,[_rotSinPitch]
     IMUL WORD PTR [_rotCosRoll]
     SHL AX,1
@@ -1022,6 +1173,7 @@ buildInverseRotationMatrix proc near
     ADD BX,AX
     ADC CX,DX
     MOV [DI+6h],CX
+
     MOV AX,[_rotSinYaw]
     IMUL WORD PTR [_rotCosPitch]
     SHL AX,1
@@ -1038,9 +1190,10 @@ buildInverseRotationMatrix proc near
     IMUL WORD PTR [_rotCosPitch]
     SHL AX,1
     RCL DX,1
-    MOV [DI+8h],DX
+    MOV [DI+8],DX
     MOV AX,[_rotSinPitch]
     MOV [DI+0Eh],AX
+
     MOV AX,SI
     IMUL WORD PTR [_rotCosYaw]
     SHL AX,1
@@ -1054,6 +1207,7 @@ buildInverseRotationMatrix proc near
     ADD BX,AX
     ADC CX,DX
     MOV [DI+4h],CX
+
     MOV AX,BP
     IMUL WORD PTR [_rotCosYaw]
     SHL AX,1
@@ -1067,6 +1221,7 @@ buildInverseRotationMatrix proc near
     SUB AX,BX
     SBB DX,CX
     MOV [DI+0Ah],DX
+
     MOV AX,[_rotCosYaw]
     IMUL WORD PTR [_rotCosPitch]
     SHL AX,1
@@ -1075,6 +1230,8 @@ buildInverseRotationMatrix proc near
     RET
 buildInverseRotationMatrix endp
 
+; Swap the rows and columns of objRotMatrix, so that it turns the other way.
+; Uses AX and BX.
 transposeOrientationMatrix proc near
     MOV BX,offset DGROUP:objRotMatrix
     MOV AX,[BX+2h]
@@ -1089,13 +1246,14 @@ transposeOrientationMatrix proc near
     RET
 transposeOrientationMatrix endp
 
+; void far multiplyMatrix3x3Far(int *a, int *b, int *result)
 multiplyMatrix3x3Far proc far
     PUSH BP
     MOV BP,SP
     PUSH SI
     PUSH DI
     MOV BX,[BP+6h]
-    MOV SI,[BP+8h]
+    MOV SI,[BP+8]
     MOV DI,[BP+0Ah]
     CALL multiplyMatrix3x3
     POP DI
@@ -1104,74 +1262,87 @@ multiplyMatrix3x3Far proc far
     RETF
 multiplyMatrix3x3Far endp
 
+; Multiply two matrices: the result turns like the first one, and then the second.
+;
+; In:   BX SI   the matrices
+;       DI      where to put the result
+; Uses: AX CX DX BP
+;
 ; BUGFIX: an entry that rounds to just past 1.0 or -1.0 wraps around to the opposite sign, which flips
 ; that axis. The sums should be limited to +/-7FFFh.
 multiplyMatrix3x3 proc near
+; result[0] = a[0] * b[0] + a[1] * b[3] + a[2] * b[6]
     MOV AX,[BX]
     IMUL WORD PTR [SI]
     SHL AX,1
     RCL DX,1
     MOV BP,AX
     MOV CX,DX
-    MOV AX,[BX+2h]
-    IMUL WORD PTR [SI+6h]
+    MOV AX,[BX+2]
+    IMUL WORD PTR [SI+6]
     SHL AX,1
     RCL DX,1
     ADD BP,AX
     ADC CX,DX
-    MOV AX,[BX+4h]
+    MOV AX,[BX+4]
     IMUL WORD PTR [SI+0Ch]
     SHL AX,1
     RCL DX,1
     ADD BP,AX
     ADC CX,DX
     MOV [DI],CX
+
+; result[1] = a[0] * b[1] + a[1] * b[4] + a[2] * b[7]
     MOV AX,[BX]
-    IMUL WORD PTR [SI+2h]
+    IMUL WORD PTR [SI+2]
     SHL AX,1
     RCL DX,1
     MOV BP,AX
     MOV CX,DX
-    MOV AX,[BX+2h]
-    IMUL WORD PTR [SI+8h]
+    MOV AX,[BX+2]
+    IMUL WORD PTR [SI+8]
     SHL AX,1
     RCL DX,1
     ADD BP,AX
     ADC CX,DX
-    MOV AX,[BX+4h]
+    MOV AX,[BX+4]
     IMUL WORD PTR [SI+0Eh]
     SHL AX,1
     RCL DX,1
     ADD BP,AX
     ADC CX,DX
-    MOV [DI+2h],CX
+    MOV [DI+2],CX
+
+; result[2] = a[0] * b[2] + a[1] * b[5] + a[2] * b[8]
     MOV AX,[BX]
-    IMUL WORD PTR [SI+4h]
+    IMUL WORD PTR [SI+4]
     SHL AX,1
     RCL DX,1
     MOV BP,AX
     MOV CX,DX
-    MOV AX,[BX+2h]
+    MOV AX,[BX+2]
     IMUL WORD PTR [SI+0Ah]
     SHL AX,1
     RCL DX,1
     ADD BP,AX
     ADC CX,DX
-    MOV AX,[BX+4h]
+    MOV AX,[BX+4]
     IMUL WORD PTR [SI+10h]
     SHL AX,1
     RCL DX,1
     ADD BP,AX
     ADC CX,DX
-    MOV [DI+4h],CX
-    MOV AX,[BX+6h]
+    MOV [DI+4],CX
+
+; result[3] = a[3] * b[0] + a[4] * b[3] + a[5] * b[6]
+    MOV AX,[BX+6]
     IMUL WORD PTR [SI]
     SHL AX,1
     RCL DX,1
     MOV BP,AX
     MOV CX,DX
-    MOV AX,[BX+8h]
-    IMUL WORD PTR [SI+6h]
+    MOV AX,[BX+8]
+    IMUL WORD PTR [SI+6]
     SHL AX,1
     RCL DX,1
     ADD BP,AX
@@ -1182,15 +1353,17 @@ multiplyMatrix3x3 proc near
     RCL DX,1
     ADD BP,AX
     ADC CX,DX
-    MOV [DI+6h],CX
-    MOV AX,[BX+6h]
-    IMUL WORD PTR [SI+2h]
+    MOV [DI+6],CX
+
+; result[4] = a[3] * b[1] + a[4] * b[4] + a[5] * b[7]
+    MOV AX,[BX+6]
+    IMUL WORD PTR [SI+2]
     SHL AX,1
     RCL DX,1
     MOV BP,AX
     MOV CX,DX
-    MOV AX,[BX+8h]
-    IMUL WORD PTR [SI+8h]
+    MOV AX,[BX+8]
+    IMUL WORD PTR [SI+8]
     SHL AX,1
     RCL DX,1
     ADD BP,AX
@@ -1201,14 +1374,16 @@ multiplyMatrix3x3 proc near
     RCL DX,1
     ADD BP,AX
     ADC CX,DX
-    MOV [DI+8h],CX
-    MOV AX,[BX+6h]
-    IMUL WORD PTR [SI+4h]
+    MOV [DI+8],CX
+
+; result[5] = a[3] * b[2] + a[4] * b[5] + a[5] * b[8]
+    MOV AX,[BX+6]
+    IMUL WORD PTR [SI+4]
     SHL AX,1
     RCL DX,1
     MOV BP,AX
     MOV CX,DX
-    MOV AX,[BX+8h]
+    MOV AX,[BX+8]
     IMUL WORD PTR [SI+0Ah]
     SHL AX,1
     RCL DX,1
@@ -1221,6 +1396,8 @@ multiplyMatrix3x3 proc near
     ADD BP,AX
     ADC CX,DX
     MOV [DI+0Ah],CX
+
+; result[6] = a[6] * b[0] + a[7] * b[3] + a[8] * b[6]
     MOV AX,[BX+0Ch]
     IMUL WORD PTR [SI]
     SHL AX,1
@@ -1228,7 +1405,7 @@ multiplyMatrix3x3 proc near
     MOV BP,AX
     MOV CX,DX
     MOV AX,[BX+0Eh]
-    IMUL WORD PTR [SI+6h]
+    IMUL WORD PTR [SI+6]
     SHL AX,1
     RCL DX,1
     ADD BP,AX
@@ -1240,14 +1417,16 @@ multiplyMatrix3x3 proc near
     ADD BP,AX
     ADC CX,DX
     MOV [DI+0Ch],CX
+
+; result[7] = a[6] * b[1] + a[7] * b[4] + a[8] * b[7]
     MOV AX,[BX+0Ch]
-    IMUL WORD PTR [SI+2h]
+    IMUL WORD PTR [SI+2]
     SHL AX,1
     RCL DX,1
     MOV BP,AX
     MOV CX,DX
     MOV AX,[BX+0Eh]
-    IMUL WORD PTR [SI+8h]
+    IMUL WORD PTR [SI+8]
     SHL AX,1
     RCL DX,1
     ADD BP,AX
@@ -1259,8 +1438,10 @@ multiplyMatrix3x3 proc near
     ADD BP,AX
     ADC CX,DX
     MOV [DI+0Eh],CX
+
+; result[8] = a[6] * b[2] + a[7] * b[5] + a[8] * b[8]
     MOV AX,[BX+0Ch]
-    IMUL WORD PTR [SI+4h]
+    IMUL WORD PTR [SI+4]
     SHL AX,1
     RCL DX,1
     MOV BP,AX
@@ -1281,6 +1462,8 @@ multiplyMatrix3x3 proc near
     RET
 multiplyMatrix3x3 endp
 
+; void far drawModelDisplayList(void)
+; drawDisplayList with modelStreamPtr
 drawModelDisplayList proc far
     PUSH BP
     PUSH SI
@@ -1293,87 +1476,109 @@ drawModelDisplayList proc far
     RETF
 drawModelDisplayList endp
 
+; Draw the primitives of a model, its faces and lines, see drawPrimitive.
+;
+; In:   ES:SI   the display list, which is one of
+;               - the number of primitives, and the primitives. That is for models
+;                 where no face can cover another one that faces the viewer.
+;               - DISPLAY_TREE, and a tree of the planes, see sortModelPlanes. Then a
+;                 word for each plane with the offset of its primitives, a byte for
+;                 each plane with the number of them, and the primitives.
+; Uses: all registers
 drawDisplayList proc near
-    db 026h
-    LODSB
+    LODS BYTE PTR ES:[SI]
     OR AL,AL
-    JZ short loc_1780
-    CMP AL,0FFh
-    JZ short loc_1781
+    JZ short displayListDone
+    CMP AL,DISPLAY_TREE
+    JZ short drawTree
     MOV [primListCount],AL
-loc_1777:
-    CALL renderPrimitiveCommand
+nextPrimitive:
+    CALL drawPrimitive
     DEC BYTE PTR [primListCount]
-    JNZ short loc_1777
-loc_1780:
+    JNZ short nextPrimitive
+displayListDone:
     RET
-loc_1781:
+
+; Make a byte for each plane from the bits, 0 for the visible ones
+drawTree:
     MOV AX,[_visiblePlanesLo]
     MOV BP,[_visiblePlanesHi]
     MOV CX,[_modelPlaneCount]
     MOV DI,offset DGROUP:planeHidden
     MOV BX,DI
-loc_1791:
+nextPlaneBit:
     SHR BP,1
     RCR AX,1
     MOV DL,0FFh
     ADC DL,0h
     MOV [DI],DL
     INC DI
-    LOOP short loc_1791
+    LOOP short nextPlaneBit
     MOV DI,offset DGROUP:planeOrder
     PUSH SI
     CALL sortModelPlanes
     POP SI
+
+; The tables after the tree, which has a byte for the root and two for each plane
     MOV BX,[_modelPlaneCount]
     MOV AX,BX
     SHL AX,1
     ADD SI,AX
     INC SI
-    MOV [_primCoordPtr],SI
+    MOV [_nodeOffsets],SI
     ADD SI,AX
-    MOV [_primCountPtr],SI
+    MOV [_nodeCounts],SI
     ADD SI,BX
-    MOV [_primDataBase],SI
+    MOV [_nodePrimitives],SI
+
     MOV SI,offset DGROUP:planeOrder
     LODSB
-loc_17C6:
+nextNode:
     SUB AH,AH
     PUSH SI
-    MOV DI,[_primCountPtr]
+    MOV DI,[_nodeCounts]
     ADD DI,AX
     MOV BL,[ES:DI]
-    MOV [_primRunCount],BL
-    MOV SI,[_primCoordPtr]
+    MOV [_nodePrimCount],BL
+    MOV SI,[_nodeOffsets]
     SHL AX,1
     ADD SI,AX
     MOV SI,[ES:SI]
-    ADD SI,[_primDataBase]
-loc_17E5:
-    CALL renderPrimitiveCommand
-    DEC BYTE PTR [_primRunCount]
-    JNZ short loc_17E5
+    ADD SI,[_nodePrimitives]
+nextNodePrimitive:
+    CALL drawPrimitive
+    DEC BYTE PTR [_nodePrimCount]
+    JNZ short nextNodePrimitive
     POP SI
     LODSB
     CMP AL,0FFh
-    JNZ short loc_17C6
+    JNZ short nextNode
     RET
 drawDisplayList endp
 
-renderPrimitiveCommand proc near
-    db 026h
-    LODSB
+; Draw a face or a line of a model, if it is visible.
+;
+; In:   ES:SI   for a face: PRIM_FACE + 8 * the number of its plane, the number of
+;               edges, the numbers of those edges, and the color or NO_COLOR.
+;               For a line: any other byte, a mask, the number of its edge, and the
+;               color.
+; Out:  ES:SI   the byte after it
+; Uses: AX BX CX DX BP DI
+drawPrimitive proc near
+    LODS BYTE PTR ES:[SI]
     MOV BL,AL
     AND AL,3h
-    CMP AL,1h
-    JZ short loc_184E
+    CMP AL,PRIM_FACE
+    JZ short drawFace
+
     CALL testVisibilityMask
-    JNZ short loc_1808
-    ADD SI,BYTE PTR +0x2
+    JNZ short checkLineEdge
+    ADD SI,2
     RET
-loc_1808:
-    db 026h
-    LODSB
+checkLineEdge:
+    LODS BYTE PTR ES:[SI]
+
+; BX = the address of the edge. AL * EDGE_SIZE is added up from 2, 8 and 16 times AL.
     SUB AH,AH
     SHL AX,1
     MOV BX,AX
@@ -1384,68 +1589,73 @@ loc_1808:
     ADD BX,CX
     ADD BX,AX
     ADD BX, offset DGROUP:_scratchBuf
-    TEST BYTE PTR [BX+18h],80h
-    JZ short loc_1828
+    TEST BYTE PTR [BX+EDGE_FLAGS],EDGE_HIDDEN
+    JZ short drawModelLine
     INC SI
     RET
-loc_1828:
-    db 026h
-    LODSB
+drawModelLine:
+    LODS BYTE PTR ES:[SI]
     SUB AH,AH
     MOV DI,AX
     MOV AH,[DI+offset _colorLut]
     ADD AH,[_objShade]
     call far ptr _gfx_setDrawColor
-    MOV CX,[BX+8h]
-    MOV DX,[BX+0Ch]
-    MOV AX,[BX]
-    MOV BX,[BX+4h]
+    MOV CX,[BX+EDGE_X2]
+    MOV DX,[BX+EDGE_Y2]
+    MOV AX,[BX+EDGE_X1]
+    MOV BX,[BX+EDGE_Y1]
     PUSH SI
     call far ptr _gfx_drawLine
     POP SI
     RET
-loc_184E:
-    db 026h
-    LODSB
+
+; Is the plane of the face visible? Bit 5 of CL is set for planes 16 to 31.
+drawFace:
+    LODS BYTE PTR ES:[SI]
     SHR BL,1
     SHR BL,1
     MOV CL,BL
-    AND BX,BYTE PTR +0x1e
-    MOV BX,[BX+offset DGROUP:primBitMasks]
+    AND BX,1Eh
+    MOV BX,[BX+offset DGROUP:planeBits]
     TEST CL,20h
-    JNZ short loc_186E
+    JNZ short checkHighPlane
     TEST [_visiblePlanesLo],BX
-    JNZ short loc_1874
-loc_1868:
+    JNZ short checkFaceColor
+skipFace:
     SUB AH,AH
     ADD SI,AX
     INC SI
     RET
-loc_186E:
+checkHighPlane:
     TEST [_visiblePlanesHi],BX
-    JZ short loc_1868
-loc_1874:
-    MOV [_faceVtxCount],AL
+    JZ short skipFace
+
+checkFaceColor:
+    MOV [_faceEdgeCount],AL
     MOV BL,AL
     SUB BH,BH
     MOV BL,[ES:BX+SI]
-    CMP BL,0FFh
-    JZ short loc_1868
-    CMP WORD PTR [_objColorBase],400h
-    JNZ short loc_1890
+    CMP BL,NO_COLOR
+    JZ short skipFace
+    CMP WORD PTR [_objColorBase],400h ; then only faces of color 1 are drawn
+    JNZ short setFaceColor
     CMP BL,1h
-    JNZ short loc_1868
-loc_1890:
+    JNZ short skipFace
+setFaceColor:
     MOV DI,BX
     MOV AH,[DI+offset _colorLut]
     ADD AH,[_objShade]
     call far ptr _gfx_setDrawColor
     CALL resetScanlineSpansImpl
     MOV ES,[_modelStreamPtr+2]
-    MOV BYTE PTR [_vtxSlotPhase],0h
-loc_18AB:
-    db 026h
-    LODSB
+    MOV BYTE PTR [_cutEdgeCount],0h
+
+; Add the edges to the spans. Of the ones that are cut at the near plane, keep the
+; place of the cut in closing, the first as one end and the second as the other.
+nextFaceEdge:
+    LODS BYTE PTR ES:[SI]
+
+; BX = the address of the edge. AL * EDGE_SIZE is added up from 2, 8 and 16 times AL.
     SUB AH,AH
     SHL AX,1
     MOV BX,AX
@@ -1456,106 +1666,119 @@ loc_18AB:
     ADD BX,CX
     ADD BX,AX
     ADD BX, offset DGROUP:_scratchBuf
-    TEST BYTE PTR [BX+18h],40h
-    JZ short loc_1901
-    MOV AX,[BX+10h]
-    MOV DX,[BX+12h]
-    MOV CX,[BX+14h]
-    MOV DI,[BX+16h]
-    CMP BYTE PTR [_vtxSlotPhase],0h
-    JNZ short loc_18EE
-    MOV [clipVtxA0],AX
-    MOV [clipVtxA1],DX
-    MOV [clipVtxA2],CX
-    MOV [clipVtxA3],DI
-    JMP short loc_18FD
+    TEST BYTE PTR [BX+EDGE_FLAGS],EDGE_NEAR_CUT
+    JZ short addFaceEdge
+    MOV AX,[BX+EDGE_CUT_X]
+    MOV DX,[BX+EDGE_CUT_X+2]
+    MOV CX,[BX+EDGE_CUT_Y]
+    MOV DI,[BX+EDGE_CUT_Y+2]
+    CMP BYTE PTR [_cutEdgeCount],0h
+    JNZ short secondCut
+    MOV [closingX1Lo],AX
+    MOV [closingX1Hi],DX
+    MOV [closingY1Lo],CX
+    MOV [closingY1Hi],DI
+    JMP short countCut
     NOP
-loc_18EE:
-    MOV [clipVtxB0],AX
-    MOV [clipVtxB1],DX
-    MOV [clipVtxB2],CX
-    MOV [clipVtxB3],DI
-loc_18FD:
-    INC BYTE PTR [_vtxSlotPhase]
-loc_1901:
+secondCut:
+    MOV [closingX2Lo],AX
+    MOV [closingX2Hi],DX
+    MOV [closingY2Lo],CX
+    MOV [closingY2Hi],DI
+countCut:
+    INC BYTE PTR [_cutEdgeCount]
+addFaceEdge:
     PUSH SI
-    CALL drawPrimitiveEdges
+    CALL addEdgeToSpans
     POP SI
-    DEC BYTE PTR [_faceVtxCount]
-    JNZ short loc_18AB
+    DEC BYTE PTR [_faceEdgeCount]
+    JNZ short nextFaceEdge
+
+; A face that is partly behind the viewer is open there. Close it with an edge
+; between the two cuts.
     INC SI
     PUSH SI
-    CMP BYTE PTR [_vtxSlotPhase],2h
-    JL short loc_1929
-    MOV BYTE PTR [_unusedClipFlag],0h
-    MOV DI,offset DGROUP:clipVtxA0
+    CMP BYTE PTR [_cutEdgeCount],2h
+    JL short fillFace
+    MOV BYTE PTR [_closingFlags],0h
+    MOV DI,offset DGROUP:closingX1Lo
     CALL clipLineSegment
     MOV ES,[_modelStreamPtr+2]
     MOV BX,DI
-    CALL drawPrimitiveEdges
-loc_1929:
+    CALL addEdgeToSpans
+fillFace:
     MOV AX,[_dirtyRectMinY]
     MOV CX,[_dirtyRectMaxY]
     MOV BX,offset spanMinX
     call far ptr _gfx_dirtyRect
     POP SI
     RET
-renderPrimitiveCommand endp
+drawPrimitive endp
 
-drawPrimitiveEdges proc near
-    TEST BYTE PTR [BX+18h],80h
-    JNZ short loc_195C
-    MOV AX,[BX]
+; Extend the spans with an edge, and with the sides of the window for the parts of
+; it that were cut off.
+;
+; In:   BX      the edge
+; Out:  ES      the segment of the model
+; Uses: AX CX DX BP SI DI
+addEdgeToSpans proc near
+    TEST BYTE PTR [BX+EDGE_FLAGS],EDGE_HIDDEN
+    JNZ short addFirstSide
+    MOV AX,[BX+EDGE_X1]
     MOV [_lineX1],AX
-    MOV AX,[BX+4h]
+    MOV AX,[BX+EDGE_Y1]
     MOV [_lineY1],AX
-    MOV AX,[BX+8h]
+    MOV AX,[BX+EDGE_X2]
     MOV [_lineX2],AX
-    MOV AX,[BX+0Ch]
+    MOV AX,[BX+EDGE_Y2]
     MOV [_lineY2],AX
     PUSH BX
     CALL rasterizeEdge
     POP BX
-loc_195C:
-    TEST BYTE PTR [BX+18h],20h
-    JZ short loc_1973
-    MOV SI,[BX]
-    MOV DI,[BX+4h]
-    MOV DX,[BX+6h]
+addFirstSide:
+    TEST BYTE PTR [BX+EDGE_FLAGS],EDGE_SIDE1
+    JZ short addSecondSide
+    MOV SI,[BX+EDGE_X1]
+    MOV DI,[BX+EDGE_Y1]
+    MOV DX,[BX+EDGE_OUTSIDE_Y1]
     PUSH BX
     CALL clampScanlineSpan
     MOV ES,[_modelStreamPtr+2]
     POP BX
-loc_1973:
-    TEST BYTE PTR [BX+18h],10h
-    JZ short loc_1989
-    MOV SI,[BX+8h]
-    MOV DI,[BX+0Ch]
-    MOV DX,[BX+0Eh]
+addSecondSide:
+    TEST BYTE PTR [BX+EDGE_FLAGS],EDGE_SIDE2
+    JZ short edgeAdded
+    MOV SI,[BX+EDGE_X2]
+    MOV DI,[BX+EDGE_Y2]
+    MOV DX,[BX+EDGE_OUTSIDE_Y2]
     CALL clampScanlineSpan
     MOV ES,[_modelStreamPtr+2]
-loc_1989:
+edgeAdded:
     RET
-drawPrimitiveEdges endp
+addEdgeToSpans endp
 
+; Draw an object that is a single point.
+;
+; In:   ES:SI   the type of the model, and a byte with the color
+;       objCamX, objCamY, objCamDepth
+; Uses: all registers
 drawModelDot:
-    MOV AX,[_camTransYHi]
+    MOV AX,[_objCamDepthHi]
     CMP AX,word ptr 1
-    JL short loc_19E7
+    JL short dotDone
     MOV [vtxDepth+2],AX
-    MOV AX,[_camTransYLo]
+    MOV AX,[_objCamDepthLo]
     MOV [vtxDepth],AX
     MOV AX,[_objCamXLo]
     MOV [vtxCamX],AX
     MOV AX,[_objCamXHi]
     MOV [vtxCamX+2],AX
-    MOV AX,[_camTransXLo]
+    MOV AX,[_objCamYLo]
     MOV [vtxCamY],AX
-    MOV AX,[_camTransXHi]
+    MOV AX,[_objCamYHi]
     MOV [vtxCamY+2],AX
     INC SI
-    db 026h
-    LODSB
+    LODS BYTE PTR ES:[SI]
     SUB AH,AH
     MOV DI,AX
     MOV AH,[DI+offset _colorLut]
@@ -1565,6 +1788,8 @@ drawModelDot:
     SUB BX,BX
     CALL projectVertexToScreen
     CALL restoreDivZeroVector
+
+; Draw the point as a line to itself
     MOV AX,[vtxScreenX]
     MOV [_lineX1],AX
     MOV [_lineX2],AX
@@ -1572,28 +1797,30 @@ drawModelDot:
     MOV [_lineY1],AX
     MOV [_lineY2],AX
     CALL clipToWindow
-loc_19E7:
+dotDone:
     RET
-loc_19E8:
-    db 026h
-    LODSB
+
+; The part of drawModelDots with skipSharedVertices, see transformPoolVertices
+nextPoolDot:
+    LODS BYTE PTR ES:[SI]
     SUB AH,AH
     MOV DI,AX
-    MOV BL,[DI + offset _objectPointZSlots]
+    MOV BL,[DI+offset _objectPointZSlots]
     SUB BH,BH
     SHL BX,1
-    MOV CX,[BX + offset _pointVertPoolOfZ]
-    MOV BL,[DI + offset _objectPointYSlots]
+    MOV CX,[BX+offset _pointVertPoolOfZ]
+    MOV BL,[DI+offset _objectPointYSlots]
     SUB BH,BH
     SHL BX,1
-    MOV AX,[BX + offset _pointVertPoolOfY]
-    MOV [_savedPrimVtxScale],AX
-    MOV BL,[DI + offset _objectPointXSlots]
+    MOV AX,[BX+offset _pointVertPoolOfY]
+    MOV [_dotModelY],AX
+    MOV BL,[DI+offset _objectPointXSlots]
     SUB BH,BH
     SHL BX,1
-    MOV BX,[BX + offset _pointVertPoolOfX]
+    MOV BX,[BX+offset _pointVertPoolOfX]
+
     PUSH SI
-    MOV AX,[_savedPrimVtxScale]
+    MOV AX,[_dotModelY]
     IMUL WORD PTR [modelViewMatrix+12]
     MOV DI,DX
     MOV SI,AX
@@ -1611,7 +1838,8 @@ loc_19E8:
     ADC DI,[_objCamXHi]
     MOV [vtxCamX],SI
     MOV [vtxCamX+2],DI
-    MOV AX,[_savedPrimVtxScale]
+
+    MOV AX,[_dotModelY]
     IMUL WORD PTR [modelViewMatrix+14]
     MOV DI,DX
     MOV SI,AX
@@ -1625,11 +1853,12 @@ loc_19E8:
     ADC DI,DX
     SHL SI,1
     RCL DI,1
-    ADD SI,[_camTransXLo]
-    ADC DI,[_camTransXHi]
+    ADD SI,[_objCamYLo]
+    ADC DI,[_objCamYHi]
     MOV [vtxCamY],SI
     MOV [vtxCamY+2],DI
-    MOV AX,[_savedPrimVtxScale]
+
+    MOV AX,[_dotModelY]
     IMUL WORD PTR [modelViewMatrix+16]
     MOV DI,DX
     MOV SI,AX
@@ -1643,22 +1872,25 @@ loc_19E8:
     ADC DI,DX
     SHL SI,1
     RCL DI,1
-    ADD SI,[_camTransYLo]
-    ADC DI,[_camTransYHi]
+    ADD SI,[_objCamDepthLo]
+    ADC DI,[_objCamDepthHi]
     MOV [vtxDepth],SI
     MOV [vtxDepth+2],DI
-    MOV BX,8h
-    CMP DI,1388h
-    JG short loc_1ABC
-    DEC BX
-    CMP DI,9C4h
-    JG short loc_1ABC
-    MOV BX,0Fh
-loc_1ABC:
+
+    MOV BX,COLOR_DARKGRAY
+    CMP DI,DOT_FAR
+    JG short setPoolDotColor
+    DEC BX                      ; COLOR_GRAY
+    CMP DI,DOT_MIDDLE
+    JG short setPoolDotColor
+    MOV BX,COLOR_WHITE
+setPoolDotColor:
     MOV AH,[BX+offset _colorLut]
     call far ptr _gfx_setDrawColor
     SUB BX,BX
     CALL projectVertexToScreen
+
+; Draw the point as a line to itself
     MOV AX,[vtxScreenX]
     MOV [_lineX1],AX
     MOV [_lineX2],AX
@@ -1668,36 +1900,43 @@ loc_1ABC:
     CALL clipToWindow
     POP SI
     MOV ES,[_modelStreamPtr+2]
-    DEC BYTE PTR [_edgeRunCount]
-    JZ short loc_1AED
-    JMP near ptr loc_19E8
-loc_1AED:
+    DEC BYTE PTR [_dotCount]
+    JZ short poolDotsDone
+    JMP near ptr nextPoolDot
+poolDotsDone:
     CALL restoreDivZeroVector
     RET
-loc_1AF1:
-    JMP near ptr loc_19E8
+
+jumpPoolDots:
+    JMP near ptr nextPoolDot
+
+; Draw an object that is a number of shared vertices, as points.
+;
+; In:   ES:SI   the type of the model, a byte that isn't used, the number of points,
+;               and the numbers of the shared vertices
+;       objCamX, objCamY, objCamDepth
+; Uses: all registers
 drawModelDots:
     CALL installDivZeroHandler
-    ADD SI,BYTE PTR +0x2
-    db 026h
-    LODSB
-    MOV [_edgeRunCount],AL
+    ADD SI,2
+    LODS BYTE PTR ES:[SI]
+    MOV [_dotCount],AL
     CMP BYTE PTR [_skipSharedVertices],0h
-    JNZ short loc_1AF1
-loc_1B06:
-    db 026h
-    LODSB
+    JNZ short jumpPoolDots
+
+nextDot:
+    LODS BYTE PTR ES:[SI]
     SUB AH,AH
     SHL AX,1
     SHL AX,1
     MOV DI,AX
     MOV AX,[DI+offset DGROUP:sharedVtxDepth]
-    ADD AX,[_camTransYLo]
+    ADD AX,[_objCamDepthLo]
     MOV [vtxDepth],AX
     MOV AX,[DI+offset DGROUP:sharedVtxDepth+2]
-    ADC AX,[_camTransYHi]
+    ADC AX,[_objCamDepthHi]
     CMP AX,word ptr 1
-    JL short loc_1B95
+    JL short skipDot
     MOV [vtxDepth+2],AX
     MOV DX,AX
     MOV AX,[DI+offset DGROUP:sharedVtxX]
@@ -1707,24 +1946,27 @@ loc_1B06:
     ADC AX,[_objCamXHi]
     MOV [vtxCamX+2],AX
     MOV AX,[DI+offset DGROUP:sharedVtxY]
-    ADD AX,[_camTransXLo]
+    ADD AX,[_objCamYLo]
     MOV [vtxCamY],AX
     MOV AX,[DI+offset DGROUP:sharedVtxY+2]
-    ADC AX,[_camTransXHi]
+    ADC AX,[_objCamYHi]
     MOV [vtxCamY+2],AX
-    MOV BX,8h
-    CMP DX,1388h
-    JG short loc_1B6C
-    DEC BX
-    CMP DX,9C4h
-    JG short loc_1B6C
-    MOV BX,0Fh
-loc_1B6C:
+
+    MOV BX,COLOR_DARKGRAY
+    CMP DX,DOT_FAR
+    JG short setDotColor
+    DEC BX                      ; COLOR_GRAY
+    CMP DX,DOT_MIDDLE
+    JG short setDotColor
+    MOV BX,COLOR_WHITE
+setDotColor:
     MOV AH,[BX+offset _colorLut]
     call far ptr _gfx_setDrawColor
     PUSH SI
     SUB BX,BX
     CALL projectVertexToScreen
+
+; Draw the point as a line to itself
     MOV AX,[vtxScreenX]
     MOV [_lineX1],AX
     MOV [_lineX2],AX
@@ -1734,25 +1976,31 @@ loc_1B6C:
     CALL clipToWindow
     POP SI
     MOV ES,[_modelStreamPtr+2]
-loc_1B95:
-    DEC BYTE PTR [_edgeRunCount]
-    JZ short loc_1B9E
-    JMP near ptr loc_1B06
-loc_1B9E:
+skipDot:
+    DEC BYTE PTR [_dotCount]
+    JZ short dotsDone
+    JMP near ptr nextDot
+dotsDone:
     CALL restoreDivZeroVector
     RET
+
+; Read a mask, and check if any of its planes is visible. Models with more than 16
+; planes have masks of 32 bits.
+;
+; In:   ES:SI   the mask
+; Out:  ES:SI   the byte after it
+;       AX      0, with Z, if none are
+; Uses: DX
 testVisibilityMask proc near
     CMP BYTE PTR [_modelWidePlaneMasks],0h
-    JNZ short loc_1BB0
-    db 026h
-    LODSW
+    JNZ short testWideMask
+    LODS WORD PTR ES:[SI]
     AND AX,[_visiblePlanesLo]
     RET
-loc_1BB0:
-    db 026h
-    LODSW
+testWideMask:
+    LODS WORD PTR ES:[SI]
     MOV DX,[ES:SI]
-    ADD SI,BYTE PTR +0x2
+    ADD SI,2
     AND AX,[_visiblePlanesLo]
     AND DX,[_visiblePlanesHi]
     OR AX,DX
@@ -1766,12 +2014,12 @@ _buildRotationMatrix equ buildRotationMatrix
 _buildRotationMatrixFar equ buildRotationMatrixFar
 _cutAtNearPlane equ cutAtNearPlane
 _drawModelDisplayList equ drawModelDisplayList
-_drawPrimitiveEdges equ drawPrimitiveEdges
+_addEdgeToSpans equ addEdgeToSpans
 _multiplyMatrix3x3 equ multiplyMatrix3x3
 _multiplyMatrix3x3Far equ multiplyMatrix3x3Far
 _projectModelEdges equ projectModelEdges
 _projectModelEdgesFar equ projectModelEdgesFar
-_renderPrimitiveCommand equ renderPrimitiveCommand
+_drawPrimitive equ drawPrimitive
 _drawDisplayList equ drawDisplayList
 _testVisibilityMask equ testVisibilityMask
 _rotateSharedVertices equ rotateSharedVertices

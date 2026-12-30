@@ -429,10 +429,10 @@ struct SpriteParams {
     int16 width;       /* +0x0C blit width */
     int16 height;      /* +0x0E blit height */
     uint8 pad10[2];    /* +0x10 */
-    uint8 byte12;      /* +0x12 always 0x6D */
+    uint8 byte12;      /* +0x12 */
     uint8 pad13[3];    /* +0x13 */
-    uint8 byte16;      /* +0x16 always 0x3F */
-    uint8 byte17;      /* +0x17 always 0x01 */
+    uint8 byte16;      /* +0x16 */
+    uint8 byte17;      /* +0x17 */
     uint8 flags;       /* +0x18 blit flags */
     uint8 transparent; /* +0x19 color 0 is not drawn */
     uint8 pad1A[4];    /* +0x1A */

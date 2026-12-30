@@ -1,5 +1,13 @@
 ; egraster.asm - lines and filled polygons for the 3D view and the HUD
 ;
+; A polygon is filled a row at a time. For each of its edges, the leftmost and
+; rightmost column on every row that it crosses go into the spans, spanMinX and
+; spanMaxX. Then the overlay fills each row between the two. That works for any
+; convex polygon, with the edges in any order.
+;
+; Lines and edges are clipped to the window, 0, 0 to clipMaxX, clipMaxY, with a
+; division for each side that they cross.
+;
 ; start and end have shared/draw2d.asm, which is almost the same.
 .MODEL large
 
@@ -36,7 +44,7 @@ PUBLIC _clipAndRasterizeEdge
 PUBLIC clipAndRasterizeEdgeImpl
 PUBLIC _clipAndRasterizeEdgeImpl
 
-PUBLIC _clipSwapFlag
+PUBLIC _clipOtherOutcode
 PUBLIC _clipDeltaX
 PUBLIC _clipDeltaY
 PUBLIC _clipHalfDeltaX
@@ -53,23 +61,26 @@ PUBLIC _rasterDeltaX
 PUBLIC _rasterDeltaY
 PUBLIC _dirtyRectMinY
 PUBLIC _dirtyRectMaxY
-PUBLIC _rasterClipFlags
-PUBLIC _clipDivisorX
-PUBLIC _clipDivisorY
-PUBLIC _clipMidpointX
-PUBLIC _clipMidpointY
+PUBLIC _edgeOtherOutcode
+PUBLIC _edgeDeltaX
+PUBLIC _edgeDeltaY
+PUBLIC _edgeHalfDeltaX
+PUBLIC _edgeHalfDeltaY
 
 .DATA
 
     dw 2 dup(0) ; not used
-_clipSwapFlag db 0
+; For clipToWindow
+_clipOtherOutcode db 0 ; of the end that is not being clipped
 _clipDeltaX dw 0
 _clipDeltaY dw 0
 _clipHalfDeltaX dw 0
 _clipHalfDeltaY dw 0
+; The last column and row of the window
 _clipMaxX dw 319
 _clipMaxY dw 111
     dw 0 ; not used
+; The line to draw, or the edge to add to the spans
 _lineX1 dw 0
 _lineX2 dw 0
 _lineY1 dw 0
@@ -78,24 +89,40 @@ _lineY2 dw 0
 ; them right after each other.
 spanMinX dw 220 dup(-1)
 spanMaxX dw 220 dup(0)
+; For rasterizeEdge
 _rasterDeltaX dw 0
 _rasterDeltaY dw 0
-_dirtyRectMinY dw -1 ; first and last row in use
+; First and last row in use. -1 is above all others when it is unsigned.
+_dirtyRectMinY dw -1
 _dirtyRectMaxY dw 0
     db 0 ; not used
-_rasterClipFlags db 0
-_clipDivisorX dw 0
-_clipDivisorY dw 0
-_clipMidpointX dw 0
-_clipMidpointY dw 0
+; For clipAndRasterizeEdge, the same as those of clipToWindow
+_edgeOtherOutcode db 0
+_edgeDeltaX dw 0
+_edgeDeltaY dw 0
+_edgeHalfDeltaX dw 0
+_edgeHalfDeltaY dw 0
+
+; Outcodes: the sides of the window that a point is outside of
+OUT_RIGHT equ 1
+OUT_BOTTOM equ 2
+OUT_TOP equ 4
+OUT_LEFT equ 8
+
+DIVIDE_LIMIT equ 7F00h ; the result of a division that doesn't fit in 16 bits
+
+; In a page descriptor, see PageDesc in struct.h
+PAGE_COLOR equ 4
+PAGE_BG_COLOR equ 6
 
 seg001 segment word public 'CODE'
     assume cs:seg001
 
+; void far fillSpanRect(int *page, int left, int top, int right, int bottom)
+; Fill a rectangle with the color of the page. The current page is restored.
 fillSpanRect proc far
-    db 055h
-    db 08Bh
-    IN AL,DX
+    PUSH BP
+    MOV BP,SP
     PUSH DI
     PUSH SI
     PUSH BP
@@ -106,15 +133,16 @@ fillSpanRect proc far
     MOV BX,[BP+6h]
     MOV AX,[BX]
     call far ptr _gfx_setPage1
-    MOV AH,[BX+4h]
+    MOV AH,[BX+PAGE_COLOR]
     call far ptr _gfx_setDrawColor
-    CALL loc_1EA0
+    CALL resetScanlineSpansImpl
+
     MOV CX,[BP+0Eh]
     MOV SI,[BP+0Ah]
     MOV [_dirtyRectMaxY],CX
     MOV [_dirtyRectMinY],SI
     SUB CX,SI
-    INC CX
+    INC CX                      ; the number of rows
     LEA DI,[spanMinX]
     SHL SI,1
     ADD DI,SI
@@ -126,6 +154,7 @@ fillSpanRect proc far
     ADD DI,SI
     MOV AX,[BP+0Ch]
     REP stosw
+
     MOV BX,offset DGROUP:spanMinX
     MOV AX,[_dirtyRectMinY]
     MOV CX,[_dirtyRectMaxY]
@@ -141,11 +170,8 @@ fillSpanRect proc far
     RETF
 fillSpanRect endp
 
-; Unnamed fillSpanRect-variant (seg001 1c35-1ca5; absent from the map). Near-ret
-; sibling of fillSpanRect that draws into the second span buffer: identical body
-; except it reads the page byte at [BX+6] (vs [BX+4]) and returns near (RETN).
-; Decoded from raw bytes; the 6 overlay-trampoline far calls are now `call far
-; ptr` so the loader relocates their segment (the original had 228Bh baked in).
+; The same with the background color of the page. Not used, and it wouldn't work: it
+; returns like a near routine, but expects its arguments where a far call puts them.
 fillSpanRectAlt:
     PUSH BP
     MOV BP,SP
@@ -159,15 +185,16 @@ fillSpanRectAlt:
     MOV BX,[BP+6h]
     MOV AX,[BX]
     call far ptr _gfx_setPage1
-    MOV AH,[BX+6h]
+    MOV AH,[BX+PAGE_BG_COLOR]
     call far ptr _gfx_setDrawColor
-    CALL loc_1EA0
+    CALL resetScanlineSpansImpl
+
     MOV CX,[BP+0Eh]
     MOV SI,[BP+0Ah]
     MOV [_dirtyRectMaxY],CX
     MOV [_dirtyRectMinY],SI
     SUB CX,SI
-    INC CX
+    INC CX                      ; the number of rows
     LEA DI,[spanMinX]
     SHL SI,1
     ADD DI,SI
@@ -179,6 +206,7 @@ fillSpanRectAlt:
     ADD DI,SI
     MOV AX,[BP+0Ch]
     REP stosw
+
     MOV BX,offset DGROUP:spanMinX
     MOV AX,[_dirtyRectMinY]
     MOV CX,[_dirtyRectMaxY]
@@ -192,17 +220,22 @@ fillSpanRectAlt:
     MOV SP,BP
     POP BP
     retn
+
+; Clip lineX1 to lineY2 to the window, for the code in other segments. This draws
+; the line too, see clipToWindow.
 clipLineFar proc far
-    CALL loc_1CB6
+    CALL clipToWindow
     RETF
 clipLineFar endp
 
+; void far drawClipLineGlobal(void)
+; The same, and it saves the registers that C needs
 drawClipLineGlobal proc far
     PUSH BP
     PUSH SI
     PUSH DI
     PUSH ES
-    CALL loc_1CB6
+    CALL clipToWindow
     POP ES
     POP DI
     POP SI
@@ -210,20 +243,33 @@ drawClipLineGlobal proc far
     RETF
 drawClipLineGlobal endp
 
+; Clip a line to the window, and draw what is left of it.
+;
+; In:   lineX1, lineY1, lineX2, lineY2
+; Out:  the same, clipped
+;       carry is set if the line is not in the window
+; Uses: AX BX CX DX BP SI DI ES
+;
+; One end is clipped at a time. CX, BP is the end to keep, and SI, DI the one to
+; clip, which is outside. AL is its outcode, and clipOtherOutcode that of the end
+; to keep. If that one is outside too, they change places for a second round.
+;
+; While this runs, lineClipDivOverflowStub handles the divide error interrupt. The
+; address of the previous handler is on the stack.
 clipToWindow proc near
-loc_1CB6:
     SUB AX,AX
     MOV ES,AX
     PUSH WORD PTR [ES:0h]
     PUSH WORD PTR [ES:2h]
-    LEA AX,[lineClipDivOverflowStub]    ; INT 0 IP = seg001 offset of the stub
+    LEA AX,[lineClipDivOverflowStub]
     MOV [ES:0h],AX
     MOV WORD PTR [ES:2h],SEG lineClipDivOverflowStub
     PUSH DS
     POP ES
-    JMP short loc_1D3E
+    JMP short clipLineStart
     NOP
-loc_1CD8:
+
+drawLine:
     SUB AX,AX
     MOV ES,AX
     POP WORD PTR [ES:2h]
@@ -237,7 +283,8 @@ loc_1CD8:
     call far ptr _gfx_drawLine
     CLC
     RET
-loc_1CFE:
+
+lineOutside:
     SUB AX,AX
     MOV ES,AX
     POP WORD PTR [ES:2h]
@@ -246,7 +293,10 @@ loc_1CFE:
     POP ES
     STC
     RET
-loc_1D10:
+
+; A difference that doesn't fit in 16 bits. Only the ratio matters, so both are
+; halved. After an overflow the sign is the opposite of the carry flag.
+deltaXTooLarge:
     CMC
     RCR DX,1
     MOV [_clipDeltaX],DX
@@ -254,187 +304,210 @@ loc_1D10:
     MOV [_clipHalfDeltaX],DX
     MOV DX,DI
     SUB DX,BP
-    JNO short loc_1D29
+    JNO short halveDeltaY
     CMC
     RCR DX,1
-    JMP short loc_1D99
+    JMP short setDeltaY
     NOP
-loc_1D29:
+halveDeltaY:
     SAR DX,1
-    JMP short loc_1D99
+    JMP short setDeltaY
     NOP
-loc_1D2E:
+deltaYTooLarge:
     CMC
     RCR DX,1
     SAR WORD PTR [_clipDeltaX],1
     SAR WORD PTR [_clipHalfDeltaX],1
-    JMP short loc_1D99
+    JMP short setDeltaY
     NOP
-loc_1D3C:
-    JMP short loc_1CFE
-loc_1D3E:
+jumpLineOutside:
+    JMP short lineOutside
+
+clipLineStart:
     MOV CX,[_lineX1]
     MOV DX,[_lineY1]
     MOV SI,[_lineX2]
     MOV DI,[_lineY2]
     MOV BX,CX
     MOV BP,DX
-    CALL loc_1E42
-    MOV [_clipSwapFlag],AL
+    CALL windowOutcode
+    MOV [_clipOtherOutcode],AL
     MOV BX,SI
     MOV BP,DI
-    CALL loc_1E42
-    JNZ short loc_1D7B
-    CMP BYTE PTR [_clipSwapFlag],0h
-    JNZ short loc_1D6B
-    JMP near ptr loc_1CD8
-loc_1D6B:
-    db 087h, 0CEh
-    db 087h, 0D7h
-    XCHG [_clipSwapFlag],AL
+    CALL windowOutcode
+    JNZ short secondIsOutside
+    CMP BYTE PTR [_clipOtherOutcode],0h
+    JNZ short swapEnds
+    JMP near ptr drawLine       ; all of it is inside
+swapEnds:
+    XCHG CX,SI
+    XCHG DX,DI
+    XCHG [_clipOtherOutcode],AL
     MOV [_lineX1],CX
     MOV [_lineY1],DX
-loc_1D7B:
-    TEST [_clipSwapFlag],AL
-    JNZ short loc_1D3C
+
+; Both ends outside of the same side: the line misses the window
+secondIsOutside:
+    TEST [_clipOtherOutcode],AL
+    JNZ short jumpLineOutside
+
     MOV BP,DX
     MOV DX,SI
     SUB DX,CX
-    JO short loc_1D10
+    JO short deltaXTooLarge
     MOV [_clipDeltaX],DX
     SAR DX,1
     MOV [_clipHalfDeltaX],DX
     MOV DX,DI
     SUB DX,BP
-    JO short loc_1D2E
-loc_1D99:
+    JO short deltaYTooLarge
+setDeltaY:
     MOV [_clipDeltaY],DX
     SAR DX,1
     MOV [_clipHalfDeltaY],DX
-loc_1DA3:
-    TEST AL,9h
-    JZ short loc_1DDF
+
+; Where does it cross the left or right side? With BX for the column of that side:
+;   AX = BP + (BX - CX) * deltaY / deltaX
+; IDIV rounds towards 0, the rest is to round to the nearest. BH has the sign of
+; the product.
+clipEnd:
+    TEST AL,OUT_LEFT or OUT_RIGHT
+    JZ short crossTopOrBottom
     SUB BX,BX
     OR SI,SI
-    JS short loc_1DB1
+    JS short crossSide
     MOV BX,[_clipMaxX]
-loc_1DB1:
+crossSide:
     MOV AX,BX
     SUB AX,CX
     IMUL WORD PTR [_clipDeltaY]
     PUSH BX
     MOV BX,DX
     IDIV WORD PTR [_clipDeltaX]
-    MOV BL,BH
-XOR BL, byte ptr [_clipDeltaX + 1]
-    JNS short loc_1DCB
+    MOV BL,BH                   ; negative if the result is
+    XOR BL, byte ptr [_clipDeltaX + 1]
+    JNS short roundRow
     NEG DX
     DEC AX
-loc_1DCB:
+roundRow:
     SUB DX,[_clipHalfDeltaX]
     XOR DH,BH
-    JS short loc_1DD4
+    JS short rowRounded
     INC AX
-loc_1DD4:
+rowRounded:
     POP BX
     ADD AX,BP
-    JS short loc_1DE7
+    JS short crossTop           ; it passes above the corner
     CMP AX,[_clipMaxY]
-    JNG short loc_1E18
-loc_1DDF:
+    JNG short endClipped
+
+; And where the top or bottom? With BX for the row:
+;   AX = CX + (BX - BP) * deltaX / deltaY
+crossTopOrBottom:
     MOV BX,[_clipMaxY]
     CMP DI,BX
-    JG short loc_1DE9
-loc_1DE7:
+    JG short crossRow
+crossTop:
     SUB BX,BX
-loc_1DE9:
+crossRow:
     MOV AX,BX
     SUB AX,BP
     IMUL WORD PTR [_clipDeltaX]
     PUSH BX
     MOV BX,DX
+divideByDeltaY:
     IDIV WORD PTR [_clipDeltaY]
-    MOV BL,BH
-XOR BL, byte ptr [_clipDeltaY + 1]
-    JNS short loc_1E03
+    MOV BL,BH                   ; negative if the result is
+    XOR BL, byte ptr [_clipDeltaY + 1]
+    JNS short roundColumn
     NEG DX
     DEC AX
-loc_1E03:
+roundColumn:
     SUB DX,[_clipHalfDeltaY]
     XOR DH,BH
-    JS short loc_1E0C
+    JS short columnRounded
     INC AX
-loc_1E0C:
+columnRounded:
     POP BX
     ADD AX,CX
-    JS short loc_1E29
+    JS short missesCorner
     CMP AX,[_clipMaxX]
-    JG short loc_1E29
+    JG short missesCorner
     XCHG AX,BX
-loc_1E18:
-    CMP BYTE PTR [_clipSwapFlag],0h
-    JNZ short loc_1E2C
+
+; The end is now at BX, AX
+endClipped:
+    CMP BYTE PTR [_clipOtherOutcode],0h
+    JNZ short clipOtherEnd
     MOV [_lineY2],AX
     MOV [_lineX2],BX
-    JMP near ptr loc_1CD8
-loc_1E29:
-    JMP near ptr loc_1CFE
-loc_1E2C:
+    JMP near ptr drawLine
+missesCorner:
+    JMP near ptr lineOutside
+
+clipOtherEnd:
     MOV [_lineY1],AX
     MOV [_lineX1],BX
-    db 087h, 0CEh
-    db 087h, 0EFh
-    MOV AL,[_clipSwapFlag]
-    MOV BYTE PTR [_clipSwapFlag],0h
-    JMP near ptr loc_1DA3
+    XCHG CX,SI
+    XCHG BP,DI
+    MOV AL,[_clipOtherOutcode]
+    MOV BYTE PTR [_clipOtherOutcode],0h
+    JMP near ptr clipEnd
 clipToWindow endp
 
+; Which sides of the window is a point outside of?
+;
+; In:   BX BP   the point
+; Out:  AL      the outcode, and Z if it is inside
 windowOutcode proc near
-loc_1E42:
-    MOV AL,0Fh
+    MOV AL,OUT_LEFT or OUT_TOP or OUT_BOTTOM or OUT_RIGHT
     OR BX,BX
-    JS short loc_1E4A
-    AND AL,0F7h
-loc_1E4A:
+    JS short checkRight
+    AND AL,not OUT_LEFT and 0FFh
+checkRight:
     CMP BX,[_clipMaxX]
-    JG short loc_1E52
-    AND AL,0FEh
-loc_1E52:
+    JG short checkTop
+    AND AL,not OUT_RIGHT and 0FFh
+checkTop:
     OR BP,BP
-    JS short loc_1E58
-    AND AL,0FBh
-loc_1E58:
+    JS short checkBottom
+    AND AL,not OUT_TOP and 0FFh
+checkBottom:
     CMP BP,[_clipMaxY]
-    JG short loc_1E60
-    AND AL,0FDh
-loc_1E60:
+    JG short outcodeDone
+    AND AL,not OUT_BOTTOM and 0FFh
+outcodeDone:
     OR AL,AL
     RET
 windowOutcode endp
 
-; Divide-error (INT 0) handler for the near-plane line-clip IDIVs (seg001 0x1E63;
-; installed by clipToWindow). On an IDIV overflow it
-; saturates the quotient to +/-0x7F00 (sign from the dividend high word of
-; whichever IDIV faulted, selected by the saved IP), zeroes the remainder, skips
-; the 4-byte faulting IDIV, and returns. The 0x7F00 clamp is what makes a
-; near-plane edge project to an extreme coordinate ("long beam") rather than wrap.
+; Handler for the divide error interrupt in clipToWindow, when a quotient doesn't
+; fit in 16 bits: it becomes DIVIDE_LIMIT, or minus that, with a remainder of 0.
+; Its sign is that of the dividend, in DX, times that of the divisor.
+;
+; BUGFIX: on an 8086 the return address is that of the instruction after the IDIV
+; and not that of the IDIV itself, so there this takes the wrong divisor, and skips
+; 4 bytes that it shouldn't. clipAndRasterizeEdge has a filler for that.
 lineClipDivOverflowStub:
     PUSH BP
     MOV BP,SP
-    CMP WORD PTR [BP+2],1DF4h                ; which IDIV faulted, by saved IP
-    MOV AX,[_clipDeltaY]                      ; dividend hi for the IDIV at 1DF4
-    JZ short lcdz_signed
-    MOV AX,[_clipDeltaX]                      ; dividend hi for the other IDIV
-lcdz_signed:
-    XOR DX,AX                                ; fold dividend sign into DX
-    MOV AX,7F00h                             ; saturated quotient magnitude
-    JNS short lcdz_store
-    NEG AX                                   ; negative quotient
-lcdz_store:
-    ADD WORD PTR [BP+2],4                     ; skip the 4-byte faulting IDIV
-    SUB DX,DX                                ; remainder = 0
+    CMP WORD PTR [BP+2],offset divideByDeltaY
+    MOV AX,[_clipDeltaY]
+    JZ short setLineLimit
+    MOV AX,[_clipDeltaX]
+setLineLimit:
+    XOR DX,AX
+    MOV AX,DIVIDE_LIMIT
+    JNS short skipLineDivision
+    NEG AX
+skipLineDivision:
+    ADD WORD PTR [BP+2],4       ; the length of the IDIV
+    SUB DX,DX
     POP BP
     IRET
+
+; void far fillScanlineSpans(void)
+; Fill the rows between spanMinX and spanMaxX with the current color
 fillScanlineSpans proc far
     PUSH DI
     PUSH SI
@@ -449,19 +522,22 @@ fillScanlineSpans proc far
     RETF
 fillScanlineSpans endp
 
+; void far resetScanlineSpans(void)
 resetScanlineSpans proc far
     PUSH DI
-    CALL loc_1EA0
+    CALL resetScanlineSpansImpl
     POP DI
     RETF
 resetScanlineSpans endp
 
+; Empty the spans for the next polygon. Only the rows that were in use are cleared.
+;
+; Uses: AX BX CX DX DI ES
 resetScanlineSpansImpl proc near
-loc_1EA0:
     MOV DI,[_dirtyRectMinY]
     OR DI,DI
-    JS short loc_1ED5
-    MOV AX,@data    ; relocatable DGROUP segment (loader fixes it up)
+    JS short spansEmpty
+    MOV AX,@data
     MOV ES,AX
     MOV CX,[_dirtyRectMaxY]
     INC CX
@@ -479,65 +555,81 @@ loc_1EA0:
     SUB AX,AX
     REP stosw
     MOV [_dirtyRectMaxY],AX
-loc_1ED5:
+spansEmpty:
     RET
 resetScanlineSpansImpl endp
 
+; Extend the spans to the left or right side of the window between two rows, where
+; the polygon goes on outside of it.
+;
+; In:   SI      0 or clipMaxX for the side, nothing happens for any other column
+;       DX DI   the rows, in any order
+; Uses: AX CX DX DI ES
 clampScanlineSpan proc near
-loc_1ED6:
-    MOV AX,@data    ; relocatable DGROUP segment (loader fixes it up)
+    MOV AX,@data
     MOV ES,AX
     MOV CX,DI
     OR SI,SI
     LEA DI,[spanMinX]
-    JZ short loc_1EEF
+    JZ short sortRows
     CMP SI,[_clipMaxX]
-    JNZ short loc_1F24
+    JNZ short sideDone
     LEA DI,[spanMaxX]
-loc_1EEF:
+
+; From here DX is the top row and CX the bottom one
+sortRows:
     CMP CX,DX
-    JNL short loc_1EF5
-    db 087h, 0CAh
-loc_1EF5:
+    JNL short limitTop
+    XCHG CX,DX
+limitTop:
     OR DX,DX
-    JNS short loc_1EFB
+    JNS short limitBottom
     SUB DX,DX
-loc_1EFB:
+limitBottom:
     CMP CX,[_clipMaxY]
-    JNG short loc_1F05
+    JNG short extendMaxRow
     MOV CX,[_clipMaxY]
-loc_1F05:
+
+extendMaxRow:
     CMP CX,[_dirtyRectMaxY]
-    JNA short loc_1F0F
+    JNA short extendMinRow
     MOV [_dirtyRectMaxY],CX
-loc_1F0F:
+extendMinRow:
     CMP DX,[_dirtyRectMinY]
-    JNC short loc_1F19
+    JNC short setSide
     MOV [_dirtyRectMinY],DX
-loc_1F19:
+
+setSide:
     ADD DI,DX
     ADD DI,DX
     SUB CX,DX
     INC CX
     MOV AX,SI
     REP stosw
-loc_1F24:
+sideDone:
     RET
 clampScanlineSpan endp
 
-loc_1F25:
+; The same for the side of the window that column BX is outside of, if any
+fillOutsideColumn:
     SUB SI,SI
     OR BX,BX
-    JS short loc_1ED6
+    JS short clampScanlineSpan
     MOV SI,[_clipMaxX]
     CMP BX,SI
-    JG short loc_1ED6
+    JG short clampScanlineSpan
     RET
+
+; Extend the spans to include a line that is inside the window (Bresenham).
+;
+; In:   lineX1, lineY1, lineX2, lineY2
+; Uses: AX BX CX DX BP SI DI, and it can swap the ends
 rasterizeEdge proc near
-loc_1F34:
+
+; Always from left to right
     MOV AX,[_lineX2]
     CMP AX,[_lineX1]
-    JNC short loc_1F56
+    JNC short setDeltas
     MOV BX,[_lineX1]
     MOV [_lineX2],BX
     MOV [_lineX1],AX
@@ -545,7 +637,10 @@ loc_1F34:
     MOV BX,[_lineY1]
     MOV [_lineY2],BX
     MOV [_lineY1],AX
-loc_1F56:
+
+; BX and AX are the number of columns and rows, BP is the step to the next row,
+; CX the top row and DX the bottom one
+setDeltas:
     MOV BX,[_lineX2]
     SUB BX,[_lineX1]
     MOV [_rasterDeltaX],BX
@@ -554,60 +649,71 @@ loc_1F56:
     MOV CX,[_lineY1]
     SUB AX,CX
     MOV BP,2h
-    JNS short loc_1F78
-    db 087h, 0CAh
+    JNS short extendRows
+    XCHG CX,DX
     NEG BP
     NEG AX
-loc_1F78:
+extendRows:
     MOV [_rasterDeltaY],AX
     CMP DX,[_dirtyRectMaxY]
-    JNA short loc_1F85
+    JNA short extendTopRow
     MOV [_dirtyRectMaxY],DX
-loc_1F85:
+extendTopRow:
     CMP CX,[_dirtyRectMinY]
-    JNC short loc_1F8F
+    JNC short chooseDirection
     MOV [_dirtyRectMinY],CX
-loc_1F8F:
+chooseDirection:
     CMP AX,BX
-    JNC short loc_1FDE
+    JNC short steepEdge
+
+; More columns than rows: take a step to the right each time, and go to the next
+; row when the error, in BX, gets to 0. Only the first and last column of a row
+; matter for its span.
+;
+; AX is the column, DI the offset of the row and CX the number of steps left.
     MOV DI,[_lineY1]
     SHL DI,1
     MOV AX,[_lineX1]
     MOV DX,[_rasterDeltaX]
     MOV CX,DX
-    MOV BX,CX
+    MOV BX,CX                   ; the error starts at half a step
     INC BX
     SHR BX,1
     NEG BX
     MOV SI,[_rasterDeltaY]
-    JMP short loc_1FBF
+    JMP short firstOfRow
     NOP
-loc_1FB0:
+
+lastOfRow:
     CMP AX,[DI+offset DGROUP:spanMaxX]
-    JNA short loc_1FBA
+    JNA short toNextRow
     MOV [DI+offset DGROUP:spanMaxX],AX
-loc_1FBA:
+toNextRow:
     INC AX
     SUB BX,DX
     ADD DI,BP
-loc_1FBF:
+firstOfRow:
     CMP AX,[DI+offset DGROUP:spanMinX]
-    JNC short loc_1FC9
+    JNC short nextColumn
     MOV [DI+offset DGROUP:spanMinX],AX
-loc_1FC9:
+nextColumn:
     DEC CX
-    JS short loc_1FD3
+    JS short endOfEdge
     ADD BX,SI
-    JNS short loc_1FB0
+    JNS short lastOfRow
     INC AX
-    JMP short loc_1FC9
-loc_1FD3:
+    JMP short nextColumn
+
+endOfEdge:
     CMP AX,[DI+offset DGROUP:spanMaxX]
-    JNA short loc_1FDD
+    JNA short shallowDone
     MOV [DI+offset DGROUP:spanMaxX],AX
-loc_1FDD:
+shallowDone:
     RET
-loc_1FDE:
+
+; At least as many rows as columns: go to the next row each time, and take a step
+; to the right when the error gets to 0
+steepEdge:
     MOV DI,[_lineY1]
     SHL DI,1
     MOV AX,[_lineX1]
@@ -618,34 +724,36 @@ loc_1FDE:
     SHR BX,1
     NEG BX
     MOV SI,[_rasterDeltaX]
-loc_1FF8:
+steepRow:
     CMP AX,[DI+offset DGROUP:spanMinX]
-    JNC short loc_2002
+    JNC short steepMax
     MOV [DI+offset DGROUP:spanMinX],AX
-loc_2002:
+steepMax:
     CMP AX,[DI+offset DGROUP:spanMaxX]
-    JNA short loc_200C
+    JNA short steepNext
     MOV [DI+offset DGROUP:spanMaxX],AX
-loc_200C:
+steepNext:
     DEC CX
-    JS short loc_201A
+    JS short steepDone
     ADD DI,BP
     ADD BX,SI
-    JS short loc_1FF8
+    JS short steepRow
     SUB BX,DX
     INC AX
-    JMP short loc_1FF8
-loc_201A:
+    JMP short steepRow
+steepDone:
     RET
 rasterizeEdge endp
 
-    db 000h
+    db 0                        ; padding
+
+; void far clipAndRasterizeEdge(void)
 clipAndRasterizeEdge proc far
-    PUSH ES                                  ; 06
-    PUSH SI                                  ; 56
-    PUSH DI                                  ; 57
+    PUSH ES
+    PUSH SI
+    PUSH DI
     PUSH BP
-    CALL loc_2028
+    CALL clipAndRasterizeEdgeImpl
     POP BP
     POP DI
     POP SI
@@ -653,20 +761,28 @@ clipAndRasterizeEdge proc far
     RETF
 clipAndRasterizeEdge endp
 
+; Clip an edge of a polygon to the window and add it to the spans.
+;
+; In:   lineX1, lineY1, lineX2, lineY2
+; Uses: AX BX CX DX BP SI DI ES, and lineX1 to lineY2
+;
+; It works like clipToWindow, with the same registers. But the parts to the left
+; and right of the window can't just be left out: the polygon goes on to that side
+; of the window, so the spans have to as well.
 clipAndRasterizeEdgeImpl proc near
-loc_2028:
     SUB AX,AX
     MOV ES,AX
     PUSH WORD PTR [ES:0h]
     PUSH WORD PTR [ES:2h]
-    LEA AX,[clipRasterDivOverflowStub]    ; INT 0 IP = seg001 offset of the stub
+    LEA AX,[clipRasterDivOverflowStub]
     MOV [ES:0h],AX
     MOV WORD PTR [ES:2h],SEG clipRasterDivOverflowStub
     PUSH DS
     POP ES
-    JMP short loc_2097
+    JMP short clipEdgeStart
     NOP
-loc_204A:
+
+edgeOutside:
     SUB AX,AX
     MOV ES,AX
     POP WORD PTR [ES:2h]
@@ -674,140 +790,155 @@ loc_204A:
     PUSH DS
     POP ES
     RET
-loc_205B:
-    AND AL,[_rasterClipFlags]
-    TEST AL,6h
-    JNZ short loc_204A
+
+; Both ends are outside of the same side. Above and below the window there is
+; nothing to fill.
+sameSide:
+    AND AL,[_edgeOtherOutcode]
+    TEST AL,OUT_TOP or OUT_BOTTOM
+    JNZ short edgeOutside
     MOV BX,CX
-    JMP near ptr loc_219A
-loc_2068:
-    JMP near ptr loc_21C5
-loc_206B:
+    JMP near ptr fillSideOnly
+jumpRasterize:
+    JMP near ptr rasterizeClipped
+
+; See deltaXTooLarge
+deltaXTooLarge2:
     CMC
     RCR DX,1
-    MOV [_clipDivisorX],DX
+    MOV [_edgeDeltaX],DX
     SAR DX,1
-    MOV [_clipMidpointX],DX
+    MOV [_edgeHalfDeltaX],DX
     MOV DX,DI
     SUB DX,BP
-    JNO short loc_2084
+    JNO short halveDeltaY2
     CMC
     RCR DX,1
-    JMP short loc_20EF
+    JMP short setDeltaY2
     NOP
-loc_2084:
+halveDeltaY2:
     SAR DX,1
-    JMP short loc_20EF
+    JMP short setDeltaY2
     NOP
-loc_2089:
+deltaYTooLarge2:
     CMC
     RCR DX,1
-    SAR WORD PTR [_clipDivisorX],1
-    SAR WORD PTR [_clipMidpointX],1
-    JMP short loc_20EF
+    SAR WORD PTR [_edgeDeltaX],1
+    SAR WORD PTR [_edgeHalfDeltaX],1
+    JMP short setDeltaY2
     NOP
-loc_2097:
+
+clipEdgeStart:
     MOV CX,[_lineX1]
     MOV DX,[_lineY1]
     MOV SI,[_lineX2]
     MOV DI,[_lineY2]
     MOV BX,CX
     MOV BP,DX
-    CALL loc_1E42
-    MOV [_rasterClipFlags],AL
+    CALL windowOutcode
+    MOV [_edgeOtherOutcode],AL
     MOV BX,SI
     MOV BP,DI
-    CALL loc_1E42
-    JNZ short loc_20D1
-    CMP BYTE PTR [_rasterClipFlags],0h
-    JZ short loc_2068
-    db 087h, 0CEh
-    db 087h, 0D7h
-    XCHG [_rasterClipFlags],AL
+    CALL windowOutcode
+    JNZ short secondIsOutside2
+    CMP BYTE PTR [_edgeOtherOutcode],0h
+    JZ short jumpRasterize      ; all of it is inside
+    XCHG CX,SI
+    XCHG DX,DI
+    XCHG [_edgeOtherOutcode],AL
     MOV [_lineX1],CX
     MOV [_lineY1],DX
-loc_20D1:
+secondIsOutside2:
     MOV BP,DX
-    TEST [_rasterClipFlags],AL
-    JNZ short loc_205B
+    TEST [_edgeOtherOutcode],AL
+    JNZ short sameSide
+
     MOV DX,SI
     SUB DX,CX
-    JO short loc_206B
-    MOV [_clipDivisorX],DX
+    JO short deltaXTooLarge2
+    MOV [_edgeDeltaX],DX
     SAR DX,1
-    MOV [_clipMidpointX],DX
+    MOV [_edgeHalfDeltaX],DX
     MOV DX,DI
     SUB DX,BP
-    JO short loc_2089
-loc_20EF:
-    MOV [_clipDivisorY],DX
+    JO short deltaYTooLarge2
+setDeltaY2:
+    MOV [_edgeDeltaY],DX
     SAR DX,1
-    MOV [_clipMidpointY],DX
-loc_20F9:
-    TEST AL,9h
-    JZ short loc_2139
+    MOV [_edgeHalfDeltaY],DX
+
+; AX = BP + (BX - CX) * deltaY / deltaX, the row where it crosses the side at BX
+clipEnd2:
+    TEST AL,OUT_LEFT or OUT_RIGHT
+    JZ short crossTopOrBottom2
     SUB BX,BX
     OR SI,SI
-    JS short loc_2107
+    JS short crossSide2
     MOV BX,[_clipMaxX]
-loc_2107:
+crossSide2:
     MOV AX,BX
     SUB AX,CX
-    IMUL WORD PTR [_clipDivisorY]
+    IMUL WORD PTR [_edgeDeltaY]
     PUSH BX
     MOV BX,DX
-    IDIV WORD PTR [_clipDivisorX]
+    IDIV WORD PTR [_edgeDeltaX]
+    OR AX,AX                    ; filler, see clipRasterDivOverflowStub
     OR AX,AX
-    OR AX,AX
-    MOV BL,BH
-XOR BL, byte ptr [_clipDivisorX + 1]
-    JNS short loc_2125
+    MOV BL,BH                   ; negative if the result is
+    XOR BL, byte ptr [_edgeDeltaX + 1]
+    JNS short roundRow2
     NEG DX
     DEC AX
-loc_2125:
-    SUB DX,[_clipMidpointX]
+roundRow2:
+    SUB DX,[_edgeHalfDeltaX]
     XOR DH,BH
-    JS short loc_212E
+    JS short rowRounded2
     INC AX
-loc_212E:
+rowRounded2:
     POP BX
     ADD AX,BP
-    JS short loc_2141
+    JS short crossTop2
     CMP AX,[_clipMaxY]
-    JNG short loc_2176
-loc_2139:
+    JNG short fillClippedPart
+
+; AX = CX + (BX - BP) * deltaX / deltaY, the column where it crosses the row BX
+crossTopOrBottom2:
     MOV BX,[_clipMaxY]
     CMP DI,BX
-    JG short loc_2143
-loc_2141:
+    JG short crossRow2
+crossTop2:
     SUB BX,BX
-loc_2143:
+crossRow2:
     MOV AX,BX
     SUB AX,BP
-    IMUL WORD PTR [_clipDivisorX]
+    IMUL WORD PTR [_edgeDeltaX]
     PUSH BX
     MOV BX,DX
-    IDIV WORD PTR [_clipDivisorY]
+divideByDeltaY2:
+    IDIV WORD PTR [_edgeDeltaY]
+    OR AX,AX                    ; filler, see clipRasterDivOverflowStub
     OR AX,AX
-    OR AX,AX
-    MOV BL,BH
-XOR BL, byte ptr [_clipDivisorY + 1]
-    JNS short loc_2161
+    MOV BL,BH                   ; negative if the result is
+    XOR BL, byte ptr [_edgeDeltaY + 1]
+    JNS short roundColumn2
     NEG DX
     DEC AX
-loc_2161:
-    SUB DX,[_clipMidpointY]
+roundColumn2:
+    SUB DX,[_edgeHalfDeltaY]
     XOR DH,BH
-    JS short loc_216A
+    JS short columnRounded2
     INC AX
-loc_216A:
+columnRounded2:
     POP BX
     ADD AX,CX
     XCHG AX,BX
-    JS short loc_219A
+    JS short fillSideOnly
     CMP BX,[_clipMaxX]
-    JG short loc_219A
-loc_2176:
+    JG short fillSideOnly
+
+; The end is now at BX, AX. If that is on the left or right side of the window,
+; fill that side for the rows of the part that was cut off.
+fillClippedPart:
     PUSH AX
     PUSH BX
     PUSH CX
@@ -816,19 +947,21 @@ loc_2176:
     MOV DX,DI
     MOV DI,AX
     MOV SI,BX
-    CALL loc_1ED6
+    CALL clampScanlineSpan
     POP DI
     POP SI
     POP CX
     POP BX
     POP AX
-    CMP BYTE PTR [_rasterClipFlags],0h
-    JNZ short loc_21AF
+    CMP BYTE PTR [_edgeOtherOutcode],0h
+    JNZ short clipOtherEnd2
     MOV [_lineY2],AX
     MOV [_lineX2],BX
-    JMP short loc_21C5
+    JMP short rasterizeClipped
     NOP
-loc_219A:
+
+; The edge misses the window, and passes it at column BX: only fill that side
+fillSideOnly:
     MOV DX,BP
     SUB AX,AX
     MOV ES,AX
@@ -836,49 +969,47 @@ loc_219A:
     POP WORD PTR [ES:0h]
     PUSH DS
     POP ES
-    JMP near ptr loc_1F25
-loc_21AF:
+    JMP near ptr fillOutsideColumn
+
+clipOtherEnd2:
     MOV [_lineY1],AX
     MOV [_lineX1],BX
-    db 087h, 0CEh
-    db 087h, 0EFh
-    MOV AL,[_rasterClipFlags]
-    MOV BYTE PTR [_rasterClipFlags],0h
-    JMP near ptr loc_20F9
-loc_21C5:
+    XCHG CX,SI
+    XCHG BP,DI
+    MOV AL,[_edgeOtherOutcode]
+    MOV BYTE PTR [_edgeOtherOutcode],0h
+    JMP near ptr clipEnd2
+
+rasterizeClipped:
     SUB AX,AX
     MOV ES,AX
     POP WORD PTR [ES:2h]
     POP WORD PTR [ES:0h]
     PUSH DS
     POP ES
-    JMP near ptr loc_1F34
+    JMP near ptr rasterizeEdge
 clipAndRasterizeEdgeImpl endp
 
-; Divide-error (INT 0) handler for clipAndRasterizeEdge's near-plane IDIVs
-; (seg001 0x21D8; installed by clipAndRasterizeEdgeImpl). This stub
-; was MISSING from the reconstruction -- the segment ended at 0x21D8 and the
-; installed vector pointed at zero-fill past the segment, so an IDIV overflow
-; while rasterizing a near-plane edge (common when the ground is banked) jumped
-; into garbage and froze/crashed the game. Restored byte-for-byte from the
-; original. Same saturate-to-+/-0x7F00 recovery as lineClipDivOverflowStub.
+; The same as lineClipDivOverflowStub, for clipAndRasterizeEdge. On an 8086 adding 4
+; to the return address skips the filler after the IDIV, which is as long as the
+; IDIV, but BUGFIX: the sign of the limit is still wrong there for divideByDeltaY2.
 clipRasterDivOverflowStub:
     PUSH BP
     MOV BP,SP
-    CMP WORD PTR [BP+2],214Eh                ; which IDIV faulted, by saved IP
-    MOV AX,[_clipDivisorY]                      ; dividend hi for the IDIV at 214E
-    JZ short crdz_signed
-    MOV AX,[_clipDivisorX]                      ; dividend hi for the other IDIV
-crdz_signed:
-    XOR DX,AX                                ; fold dividend sign into DX
-    MOV AX,7F00h                             ; saturated quotient magnitude
-    JNS short crdz_store
-    NEG AX                                   ; negative quotient
-crdz_store:
-    ADD WORD PTR [BP+2],4                     ; skip the 4-byte faulting IDIV
-    SUB DX,DX                                ; remainder = 0
-    POP BP                                   ; 5D
-    IRET                                     ; CF
+    CMP WORD PTR [BP+2],offset divideByDeltaY2
+    MOV AX,[_edgeDeltaY]
+    JZ short setEdgeLimit
+    MOV AX,[_edgeDeltaX]
+setEdgeLimit:
+    XOR DX,AX
+    MOV AX,DIVIDE_LIMIT
+    JNS short skipEdgeDivision
+    NEG AX
+skipEdgeDivision:
+    ADD WORD PTR [BP+2],4
+    SUB DX,DX
+    POP BP
+    IRET
 
 seg001 ends
 

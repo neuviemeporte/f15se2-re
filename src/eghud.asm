@@ -1,5 +1,6 @@
 ; eghud.asm - the instruments of the head-up display
-; Contains _drawHudTapesFar, _setupHudLayoutFar, drawHudTapes, setupHudLayout
+; These are two tapes that move up and down for the speed and the altitude, a compass
+; above, the pitch ladder, the gun sight, and the G load.
 
 .MODEL large
 
@@ -17,52 +18,51 @@ EXTRN _lineX1:word
 EXTRN _lineX2:word
 EXTRN _lineY1:word
 EXTRN _lineY2:word
-; HUD tape/sprite descriptor blocks: each field aliases to its byte offset
-; within the tapeTextN[11] / tapeSpriteN[15] array.
-tapeText0Page equ tapeText0
-tapeText0X equ tapeText0 + 8
-tapeText0Y equ tapeText0 + 0Ah
-tapeText0Font equ tapeText0 + 0Ch
-tapeText0ClipTop equ tapeText0 + 0Eh
-tapeText0ClipBottom equ tapeText0 + 10h
-tapeText1Page equ tapeText1
-tapeText1X equ tapeText1 + 8
-tapeText1Y equ tapeText1 + 0Ah
-tapeText1Font equ tapeText1 + 0Ch
-tapeText1ClipX1 equ tapeText1 + 12h
-tapeText1ClipX2 equ tapeText1 + 14h
-tapeText2Page equ tapeText2
-tapeText2X equ tapeText2 + 8
-tapeText2Y equ tapeText2 + 0Ah
-tapeText2Font equ tapeText2 + 0Ch
-tapeText2ClipTop equ tapeText2 + 0Eh
-tapeText2ClipX1 equ tapeText2 + 12h
-tapeText2ClipX2 equ tapeText2 + 14h
-tapeText3Page equ tapeText3
-tapeText3X equ tapeText3 + 8
-tapeText3Y equ tapeText3 + 0Ah
-tapeText3Font equ tapeText3 + 0Ch
-tapeSprite0BufPtr equ tapeSprite0
-tapeSprite0SrcY equ tapeSprite0 + 4
-tapeSprite0Page equ tapeSprite0 + 6
-tapeSprite0DstX equ tapeSprite0 + 8
-tapeSprite0DstY equ tapeSprite0 + 0Ah
-tapeSprite0Width equ tapeSprite0 + 0Ch
-tapeSprite0Height equ tapeSprite0 + 0Eh
-tapeSprite1BufPtr equ tapeSprite1
-tapeSprite1SrcX equ tapeSprite1 + 2
-tapeSprite1SrcY equ tapeSprite1 + 4
-tapeSprite1Page equ tapeSprite1 + 6
-tapeSprite1DstX equ tapeSprite1 + 8
-tapeSprite1DstY equ tapeSprite1 + 0Ah
-tapeSprite1Width equ tapeSprite1 + 0Ch
-tapeSprite1Height equ tapeSprite1 + 0Eh
-tapeSprite2BufPtr equ tapeSprite2
-tapeSprite2Page equ tapeSprite2 + 6
-tapeSprite3BufPtr equ tapeSprite3
-tapeSprite3Page equ tapeSprite3 + 6
 
-; External overlay slot calls (far)
+; Fields of the page descriptors and sprites below, see struct.h
+tapeTextPage equ tapeText
+tapeTextX equ tapeText + 8
+tapeTextY equ tapeText + 0Ah
+tapeTextFont equ tapeText + 0Ch
+tapeTextClipTop equ tapeText + 0Eh
+tapeTextClipBottom equ tapeText + 10h
+compassTextPage equ compassText
+compassTextX equ compassText + 8
+compassTextY equ compassText + 0Ah
+compassTextFont equ compassText + 0Ch
+compassTextClipX1 equ compassText + 12h
+compassTextClipX2 equ compassText + 14h
+ladderTextPage equ ladderText
+ladderTextX equ ladderText + 8
+ladderTextY equ ladderText + 0Ah
+ladderTextFont equ ladderText + 0Ch
+ladderTextClipTop equ ladderText + 0Eh
+ladderTextClipX1 equ ladderText + 12h
+ladderTextClipX2 equ ladderText + 14h
+geeTextPage equ geeText
+geeTextX equ geeText + 8
+geeTextY equ geeText + 0Ah
+geeTextFont equ geeText + 0Ch
+compassScaleBufPtr equ compassScale
+compassScaleSrcY equ compassScale + 4
+compassScalePage equ compassScale + 6
+compassScaleDstX equ compassScale + 8
+compassScaleDstY equ compassScale + 0Ah
+compassScaleWidth equ compassScale + 0Ch
+compassScaleHeight equ compassScale + 0Eh
+gunSightBufPtr equ gunSight
+gunSightSrcX equ gunSight + 2
+gunSightSrcY equ gunSight + 4
+gunSightPage equ gunSight + 6
+gunSightDstX equ gunSight + 8
+gunSightDstY equ gunSight + 0Ah
+gunSightWidth equ gunSight + 0Ch
+gunSightHeight equ gunSight + 0Eh
+unusedSprite1BufPtr equ unusedSprite1
+unusedSprite1Page equ unusedSprite1 + 6
+unusedSprite2BufPtr equ unusedSprite2
+unusedSprite2Page equ unusedSprite2 + 6
+
 EXTRN _gfx_getDisplayPage:PROC
 EXTRN _gfx_fillDirty:PROC
 EXTRN _gfx_complexRender:PROC
@@ -79,83 +79,82 @@ EXTRN _gfx_setBlitOffset3:PROC
 EXTRN _gfx_getPresetOffset1:PROC
 EXTRN _gfx_getPresetOffset2:PROC
 
-; External routines in other segments
 EXTRN clipLineFar:PROC
 EXTRN lookupSineFar:PROC
 
-; External data variables
 EXTRN _gfxBufSeg:WORD
 
 PUBLIC videoPageDesc
 PUBLIC rungLabelOffsets
-PUBLIC tapeText0
-PUBLIC tapeText1
-PUBLIC tapeText2
-PUBLIC tapeText3
-PUBLIC tapeSprite0
-PUBLIC tapeSprite1
-PUBLIC tapeSprite2
-PUBLIC tapeSprite3
-PUBLIC headingBase
-PUBLIC tapeOriginX
-PUBLIC tapeCursorBackShift
-PUBLIC tapeTickPitch
+PUBLIC tapeText
+PUBLIC compassText
+PUBLIC ladderText
+PUBLIC geeText
+PUBLIC compassScale
+PUBLIC gunSight
+PUBLIC unusedSprite1
+PUBLIC unusedSprite2
+PUBLIC compassX
+PUBLIC tapeBottomY
+PUBLIC tapeTicksOffset
+PUBLIC tapeLabelRows
 PUBLIC tapeScaleShift
-PUBLIC speedTapeTickStep
-PUBLIC altTapeTickStep
-PUBLIC headingPixPerDeg
-PUBLIC compassWrapLimit
-PUBLIC headingModulus
-PUBLIC headingWrapOffset
-PUBLIC pitchVtxX0
-PUBLIC pitchVtxX1
-PUBLIC pitchVtxX2
-PUBLIC pitchVtxX3
-PUBLIC pitchRungVStep
-PUBLIC pitchCenterY
-PUBLIC pitchDrawX
-PUBLIC pitchDrawY
+PUBLIC speedLabelX
+PUBLIC altLabelX
+PUBLIC compassLabelColumns
+PUBLIC compassMaxX
+PUBLIC scaleTickColumns
+PUBLIC scaleHalfTick
+PUBLIC rungLeft
+PUBLIC gapLeft
+PUBLIC gapRight
+PUBLIC rungRight
+PUBLIC rungRows
+PUBLIC ladderY
+PUBLIC ladderCenterX
+PUBLIC ladderCenterY
 PUBLIC pitchLabelY
 PUBLIC pitchLabelX
 PUBLIC pitchBlitOfs
 PUBLIC pitchClipMaxX
 PUBLIC pitchClipMaxY
-PUBLIC geeReadoutX
+PUBLIC geeX
 PUBLIC _halfScaleRender
-PUBLIC altRemainder
-PUBLIC compassScrollIdx
+PUBLIC altitudeFeet
+PUBLIC compassLabel
 PUBLIC compassDrawX
-PUBLIC tapeRenderX
-PUBLIC compassMarkerPhase
-PUBLIC tapePageCounter
+PUBLIC tapeTicksRow
+PUBLIC compassOffset
+PUBLIC tapeLabelsLeft
 PUBLIC _hudDrawnFlag
 PUBLIC speedLabelBuf
 PUBLIC speedLabelHi
-PUBLIC tapeRenderMode
+PUBLIC firstTapeLabel
 PUBLIC altLabelBuf
 PUBLIC tapeDigitStrip
 PUBLIC compassTapeBuf
-PUBLIC tapeColumn
-PUBLIC tapeChar
-PUBLIC tapeCursorX
-PUBLIC tapeSegmentCount
+PUBLIC ladderLinesDrawn
+PUBLIC ladderLineCount
+PUBLIC ladderRung
+PUBLIC rungsLeft
 PUBLIC pitchLabelTable
-PUBLIC tapeDrawStr
-PUBLIC tapeDrawStrY
-PUBLIC tapeRollOfsB0
-PUBLIC tapeRollOfsB1
-PUBLIC tapeRollOfsB2
-PUBLIC tapeRollOfsB3
-PUBLIC tapeRollOfsA0
-PUBLIC tapeRollOfsA1
-PUBLIC tapeRollOfsA2
-PUBLIC tapeRollOfsA3
+PUBLIC ladderLabelStart
+PUBLIC ladderLabelEnd
+PUBLIC leftLabelX
+PUBLIC leftLabelY
+PUBLIC leftLowLabelX
+PUBLIC leftLowLabelY
+PUBLIC rightLabelX
+PUBLIC rightLabelY
+PUBLIC rightLowLabelX
+PUBLIC rightLowLabelY
 
 .DATA
 
 ; drawing parameters for the page in video memory, and a pointer to them, not used
 videoPageDesc dw 0A000h, 1, 0, 0Fh, 0, 0, 0, 0, 0, 0, 0
     dw DGROUP:videoPageDesc
+
 ; Where to place a label next to the end of a rung of the pitch ladder, for 64 steps of
 ; roll: x and y, then the same for the wider labels below the horizon
 rungLabelOffsets dw 2, 2, 2, 2, 2, 1, 1, 1, 0, 0, 0, 0, -1, -1, -2, -2
@@ -174,69 +173,85 @@ rungLabelOffsets dw 2, 2, 2, 2, 2, 1, 1, 1, 0, 0, 0, 0, -1, -1, -2, -2
     dw -7, -7, -7, -7, -7, -6, -6, -6, -5, -5, -4, -4, -3, -3, -2, -2
     dw -1, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4
     dw 4, 4, 4, 4, 4, 3, 3, 3, 2, 2, 1, 1, 0, 0, 0, 0
+
 ; struct PageDesc for the text on the instruments. setupHudLayout changes the
 ; positions.
-tapeText0 dw 0, 2, 0Fh, 0, 0, 0, 0, 40h, 5Eh, 0, 140h
-tapeText1 dw 0, 2, 0Fh, 0, 0, 0Ah, 0, 0, 0C8h, 5Ah, 0E6h
-tapeText2 dw 0, 2, 7, 0, 0, 0, 0, 14h, 5Fh, 4Eh, 0F1h
-tapeText3 dw 0, 2, 0Fh, 0, 0, 10h, 0, 14h, 6Bh, 4Eh, 186h
+tapeText dw 0, 2, 0Fh, 0, 0, 0, 0, 40h, 5Eh, 0, 140h
+compassText dw 0, 2, 0Fh, 0, 0, 0Ah, 0, 0, 0C8h, 5Ah, 0E6h
+ladderText dw 0, 2, 7, 0, 0, 0, 0, 14h, 5Fh, 4Eh, 0F1h
+geeText dw 0, 2, 0Fh, 0, 0, 10h, 0, 14h, 6Bh, 4Eh, 186h
+
 ; Parameters for sprites: buffer, position in it, page, x, y, width, height and flags
-tapeSprite0 dw 0, 0, 0, 0, 5Ah, 10h, 8Dh, 3, 0, 0C7h, 0, 136h, 0F01h, 7, 7
-tapeSprite1 dw 0, 0, 29h, 0, 93h, 2Eh, 19h, 11h, 0, 0C7h, 0, 136h, 0F01h, 7, 7
-tapeSprite2 dw 0, 0B8h, 10h, 0, 9Fh, 1Eh, 18h, 10h, 0, 0C7h, 0, 13Fh, 0D09h, 0Fh, 0Fh
-tapeSprite3 dw 0, 0B8h, 10h, 0, 0A7h, 1Eh, 18h, 10h, 0, 0C7h, 0, 13Fh, 0D09h, 7, 7
+compassScale dw 0, 0, 0, 0, 5Ah, 10h, 8Dh, 3, 0, 0C7h, 0, 136h, 0F01h, 7, 7
+gunSight dw 0, 0, 29h, 0, 93h, 2Eh, 19h, 11h, 0, 0C7h, 0, 136h, 0F01h, 7, 7
+unusedSprite1 dw 0, 0B8h, 10h, 0, 9Fh, 1Eh, 18h, 10h, 0, 0C7h, 0, 13Fh, 0D09h, 0Fh, 0Fh
+unusedSprite2 dw 0, 0B8h, 10h, 0, 0A7h, 1Eh, 18h, 10h, 0, 0C7h, 0, 13Fh, 0D09h, 7, 7
+
 ; Layout, set by setupHudLayout
-headingBase db 6Dh
-tapeOriginX dw 97
-tapeCursorBackShift db 8
-tapeTickPitch dw 10
+compassX db 109 ; column of the first label, before it moves to the left
+tapeBottomY dw 97
+tapeTicksOffset db 8 ; how many rows the ticks start above that
+tapeLabelRows dw 10 ; from one label to the next
 tapeScaleShift db 0
-speedTapeTickStep dw 98
-altTapeTickStep dw 255
-headingPixPerDeg dw 45
-compassWrapLimit dw 248
-headingModulus dw 0
-headingWrapOffset dw 0
-pitchVtxX0 dw -60
-pitchVtxX1 dw -15
-pitchVtxX2 dw 16
-pitchVtxX3 dw 60
-pitchRungVStep dw 52
-pitchCenterY db 0
-pitchDrawX dw 79
-pitchDrawY dw 36
+speedLabelX dw 98
+altLabelX dw 255
+compassLabelColumns dw 45 ; from one label to the next
+compassMaxX dw 248 ; when the third label is at this column, there is no fourth
+scaleTickColumns dw 0 ; from one tick of the compass to the next
+scaleHalfTick dw 0
+
+; The columns of a rung of the pitch ladder, from the middle
+rungLeft dw -60
+gapLeft dw -15
+gapRight dw 16
+rungRight dw 60
+rungRows dw 52 ; from one rung to the next
+ladderY db 0 ; two rungs down from the middle, for the first one
+ladderCenterX dw 79
+ladderCenterY dw 36
 pitchLabelY dw 56
 pitchLabelX dw 159
+
+; The window for the lines of the ladder: where it starts in the page, and its size
 pitchBlitOfs dw 0
 pitchClipMaxX dw 0
 pitchClipMaxY dw 0
-geeReadoutX dw 0
+geeX dw 0
 _halfScaleRender db 0
-altRemainder dw 0
-compassScrollIdx dw 0
+
+; Used while drawing
+altitudeFeet dw 0
+compassLabel dw 0
 compassDrawX dw 0
-tapeRenderX dw 0
-compassMarkerPhase db 0
-tapePageCounter db 0
+tapeTicksRow dw 0
+compassOffset db 0
+tapeLabelsLeft db 0
 _hudDrawnFlag db 0
+
 ; text of labels, built while drawing
 speedLabelBuf dw 0
 speedLabelHi dw '00'
     db 0
-tapeRenderMode db 0
+firstTapeLabel db 0
 altLabelBuf dw 0, 'K'
-; Digits of the speed and altitude tapes. The numbers at the end of this are also the
-; start of the ones for the compass.
-tapeDigitStrip db 0, '00', 0, '900', 0
-    db ' 0 0 1 1 2 2 3 3 4 4'
+
+; Labels of the altitude, the first with room for the digit
+tapeDigitStrip label byte
+hundredsLabel db 0, '00', 0
+nineHundredLabel db '900', 0
+
+; The two halves of the labels of the speed: the hundreds, and 00 or 50
+speedHighDigits db ' 0 0 1 1 2 2 3 3 4 4'
     db ' 5 5 6 6 7 7 8 8 9 9'
     db '10101111121213131414'
     db '15151616171718181919'
+speedLowDigits db '00500050005000500050'
     db '00500050005000500050'
     db '00500050005000500050'
     db '00500050005000500050'
-    db '00500050005000500050'
-    db ' 0 1 2 3'
+
+; Labels of the altitude in thousands. The second digits are also for the hundreds.
+thousandsLabels db ' 0 1 2 3'
 compassTapeBuf db ' 4 5 6 7 8 910111213'
     db '14151617181920212223'
     db '24252627282930313233'
@@ -244,7 +259,7 @@ compassTapeBuf db ' 4 5 6 7 8 910111213'
     db '44454647484950515253'
     db '54555657585960616263'
     db '646566676869'
-    db '000', 0
+compassLabels db '000', 0
     db '   ', 0
     db '045', 0
     db '   ', 0
@@ -260,17 +275,20 @@ compassTapeBuf db ' 4 5 6 7 8 910111213'
     db '   ', 0
     db '315', 0
     db '   ', 0
-; pixels to the next tick
-    dw 27, 24, 21, 18, 15, 12, 9, 6, 3, 0
-    dw 32, 30, 36, 34, 15, 12, 9, 6, 3, 0
-; ends of the rungs of the pitch ladder: 56 x and 56 y
-    dw 112 dup(0)
-    db 28 dup(0) ; how many of them are visible
-    db 28 dup(0) ; where they start
-tapeColumn db 0
-tapeChar db 0
-tapeCursorX dw 0
-tapeSegmentCount dw 0
+
+; The row of each picture of the compass scale
+scalePictures dw 27, 24, 21, 18, 15, 12, 9, 6, 3, 0
+smallScalePictures dw 32, 30, 36, 34, 15, 12, 9, 6, 3, 0
+
+; The points of the pitch ladder
+ladderPointX dw 56 dup(0)
+ladderPointY dw 56 dup(0)
+rungLineCounts db 28 dup(0) ; two for each rung, before and after the gap
+rungEnds db 28 dup(0) ; two for each rung, the offsets of the points for the labels
+ladderLinesDrawn db 0
+ladderLineCount db 0
+ladderRung dw 0
+rungsLeft dw 0
 pitchLabelTable db '-70', 0
     db '-80', 0
     db '-90', 0
@@ -294,93 +312,108 @@ pitchLabelTable db '-70', 0
     db '90', 0, 0
     db '80', 0, 0
     db '70', 0, 0
-tapeDrawStr dw 0
-tapeDrawStrY dw 0
-tapeRollOfsB0 dw 0
-tapeRollOfsB1 dw 0
-tapeRollOfsB2 dw 0
-tapeRollOfsB3 dw 0
-tapeRollOfsA0 dw 0
-tapeRollOfsA1 dw 0
-tapeRollOfsA2 dw 0
-tapeRollOfsA3 dw 0
+
+; The label being drawn, 4 characters
+ladderLabelStart dw 0
+ladderLabelEnd dw 0
+
+; From the end of a rung to its label. The Low ones are for the wider labels below the
+; horizon.
+leftLabelX dw 0
+leftLabelY dw 0
+leftLowLabelX dw 0
+leftLowLabelY dw 0
+rightLabelX dw 0
+rightLabelY dw 0
+rightLowLabelX dw 0
+rightLowLabelY dw 0
 
 ; joystick.asm is in this segment too
 JOYSTICK_TEXT SEGMENT WORD PUBLIC 'CODE'
 ASSUME CS:JOYSTICK_TEXT, DS:DGROUP, SS:DGROUP
 
-; offset 0x000A
     PUBLIC _drawHudTapesFar
 _drawHudTapesFar proc far
     call drawHudTapes
     retf
 _drawHudTapesFar endp
 
-; offset 0x000E
     PUBLIC _setupHudLayoutFar
 _setupHudLayoutFar proc far
     call setupHudLayout
     retf
 _setupHudLayoutFar endp
 
-; offset 0x0012, not used
-; Lays out the instruments for the current halfScaleRender, without setting it back
+; Set the positions for the current halfScaleRender, without turning it off. Not used.
     PUBLIC _updateHudLayoutFar
 _updateHudLayoutFar proc far
     call updateHudLayout
     retf
 _updateHudLayoutFar endp
 
-; offset 0x0016
+; Draw all instruments, on the page that is being drawn on. Uses all registers.
+;
+; The text slots of the overlay take a page descriptor in BP and a string in BX. The
+; difference is what they clip: fillDirty the rows, blitTransparent and blitVariant one
+; of the sides, copyBlock nothing, and drawStringUnclipped everything.
     PUBLIC drawHudTapes
 drawHudTapes proc near
     call far ptr _gfx_getDisplayPage
     sub AH,AH
-    mov [tapeText0Page],AX
-    mov [tapeText1Page],AX
-    mov [tapeText2Page],AX
-    mov [tapeText3Page],AX
-    mov [tapeSprite1Page],AX
-    mov [tapeSprite0Page],AX
-    mov [tapeSprite3Page],AX
-    mov [tapeSprite2Page],AX
-    mov BP,offset DGROUP:tapeText0Page
+    mov [tapeTextPage],AX
+    mov [compassTextPage],AX
+    mov [ladderTextPage],AX
+    mov [geeTextPage],AX
+    mov [gunSightPage],AX
+    mov [compassScalePage],AX
+    mov [unusedSprite2Page],AX
+    mov [unusedSprite1Page],AX
+
+; The speed, with a label for every 50 knots. DI is the number of a label * 2, from
+; the first one that shows, which is the one below the speed.
+;   tapeTextY = tapeBottomY + rest * 2 / 5, as there are 20 rows for 50 knots
+    mov BP,offset DGROUP:tapeTextPage
     mov AX,[_currentSpeedKnots]
-    mov DH,32h
+    mov DH,50
     div DH
     mov DL,AL
     dec DL
-    mov CL,byte ptr [tapeScaleShift]
-    db 086h, 0C4h ; xchg al,ah
+    mov CL,[tapeScaleShift]
+    xchg AL,AH
     sub AH,AH
     shl AX,CL
-    mov DH,5h
+    mov DH,5
     div DH
-    add AL,byte ptr [tapeOriginX]
-    mov byte ptr [tapeText0Y],AL
-    mov byte ptr [tapeRenderMode],DL
-    sub AL,byte ptr [tapeCursorBackShift]
-    mov byte ptr [tapeRenderX],AL
-    shl DL,1h
+    add AL,byte ptr [tapeBottomY]
+    mov byte ptr [tapeTextY],AL
+    mov [firstTapeLabel],DL
+    sub AL,[tapeTicksOffset]
+    mov byte ptr [tapeTicksRow],AL
+    shl DL,1
     sub DH,DH
     mov DI,DX
-    mov byte ptr [tapePageCounter],4h
-loc_21a7_006e:
-    mov AL,byte ptr [tapeTickPitch]
-    sub byte ptr [tapeText0Y],AL
-    mov AX,[speedTapeTickStep]
-    mov [tapeText0X],AX
-    cmp DI,28h
-    jc loc_21a7_008f
+    mov [tapeLabelsLeft],4
+
+; Below 0 and above 950 there is no label. The place stays empty, and the next one
+; gets the label 0.
+; BUGFIX: from 900 to 949 knots that is the last place. This doesn't check for the
+; end there, so tapeLabelsLeft wraps around and another 255 labels are drawn.
+nextSpeedLabel:
+    mov AL,byte ptr [tapeLabelRows]
+    sub byte ptr [tapeTextY],AL
+    mov AX,[speedLabelX]
+    mov [tapeTextX],AX
+    cmp DI,40
+    jc drawSpeedLabel
     sub DI,DI
-    dec byte ptr [tapePageCounter]
-    mov AX,[tapeTickPitch]
-    sub word ptr [tapeRenderX],AX
-    jmp loc_21a7_006e
-loc_21a7_008f:
-    mov AX,word ptr [DI+offset DGROUP:tapeDigitStrip+8h]
+    dec [tapeLabelsLeft]
+    mov AX,[tapeLabelRows]
+    sub [tapeTicksRow],AX
+    jmp nextSpeedLabel
+drawSpeedLabel:
+    mov AX,[DI+offset DGROUP:speedHighDigits]
     mov [speedLabelBuf],AX
-    mov AX,word ptr [DI+offset DGROUP:tapeDigitStrip+58h]
+    mov AX,[DI+offset DGROUP:speedLowDigits]
     mov [speedLabelHi],AX
     mov BX,offset DGROUP:speedLabelBuf
     push DI
@@ -388,643 +421,704 @@ loc_21a7_008f:
     pop DI
     inc DI
     inc DI
-    dec byte ptr [tapePageCounter]
-    jnz loc_21a7_006e
-    mov SI,0h
-    mov BX,word ptr [tapeRenderX]
-    mov CL,byte ptr [_halfScaleRender]
-    mov DL,byte ptr [tapeRenderMode]
+    dec [tapeLabelsLeft]
+    jnz nextSpeedLabel
+
+; The ticks: SI is the side, BX the lowest row, and DL the first label
+    mov SI,0
+    mov BX,[tapeTicksRow]
+    mov CL,[_halfScaleRender]
+    mov DL,[firstTapeLabel]
     call far ptr _gfx_complexRender
-    mov AH,0Fh
+
+; Marks for the current speed, altitude and heading
+    mov AH,15
     call far ptr _gfx_setDrawColor
-    cmp byte ptr [_halfScaleRender],0h
-    jz loc_21a7_0107
-    mov AX,7Ah
-    mov CX,7Ch
-    mov BX,52h
-    mov DX,52h
+    cmp [_halfScaleRender],0
+    jz drawMarkers
+    mov AX,122
+    mov CX,124
+    mov BX,82
+    mov DX,82
     call far ptr _gfx_drawLine
-    mov AX,0C4h
-    mov CX,0C6h
-    mov BX,52h
-    mov DX,52h
+    mov AX,196
+    mov CX,198
+    mov BX,82
+    mov DX,82
     call far ptr _gfx_drawLine
-    mov AX,9Fh
-    mov CX,9Fh
-    mov BX,43h
-    mov DX,44h
+    mov AX,159
+    mov CX,159
+    mov BX,67
+    mov DX,68
     call far ptr _gfx_drawLine
-    jmp loc_21a7_013a
-    db 90h
-loc_21a7_0107:
-    mov AX,49h
-    mov CX,4Ch
-    mov BX,38h
-    mov DX,38h
+    jmp drawAltitudeTape
+    nop
+drawMarkers:
+    mov AX,73
+    mov CX,76
+    mov BX,56
+    mov DX,56
     call far ptr _gfx_drawLine
-    mov AX,0F3h
-    mov CX,0F6h
-    mov BX,38h
-    mov DX,38h
+    mov AX,243
+    mov CX,246
+    mov BX,56
+    mov DX,56
     call far ptr _gfx_drawLine
-    mov AX,9Fh
-    mov CX,9Fh
-    mov BX,14h
-    mov DX,16h
+    mov AX,159
+    mov CX,159
+    mov BX,20
+    mov DX,22
     call far ptr _gfx_drawLine
-loc_21a7_013a:
+drawAltitudeTape:
     call far ptr _gfx_nop22
+
+; The altitude, with labels for every hundred feet up to 900, and then for every
+; thousand. DI is the number of the label * 2.
     mov AX,[_altitude]
     sub DX,DX
-    mov CX,3E8h
+    mov CX,1000
     div CX
     mov BX,AX
     dec BX
     mov AX,DX
-    mov word ptr [altRemainder],DX
+    mov [altitudeFeet],DX
     sub DX,DX
-    mov CL,byte ptr [tapeScaleShift]
+    mov CL,[tapeScaleShift]
     shl AX,CL
-    mov CX,64h
+    mov CX,100
     div CX
-    shl BX,1h
+    shl BX,1
     mov DI,BX
-    mov BP,offset DGROUP:tapeText0Page
-    mov byte ptr [tapePageCounter],4h
-    cmp DI,0h
-    jge loc_21a7_01e6
-    mov AX,[altRemainder]
-    mov DH,64h
+    mov BP,offset DGROUP:tapeTextPage
+    mov [tapeLabelsLeft],4
+    cmp DI,0
+    jge onlyThousands
+    mov AX,[altitudeFeet]
+    mov DH,100
     div DH
     mov DL,AL
     dec DL
-    mov CL,byte ptr [tapeScaleShift]
-    db 086h, 0C4h ; xchg al,ah
+    mov CL,[tapeScaleShift]
+    xchg AL,AH
     sub AH,AH
     shl AX,CL
-    mov DH,0Ah
+    mov DH,10
     div DH
-    add AL,byte ptr [tapeOriginX]
-    mov byte ptr [tapeText0Y],AL
-    mov byte ptr [tapeRenderMode],DL
-    sub AL,byte ptr [tapeCursorBackShift]
-    mov byte ptr [tapeRenderX],AL
-    shl DL,1h
+    add AL,byte ptr [tapeBottomY]
+    mov byte ptr [tapeTextY],AL
+    mov [firstTapeLabel],DL
+    sub AL,[tapeTicksOffset]
+    mov byte ptr [tapeTicksRow],AL
+    shl DL,1
     sub DH,DH
     mov DI,DX
-loc_21a7_01a1:
-    mov AL,byte ptr [tapeTickPitch]
-    sub byte ptr [tapeText0Y],AL
-    mov AX,[altTapeTickStep]
-    mov [tapeText0X],AX
-    cmp DI,28h
-    jc loc_21a7_01c2
+
+; Below 1000 feet. After the label for 900 it goes on with 1000, which has number 1.
+nextHundred:
+    mov AL,byte ptr [tapeLabelRows]
+    sub byte ptr [tapeTextY],AL
+    mov AX,[altLabelX]
+    mov [tapeTextX],AX
+    cmp DI,40
+    jc drawHundred
     sub DI,DI
-    dec byte ptr [tapePageCounter]
-    mov AX,[tapeTickPitch]
-    sub word ptr [tapeRenderX],AX
-    jmp loc_21a7_01a1
-loc_21a7_01c2:
-    mov AL,byte ptr [DI+offset DGROUP:tapeDigitStrip+0A9h]
-    mov [tapeDigitStrip],AL
-    mov BX,offset DGROUP:tapeDigitStrip
+    dec [tapeLabelsLeft]
+    mov AX,[tapeLabelRows]
+    sub [tapeTicksRow],AX
+    jmp nextHundred
+drawHundred:
+    mov AL,[DI+offset DGROUP:thousandsLabels+1]
+    mov [hundredsLabel],AL
+    mov BX,offset DGROUP:hundredsLabel
     push DI
     call far ptr _gfx_fillDirty
     pop DI
     inc DI
     inc DI
-    dec byte ptr [tapePageCounter]
-    jz loc_21a7_022a
-    cmp DI,14h
-    jc loc_21a7_01a1
-    mov DI,2h
-    jmp loc_21a7_01f9
-    db 90h
-loc_21a7_01e6:
-    add AX,word ptr [tapeOriginX]
-    mov [tapeText0Y],AX
-    mov byte ptr [tapeRenderMode],2h
-    sub AL,byte ptr [tapeCursorBackShift]
-    mov byte ptr [tapeRenderX],AL
-loc_21a7_01f9:
-    mov AL,byte ptr [tapeTickPitch]
-    sub byte ptr [tapeText0Y],AL
-    mov AX,[altTapeTickStep]
-    mov [tapeText0X],AX
-    cmp DI,0h
-    jnz loc_21a7_0211
-    mov BX,offset DGROUP:tapeDigitStrip+4
-    jmp loc_21a7_021b
-    db 90h
-loc_21a7_0211:
-    mov AX,word ptr [DI+offset DGROUP:tapeDigitStrip+0A8h]
+    dec [tapeLabelsLeft]
+    jz drawAltitudeTicks
+    cmp DI,20
+    jc nextHundred
+    mov DI,2
+    jmp nextThousand
+    nop
+
+; From 1000 feet on
+onlyThousands:
+    add AX,[tapeBottomY]
+    mov [tapeTextY],AX
+    mov [firstTapeLabel],2
+    sub AL,[tapeTicksOffset]
+    mov byte ptr [tapeTicksRow],AL
+nextThousand:
+    mov AL,byte ptr [tapeLabelRows]
+    sub byte ptr [tapeTextY],AL
+    mov AX,[altLabelX]
+    mov [tapeTextX],AX
+    cmp DI,0
+    jnz getThousands
+    mov BX,offset DGROUP:nineHundredLabel
+    jmp drawThousand
+    nop
+getThousands:
+    mov AX,[DI+offset DGROUP:thousandsLabels]
     mov [altLabelBuf],AX
     mov BX,offset DGROUP:altLabelBuf
-loc_21a7_021b:
+drawThousand:
     push DI
     call far ptr _gfx_fillDirty
     pop DI
     inc DI
     inc DI
-    dec byte ptr [tapePageCounter]
-    jnz loc_21a7_01f9
-loc_21a7_022a:
-    mov SI,2h
-    mov BX,word ptr [tapeRenderX]
-    mov CL,byte ptr [_halfScaleRender]
-    mov DL,byte ptr [tapeRenderMode]
+    dec [tapeLabelsLeft]
+    jnz nextThousand
+
+drawAltitudeTicks:
+    mov SI,2
+    mov BX,[tapeTicksRow]
+    mov CL,[_halfScaleRender]
+    mov DL,[firstTapeLabel]
     call far ptr _gfx_complexRender
+
+; The compass, with a label for every 45 degrees, which is 2000h, and 45 columns.
+; Four of them show. The heading at the left end is 45 degrees less.
+;   compassLabel  = its number * 8, the size of a label in compassLabels
+;   compassOffset = the columns from that label to the heading
     mov AX,[_ourHeading]
     sub AX,2000h
     mov DL,AH
     and AX,1F80h
-    shl AX,1h
-    db 086h, 0C4h ; xchg al,ah
-    mov DH,byte ptr [headingPixPerDeg]
+    shl AX,1
+    xchg AL,AH
+    mov DH,byte ptr [compassLabelColumns]
     mul DH
-    shr AX,1h
-    shr AX,1h
-    shr AX,1h
-    shr AX,1h
-    shr AX,1h
-    shr AX,1h
-    mov [compassMarkerPhase],AL
-    db 086h, 0C4h ; xchg al,ah
-    mov AL,[headingBase]
+    shr AX,1
+    shr AX,1
+    shr AX,1
+    shr AX,1
+    shr AX,1
+    shr AX,1
+    mov [compassOffset],AL
+    xchg AL,AH
+    mov AL,[compassX]
     sub AL,AH
     sub AH,AH
     mov [compassDrawX],AX
-    mov [tapeText1X],AX
+    mov [compassTextX],AX
     sub DH,DH
-    shr DX,1h
-    shr DX,1h
+    shr DX,1
+    shr DX,1
     and DX,38h
-    mov word ptr [compassScrollIdx],DX
-    mov BX,offset DGROUP:compassTapeBuf+132
+    mov [compassLabel],DX
+    mov BX,offset DGROUP:compassLabels
     add BX,DX
-    mov BP,offset DGROUP:tapeText1Page
+    mov BP,offset DGROUP:compassTextPage
     call far ptr _gfx_blitTransparent
-    mov BX,offset DGROUP:compassTapeBuf+132
-    add word ptr [compassScrollIdx],8h
-    and word ptr [compassScrollIdx],3Fh
-    add BX,word ptr [compassScrollIdx]
+
+; The second label
+    mov BX,offset DGROUP:compassLabels
+    add [compassLabel],8
+    and [compassLabel],3Fh
+    add BX,[compassLabel]
     mov AX,[compassDrawX]
-    add AX,word ptr [headingPixPerDeg]
+    add AX,[compassLabelColumns]
     mov [compassDrawX],AX
-    mov [tapeText1X],AX
+    mov [compassTextX],AX
     call far ptr _gfx_copyBlock
-    mov BX,offset DGROUP:compassTapeBuf+132
-    add word ptr [compassScrollIdx],8h
-    and word ptr [compassScrollIdx],3Fh
-    add BX,word ptr [compassScrollIdx]
+
+; The third
+    mov BX,offset DGROUP:compassLabels
+    add [compassLabel],8
+    and [compassLabel],3Fh
+    add BX,[compassLabel]
     mov AX,[compassDrawX]
-    add AX,word ptr [headingPixPerDeg]
+    add AX,[compassLabelColumns]
     mov [compassDrawX],AX
-    mov [tapeText1X],AX
+    mov [compassTextX],AX
     call far ptr _gfx_copyBlock
-    mov AX,[compassWrapLimit]
-    cmp word ptr [compassDrawX],AX
-    jnc loc_21a7_0351
-    mov BX,offset DGROUP:compassTapeBuf+132
-    add word ptr [compassScrollIdx],8h
-    and word ptr [compassScrollIdx],3Fh
-    add BX,word ptr [compassScrollIdx]
-    mov AX,word ptr [BX]
-    mov word ptr [BX+4h],AX
-    mov AX,word ptr [BX+2h]
-    mov word ptr [BX+6h],AX
-    add BX,4h
+
+; The fourth is drawn from a copy, in the 4 bytes after it
+    mov AX,[compassMaxX]
+    cmp [compassDrawX],AX
+    jnc drawFrame
+    mov BX,offset DGROUP:compassLabels
+    add [compassLabel],8
+    and [compassLabel],3Fh
+    add BX,[compassLabel]
+    mov AX,[BX]
+    mov [BX+4h],AX
+    mov AX,[BX+2h]
+    mov [BX+6h],AX
+    add BX,4
     mov AX,[compassDrawX]
-    add AX,word ptr [headingPixPerDeg]
+    add AX,[compassLabelColumns]
     mov [compassDrawX],AX
-    mov [tapeText1X],AX
+    mov [compassTextX],AX
     call far ptr _gfx_blitVariant
-    mov AL,[compassMarkerPhase]
+
+; The scale is one of 10 pictures, for the columns to the next tick. Labels are 45
+; columns apart and ticks 10, so every other label is halfway between two ticks.
+    mov AL,[compassOffset]
     sub AH,AH
-    mov DL,byte ptr [headingModulus]
+    mov DL,byte ptr [scaleTickColumns]
     div DL
-    db 086h, 0C4h ; xchg al,ah
+    xchg AL,AH
     sub AH,AH
-    test word ptr [_ourHeading],2000h
-    jz loc_21a7_0326
-    add AX,word ptr [headingWrapOffset]
-loc_21a7_0326:
-    cmp AX,word ptr [headingModulus]
-    jl loc_21a7_0330
-    sub AX,word ptr [headingModulus]
-loc_21a7_0330:
+    test [_ourHeading],2000h
+    jz limitScaleOffset
+    add AX,[scaleHalfTick]
+limitScaleOffset:
+    cmp AX,[scaleTickColumns]
+    jl chooseScalePicture
+    sub AX,[scaleTickColumns]
+chooseScalePicture:
     mov DI,AX
-    shl DI,1h
-    cmp byte ptr [_halfScaleRender],1h
-    jnz loc_21a7_0342
-    mov AX,word ptr [DI+offset DGROUP:compassTapeBuf+0D8h]
-    jmp loc_21a7_0346
-    db 90h
-loc_21a7_0342:
-    mov AX,word ptr [DI+offset DGROUP:compassTapeBuf+0C4h]
-loc_21a7_0346:
-    mov [tapeSprite0SrcY],AX
-    mov BP,offset DGROUP:tapeSprite0BufPtr
+    shl DI,1
+    cmp [_halfScaleRender],1
+    jnz useScalePicture
+    mov AX,[DI+offset DGROUP:smallScalePictures]
+    jmp drawCompassScale
+    nop
+useScalePicture:
+    mov AX,[DI+offset DGROUP:scalePictures]
+drawCompassScale:
+    mov [compassScaleSrcY],AX
+    mov BP,offset DGROUP:compassScaleBufPtr
     call far ptr _gfx_blitCore
-loc_21a7_0351:
-    cmp byte ptr [_halfScaleRender],0h
-    jz loc_21a7_035b
-    jmp loc_21a7_03dc
-loc_21a7_035b:
-    mov AX,2Eh
-    mov CX,2Eh
-    mov BX,60h
-    mov DX,0Fh
+
+; The frame of the glass
+drawFrame:
+    cmp [_halfScaleRender],0
+    jz drawLargeFrame
+    jmp drawSmallFrame
+drawLargeFrame:
+    mov AX,46
+    mov CX,46
+    mov BX,96
+    mov DX,15
     call far ptr _gfx_drawLine
-    mov AX,112h
-    mov CX,112h
-    mov BX,60h
-    mov DX,0Fh
+    mov AX,274
+    mov CX,274
+    mov BX,96
+    mov DX,15
     call far ptr _gfx_drawLine
-    mov AH,8h
+    mov AH,8
     call far ptr _gfx_setDrawColor
-    mov AX,2Dh
-    mov CX,2Dh
-    mov BX,60h
-    mov DX,0Fh
+    mov AX,45
+    mov CX,45
+    mov BX,96
+    mov DX,15
     call far ptr _gfx_drawLine
-    mov AX,113h
-    mov CX,113h
-    mov BX,60h
-    mov DX,0Fh
+    mov AX,275
+    mov CX,275
+    mov BX,96
+    mov DX,15
     call far ptr _gfx_drawLine
-    mov AX,113h
-    mov CX,0E8h
-    mov BX,0Fh
-    mov DX,3h
+    mov AX,275
+    mov CX,232
+    mov BX,15
+    mov DX,3
     call far ptr _gfx_drawLine
-    mov AX,0E8h
-    mov CX,5Ah
-    mov BX,3h
-    mov DX,3h
+    mov AX,232
+    mov CX,90
+    mov BX,3
+    mov DX,3
     call far ptr _gfx_drawLine
-    mov AX,2Dh
-    mov CX,59h
-    mov BX,0Fh
-    mov DX,3h
+    mov AX,45
+    mov CX,89
+    mov BX,15
+    mov DX,3
     call far ptr _gfx_drawLine
-    jmp loc_21a7_045a
-    db 90h
-loc_21a7_03dc:
-    mov AX,67h
-    mov CX,67h
-    mov BX,60h
-    mov DX,3Fh
+    jmp drawGunSight
+    nop
+
+drawSmallFrame:
+    mov AX,103
+    mov CX,103
+    mov BX,96
+    mov DX,63
     call far ptr _gfx_drawLine
-    mov AX,0D9h
-    mov CX,0D9h
-    mov BX,60h
-    mov DX,3Fh
+    mov AX,217
+    mov CX,217
+    mov BX,96
+    mov DX,63
     call far ptr _gfx_drawLine
-    mov AH,8h
+    mov AH,8
     call far ptr _gfx_setDrawColor
-    mov AX,66h
-    mov CX,66h
-    mov BX,60h
-    mov DX,3Fh
+    mov AX,102
+    mov CX,102
+    mov BX,96
+    mov DX,63
     call far ptr _gfx_drawLine
-    mov AX,0DAh
-    mov CX,0DAh
-    mov BX,60h
-    mov DX,3Fh
+    mov AX,218
+    mov CX,218
+    mov BX,96
+    mov DX,63
     call far ptr _gfx_drawLine
-    mov AX,0D9h
-    mov CX,0C4h
-    mov BX,3Fh
-    mov DX,39h
+    mov AX,217
+    mov CX,196
+    mov BX,63
+    mov DX,57
     call far ptr _gfx_drawLine
-    mov AX,0C4h
-    mov CX,7Ch
-    mov BX,39h
-    mov DX,39h
+    mov AX,196
+    mov CX,124
+    mov BX,57
+    mov DX,57
     call far ptr _gfx_drawLine
-    mov AX,7Ch
-    mov CX,67h
-    mov BX,39h
-    mov DX,3Fh
+    mov AX,124
+    mov CX,103
+    mov BX,57
+    mov DX,63
     call far ptr _gfx_drawLine
-loc_21a7_045a:
+
+drawGunSight:
     call far ptr _gfx_nop22
-    cmp byte ptr [_hudDrawnFlag],0h
-    jz loc_21a7_046e
-    mov BP,offset DGROUP:tapeSprite1BufPtr
+    cmp [_hudDrawnFlag],0
+    jz drawGeeLoad
+    mov BP,offset DGROUP:gunSightBufPtr
     call far ptr _gfx_blitCore
-loc_21a7_046e:
+
+drawGeeLoad:
     mov BX,offset _geeLoadMsg
-    mov BP,offset DGROUP:tapeText3Page
-    mov AX,[geeReadoutX]
-    mov [tapeText3X],AX
+    mov BP,offset DGROUP:geeTextPage
+    mov AX,[geeX]
+    mov [geeTextX],AX
     call far ptr _gfx_copyBlock
+
+; The pitch ladder has a rung for every 10 degrees. Five of them are drawn, from two
+; below the pitch to two above it.
+;
+; From the pitch in quarters of a degree, CH is the number of the rung, and BX the
+; rows from there to the pitch. Below the horizon it counts from the rung below.
     mov AX,[_ourPitch]
     cmp AX,word ptr 0
-    jge loc_21a7_0489
+    jge pitchToRung
     neg AX
-loc_21a7_0489:
-    shr AX,1h
-    shr AX,1h
-    shr AX,1h
-    shr AX,1h
-    shr AX,1h
-    shr AX,1h
-    mov BX,168h
+pitchToRung:
+    shr AX,1
+    shr AX,1
+    shr AX,1
+    shr AX,1
+    shr AX,1
+    shr AX,1
+    mov BX,360
     mul BX
     mov AL,AH
     mov AH,DL
-    mov BL,28h
+    mov BL,40
     div BL
     mov CH,AL
     mov AL,AH
     sub AH,AH
-    mov BH,byte ptr [pitchRungVStep]
+    mov BH,byte ptr [rungRows]
     mul BH
-    mov BX,28h
-    mov DX,0h
+    mov BX,40
+    mov DX,0
     div BX
-    cmp word ptr [_ourPitch],0h
-    jge loc_21a7_04c5
-    mov AH,byte ptr [pitchRungVStep]
+    cmp [_ourPitch],0
+    jge addLadderY
+    mov AH,byte ptr [rungRows]
     sub AH,AL
-    db 086h, 0E0h ; xchg ah,al
-loc_21a7_04c5:
-    add AL,byte ptr [pitchCenterY]
+    xchg AH,AL
+addLadderY:
+    add AL,[ladderY]
     sub AH,AH
     mov BX,AX
-    cmp word ptr [_ourPitch],0h
-    jge loc_21a7_04d8
+    cmp [_ourPitch],0
+    jge firstRung
     neg CH
     dec CH
-loc_21a7_04d8:
+
+; Make a list of points, with lines between them. A rung can have two groups of lines
+; with a gap in between, so rungLineCounts has two bytes for each. rungEnds has the
+; offsets of its two end points, for the labels.
+;
+; DL is the rung, CL how many are left, CH the number of lines, BX its row, DI the
+; offset of the next point, and SI that in rungLineCounts and rungEnds.
+firstRung:
     mov AL,CH
     cbw
     sub AX,word ptr 2
-    mov [tapeCursorX],AX
+    mov [ladderRung],AX
     mov DX,AX
-    mov CL,5h
-    mov DI,0h
+    mov CL,5
+    mov DI,0
     mov SI,DI
-    mov CH,0h
-loc_21a7_04ec:
-    cmp DL,9h
-    jz loc_21a7_0504
-    jg loc_21a7_0507
-    cmp DL,0F7h
-    jz loc_21a7_050d
-    jl loc_21a7_050a
-    cmp DL,0h
-    jz loc_21a7_050d
-    jg loc_21a7_0564
-    jmp loc_21a7_06d2
-loc_21a7_0504:
-    jmp loc_21a7_061c
-loc_21a7_0507:
-    jmp loc_21a7_05c0
-loc_21a7_050a:
-    jmp loc_21a7_0660
-loc_21a7_050d:
-    mov AX,[pitchVtxX0]
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0ECh],AX
-    mov AX,[pitchVtxX1]
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0EEh],AX
-    mov AX,[pitchVtxX2]
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0F0h],AX
-    mov AX,[pitchVtxX3]
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0F2h],AX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+15Ch],BX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+15Eh],BX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+160h],BX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+162h],BX
-    mov byte ptr [SI+offset DGROUP:compassTapeBuf+1CCh],1h
-    mov byte ptr [SI+offset DGROUP:compassTapeBuf+1CDh],1h
-    mov word ptr [SI+offset DGROUP:compassTapeBuf+1E8h],DI
-    add DI,6h
-    mov word ptr [SI+offset DGROUP:compassTapeBuf+1E9h],DI
-    add DI,2h
-    add SI,2h
-    sub BX,word ptr [pitchRungVStep]
-    add CH,2h
+    mov CH,0
+nextRung:
+    cmp DL,9
+    jz jumpZenith
+    jg jumpPastZenith
+    cmp DL,-9
+    jz levelRung
+    jl jumpPastNadir
+    cmp DL,0
+    jz levelRung
+    jg rungAbove
+    jmp rungBelow
+jumpZenith:
+    jmp zenithRung
+jumpPastZenith:
+    jmp rungPastZenith
+jumpPastNadir:
+    jmp rungPastNadir
+
+; The horizon, and straight down: level, with a gap
+levelRung:
+    mov AX,[rungLeft]
+    mov [DI+offset DGROUP:ladderPointX],AX
+    mov AX,[gapLeft]
+    mov [DI+offset DGROUP:ladderPointX+2],AX
+    mov AX,[gapRight]
+    mov [DI+offset DGROUP:ladderPointX+4],AX
+    mov AX,[rungRight]
+    mov [DI+offset DGROUP:ladderPointX+6],AX
+    mov [DI+offset DGROUP:ladderPointY],BX
+    mov [DI+offset DGROUP:ladderPointY+2],BX
+    mov [DI+offset DGROUP:ladderPointY+4],BX
+    mov [DI+offset DGROUP:ladderPointY+6],BX
+    mov byte ptr [SI+offset DGROUP:rungLineCounts],1
+    mov byte ptr [SI+offset DGROUP:rungLineCounts+1],1
+    mov [SI+offset DGROUP:rungEnds],DI
+    add DI,6
+    mov [SI+offset DGROUP:rungEnds+1],DI
+    add DI,2
+    add SI,2
+    sub BX,[rungRows]
+    add CH,2
     inc DL
     dec CL
-    jnz loc_21a7_04ec
-    jmp loc_21a7_0741
-loc_21a7_0564:
-    mov AX,[pitchVtxX0]
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0ECh],AX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0EEh],AX
-    mov AX,[pitchVtxX3]
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0F0h],AX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0F2h],AX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+15Eh],BX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+160h],BX
+    jnz nextRung
+    jmp rotateLadder
+
+; Up to 80 degrees: a line, with ends that point down to the horizon
+rungAbove:
+    mov AX,[rungLeft]
+    mov [DI+offset DGROUP:ladderPointX],AX
+    mov [DI+offset DGROUP:ladderPointX+2],AX
+    mov AX,[rungRight]
+    mov [DI+offset DGROUP:ladderPointX+4],AX
+    mov [DI+offset DGROUP:ladderPointX+6],AX
+    mov [DI+offset DGROUP:ladderPointY+2],BX
+    mov [DI+offset DGROUP:ladderPointY+4],BX
     mov AX,BX
     add AX,word ptr 5
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+15Ch],AX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+162h],AX
-    mov byte ptr [SI+offset DGROUP:compassTapeBuf+1CCh],3h
-    mov byte ptr [SI+offset DGROUP:compassTapeBuf+1CDh],0h
-    add DI,2h
-    mov word ptr [SI+offset DGROUP:compassTapeBuf+1E8h],DI
-    add DI,2h
-    mov word ptr [SI+offset DGROUP:compassTapeBuf+1E9h],DI
-    add DI,4h
-    add SI,2h
-    sub BX,word ptr [pitchRungVStep]
-    add CH,3h
+    mov [DI+offset DGROUP:ladderPointY],AX
+    mov [DI+offset DGROUP:ladderPointY+6],AX
+    mov byte ptr [SI+offset DGROUP:rungLineCounts],3
+    mov byte ptr [SI+offset DGROUP:rungLineCounts+1],0
+    add DI,2
+    mov [SI+offset DGROUP:rungEnds],DI
+    add DI,2
+    mov [SI+offset DGROUP:rungEnds+1],DI
+    add DI,4
+    add SI,2
+    sub BX,[rungRows]
+    add CH,3
     inc DL
     dec CL
-    jnz loc_21a7_05bd
-    jmp loc_21a7_0741
-loc_21a7_05bd:
-    jmp loc_21a7_04ec
-loc_21a7_05c0:
-    mov AX,[pitchVtxX0]
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0ECh],AX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0EEh],AX
-    mov AX,[pitchVtxX3]
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0F0h],AX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0F2h],AX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+15Eh],BX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+160h],BX
+    jnz jumpNextRung1
+    jmp rotateLadder
+jumpNextRung1:
+    jmp nextRung
+
+; Past straight up, so upside down: the ends point the other way
+rungPastZenith:
+    mov AX,[rungLeft]
+    mov [DI+offset DGROUP:ladderPointX],AX
+    mov [DI+offset DGROUP:ladderPointX+2],AX
+    mov AX,[rungRight]
+    mov [DI+offset DGROUP:ladderPointX+4],AX
+    mov [DI+offset DGROUP:ladderPointX+6],AX
+    mov [DI+offset DGROUP:ladderPointY+2],BX
+    mov [DI+offset DGROUP:ladderPointY+4],BX
     mov AX,BX
     sub AX,word ptr 5
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+15Ch],AX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+162h],AX
-    mov byte ptr [SI+offset DGROUP:compassTapeBuf+1CCh],3h
-    mov byte ptr [SI+offset DGROUP:compassTapeBuf+1CDh],0h
-    add DI,2h
-    mov word ptr [SI+offset DGROUP:compassTapeBuf+1E8h],DI
-    add DI,2h
-    mov word ptr [SI+offset DGROUP:compassTapeBuf+1E9h],DI
-    add DI,4h
-    add SI,2h
-    sub BX,word ptr [pitchRungVStep]
-    add CH,3h
+    mov [DI+offset DGROUP:ladderPointY],AX
+    mov [DI+offset DGROUP:ladderPointY+6],AX
+    mov byte ptr [SI+offset DGROUP:rungLineCounts],3
+    mov byte ptr [SI+offset DGROUP:rungLineCounts+1],0
+    add DI,2
+    mov [SI+offset DGROUP:rungEnds],DI
+    add DI,2
+    mov [SI+offset DGROUP:rungEnds+1],DI
+    add DI,4
+    add SI,2
+    sub BX,[rungRows]
+    add CH,3
     inc DL
     dec CL
-    jnz loc_21a7_0619
-    jmp loc_21a7_0741
-loc_21a7_0619:
-    jmp loc_21a7_04ec
-loc_21a7_061c:
-    mov AX,[pitchVtxX0]
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0ECh],AX
-    mov AX,[pitchVtxX3]
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0EEh],AX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+15Ch],BX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+15Eh],BX
-    mov byte ptr [SI+offset DGROUP:compassTapeBuf+1CCh],1h
-    mov byte ptr [SI+offset DGROUP:compassTapeBuf+1CDh],0h
-    mov word ptr [SI+offset DGROUP:compassTapeBuf+1E8h],DI
-    add DI,2h
-    mov word ptr [SI+offset DGROUP:compassTapeBuf+1E9h],DI
-    add DI,2h
-    add SI,2h
-    sub BX,word ptr [pitchRungVStep]
-    add CH,1h
+    jnz jumpNextRung2
+    jmp rotateLadder
+jumpNextRung2:
+    jmp nextRung
+
+; Straight up: only a line
+zenithRung:
+    mov AX,[rungLeft]
+    mov [DI+offset DGROUP:ladderPointX],AX
+    mov AX,[rungRight]
+    mov [DI+offset DGROUP:ladderPointX+2],AX
+    mov [DI+offset DGROUP:ladderPointY],BX
+    mov [DI+offset DGROUP:ladderPointY+2],BX
+    mov byte ptr [SI+offset DGROUP:rungLineCounts],1
+    mov byte ptr [SI+offset DGROUP:rungLineCounts+1],0
+    mov [SI+offset DGROUP:rungEnds],DI
+    add DI,2
+    mov [SI+offset DGROUP:rungEnds+1],DI
+    add DI,2
+    add SI,2
+    sub BX,[rungRows]
+    add CH,1
     inc DL
     dec CL
-    jnz loc_21a7_065d
-    jmp loc_21a7_0741
-loc_21a7_065d:
-    jmp loc_21a7_04ec
-loc_21a7_0660:
-    mov AX,[pitchVtxX0]
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0ECh],AX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0EEh],AX
-    mov AX,[pitchVtxX1]
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0F0h],AX
-    mov AX,[pitchVtxX2]
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0F2h],AX
-    mov AX,[pitchVtxX3]
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0F4h],AX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0F6h],AX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+15Eh],BX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+160h],BX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+162h],BX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+164h],BX
+    jnz jumpNextRung3
+    jmp rotateLadder
+jumpNextRung3:
+    jmp nextRung
+
+; Past straight down: a gap, and ends that point down
+rungPastNadir:
+    mov AX,[rungLeft]
+    mov [DI+offset DGROUP:ladderPointX],AX
+    mov [DI+offset DGROUP:ladderPointX+2],AX
+    mov AX,[gapLeft]
+    mov [DI+offset DGROUP:ladderPointX+4],AX
+    mov AX,[gapRight]
+    mov [DI+offset DGROUP:ladderPointX+6],AX
+    mov AX,[rungRight]
+    mov [DI+offset DGROUP:ladderPointX+8],AX
+    mov [DI+offset DGROUP:ladderPointX+10],AX
+    mov [DI+offset DGROUP:ladderPointY+2],BX
+    mov [DI+offset DGROUP:ladderPointY+4],BX
+    mov [DI+offset DGROUP:ladderPointY+6],BX
+    mov [DI+offset DGROUP:ladderPointY+8],BX
     mov AX,BX
     add AX,word ptr 5
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+15Ch],AX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+166h],AX
-    mov byte ptr [SI+offset DGROUP:compassTapeBuf+1CCh],2h
-    mov byte ptr [SI+offset DGROUP:compassTapeBuf+1CDh],2h
-    add DI,2h
-    mov word ptr [SI+offset DGROUP:compassTapeBuf+1E8h],DI
-    add DI,6h
-    mov word ptr [SI+offset DGROUP:compassTapeBuf+1E9h],DI
-    add DI,4h
-    add SI,2h
-    sub BX,word ptr [pitchRungVStep]
-    add CH,4h
+    mov [DI+offset DGROUP:ladderPointY],AX
+    mov [DI+offset DGROUP:ladderPointY+10],AX
+    mov byte ptr [SI+offset DGROUP:rungLineCounts],2
+    mov byte ptr [SI+offset DGROUP:rungLineCounts+1],2
+    add DI,2
+    mov [SI+offset DGROUP:rungEnds],DI
+    add DI,6
+    mov [SI+offset DGROUP:rungEnds+1],DI
+    add DI,4
+    add SI,2
+    sub BX,[rungRows]
+    add CH,4
     inc DL
     dec CL
-    jnz loc_21a7_06cf
-    jmp loc_21a7_0741
-    db 90h
-loc_21a7_06cf:
-    jmp loc_21a7_04ec
-loc_21a7_06d2:
-    mov AX,[pitchVtxX0]
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0ECh],AX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0EEh],AX
-    mov AX,[pitchVtxX1]
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0F0h],AX
-    mov AX,[pitchVtxX2]
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0F2h],AX
-    mov AX,[pitchVtxX3]
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0F4h],AX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0F6h],AX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+15Eh],BX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+160h],BX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+162h],BX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+164h],BX
+    jnz jumpNextRung4
+    jmp rotateLadder
+    nop
+jumpNextRung4:
+    jmp nextRung
+
+; Down to 80 degrees: a gap, and ends that point up to the horizon
+rungBelow:
+    mov AX,[rungLeft]
+    mov [DI+offset DGROUP:ladderPointX],AX
+    mov [DI+offset DGROUP:ladderPointX+2],AX
+    mov AX,[gapLeft]
+    mov [DI+offset DGROUP:ladderPointX+4],AX
+    mov AX,[gapRight]
+    mov [DI+offset DGROUP:ladderPointX+6],AX
+    mov AX,[rungRight]
+    mov [DI+offset DGROUP:ladderPointX+8],AX
+    mov [DI+offset DGROUP:ladderPointX+10],AX
+    mov [DI+offset DGROUP:ladderPointY+2],BX
+    mov [DI+offset DGROUP:ladderPointY+4],BX
+    mov [DI+offset DGROUP:ladderPointY+6],BX
+    mov [DI+offset DGROUP:ladderPointY+8],BX
     mov AX,BX
     sub AX,word ptr 5
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+15Ch],AX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+166h],AX
-    mov byte ptr [SI+offset DGROUP:compassTapeBuf+1CCh],2h
-    mov byte ptr [SI+offset DGROUP:compassTapeBuf+1CDh],2h
-    add DI,2h
-    mov word ptr [SI+offset DGROUP:compassTapeBuf+1E8h],DI
-    add DI,6h
-    mov word ptr [SI+offset DGROUP:compassTapeBuf+1E9h],DI
-    add DI,4h
-    add SI,2h
-    sub BX,word ptr [pitchRungVStep]
-    add CH,4h
+    mov [DI+offset DGROUP:ladderPointY],AX
+    mov [DI+offset DGROUP:ladderPointY+10],AX
+    mov byte ptr [SI+offset DGROUP:rungLineCounts],2
+    mov byte ptr [SI+offset DGROUP:rungLineCounts+1],2
+    add DI,2
+    mov [SI+offset DGROUP:rungEnds],DI
+    add DI,6
+    mov [SI+offset DGROUP:rungEnds+1],DI
+    add DI,4
+    add SI,2
+    sub BX,[rungRows]
+    add CH,4
     inc DL
     dec CL
-    jz loc_21a7_0741
-    jmp loc_21a7_04ec
-loc_21a7_0741:
-    mov byte ptr [tapeChar],CH
-    sub DI,2h
-    mov BX,word ptr [_ourRoll]
+    jz rotateLadder
+    jmp nextRung
+
+; Turn the points by the roll. With BP = cos(-roll) and BX = sin(-roll):
+;   x = x * BP - y * BX
+;   y = (y * BP + x * BX) * 3/4, for the shape of the pixels
+rotateLadder:
+    mov [ladderLineCount],CH
+    sub DI,2
+    mov BX,[_ourRoll]
     neg BX
     add BX,4000h
     call far ptr lookupSineFar
     mov BP,BX
-    mov BX,word ptr [_ourRoll]
+    mov BX,[_ourRoll]
     neg BX
     call far ptr lookupSineFar
-loc_21a7_0764:
+rotatePoint:
     mov AX,BP
-    imul word ptr [DI+offset DGROUP:compassTapeBuf+0ECh]
-    shl AX,1h
-    rcl DX,1h
+    imul word ptr [DI+offset DGROUP:ladderPointX]
+    shl AX,1
+    rcl DX,1
     mov SI,DX
     mov AX,BP
-    imul word ptr [DI+offset DGROUP:compassTapeBuf+15Ch]
+    imul word ptr [DI+offset DGROUP:ladderPointY]
     push BX
     push CX
     mov BX,AX
     mov CX,DX
-    shl AX,1h
-    rcl DX,1h
+    shl AX,1
+    rcl DX,1
     add AX,BX
     adc DX,CX
-    sar DX,1h
+    sar DX,1
     pop CX
     pop BX
     mov CX,DX
     mov AX,BX
-    imul word ptr [DI+offset DGROUP:compassTapeBuf+15Ch]
-    shl AX,1h
-    rcl DX,1h
+    imul word ptr [DI+offset DGROUP:ladderPointY]
+    shl AX,1
+    rcl DX,1
     sub SI,DX
     mov AX,BX
-    imul word ptr [DI+offset DGROUP:compassTapeBuf+0ECh]
+    imul word ptr [DI+offset DGROUP:ladderPointX]
     push BX
     push CX
     mov BX,AX
     mov CX,DX
-    shl AX,1h
-    rcl DX,1h
+    shl AX,1
+    rcl DX,1
     add AX,BX
     adc DX,CX
-    sar DX,1h
+    sar DX,1
     pop CX
     pop BX
     add CX,DX
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+0ECh],SI
-    mov word ptr [DI+offset DGROUP:compassTapeBuf+15Ch],CX
-    sub DI,2h
-    jns loc_21a7_0764
-    push word ptr [_clipMaxX]
-    push word ptr [_clipMaxY]
-    cmp byte ptr [_pitchLadderVisible],0h
-    jnz loc_21a7_07cf
-    jmp loc_21a7_0993
-loc_21a7_07cf:
-    mov AH,7h
-    cmp byte ptr [_gfxModeUnset],0h
-    jz loc_21a7_07da
-    mov AH,0h
-loc_21a7_07da:
+    mov [DI+offset DGROUP:ladderPointX],SI
+    mov [DI+offset DGROUP:ladderPointY],CX
+    sub DI,2
+    jns rotatePoint
+    push [_clipMaxX]
+    push [_clipMaxY]
+    cmp [_pitchLadderVisible],0
+    jnz drawLadder
+    jmp ladderDone
+
+drawLadder:
+    mov AH,7
+    cmp byte ptr [_gfxModeUnset],0
+    jz setLadderColor
+    mov AH,0
+setLadderColor:
     call far ptr _gfx_setDrawColor
     mov AX,[pitchBlitOfs]
     call far ptr _gfx_setBlitOffsetReg
@@ -1032,372 +1126,378 @@ loc_21a7_07da:
     mov [_clipMaxX],AX
     mov AX,[pitchClipMaxY]
     mov [_clipMaxY],AX
-    mov DI,0h
+
+; Draw a line from each point to the next, but not over a gap
+    mov DI,0
     mov SI,DI
-    mov byte ptr [tapeColumn],0h
-loc_21a7_07fd:
-    mov AX,word ptr [DI+offset DGROUP:compassTapeBuf+0ECh]
-    add AX,word ptr [pitchDrawX]
+    mov [ladderLinesDrawn],0
+nextLadderLine:
+    mov AX,[DI+offset DGROUP:ladderPointX]
+    add AX,[ladderCenterX]
     mov [_lineX1],AX
-    mov AX,word ptr [DI+offset DGROUP:compassTapeBuf+15Ch]
-    add AX,word ptr [pitchDrawY]
-    mov word ptr [_lineY1],AX
-    mov AX,word ptr [DI+offset DGROUP:compassTapeBuf+0EEh]
-    add AX,word ptr [pitchDrawX]
+    mov AX,[DI+offset DGROUP:ladderPointY]
+    add AX,[ladderCenterY]
+    mov [_lineY1],AX
+    mov AX,[DI+offset DGROUP:ladderPointX+2]
+    add AX,[ladderCenterX]
     mov [_lineX2],AX
-    mov AX,word ptr [DI+offset DGROUP:compassTapeBuf+15Eh]
-    add AX,word ptr [pitchDrawY]
-    mov word ptr [_lineY2],AX
+    mov AX,[DI+offset DGROUP:ladderPointY+2]
+    add AX,[ladderCenterY]
+    mov [_lineY2],AX
     push DI
     push SI
     call far ptr clipLineFar
     pop SI
     pop DI
-    add DI,2h
-    inc byte ptr [tapeColumn]
-    dec byte ptr [SI+offset DGROUP:compassTapeBuf+1CCh]
-    jnz loc_21a7_07fd
-    add DI,2h
+    add DI,2
+    inc [ladderLinesDrawn]
+    dec byte ptr [SI+offset DGROUP:rungLineCounts]
+    jnz nextLadderLine
+    add DI,2
     inc SI
-    cmp byte ptr [SI+offset DGROUP:compassTapeBuf+1CCh],0h
-    jnz loc_21a7_084b
+    cmp byte ptr [SI+offset DGROUP:rungLineCounts],0
+    jnz checkLinesLeft
     inc SI
-loc_21a7_084b:
-    mov BL,byte ptr [tapeChar]
-    cmp byte ptr [tapeColumn],BL
-    jl loc_21a7_07fd
+checkLinesLeft:
+    mov BL,[ladderLineCount]
+    cmp [ladderLinesDrawn],BL
+    jl nextLadderLine
     call far ptr _gfx_nop22
-    add word ptr [tapeCursorX],0Bh
-    mov SI,0h
-    mov word ptr [tapeSegmentCount],5h
-    mov BP,offset DGROUP:tapeText2Page
+
+; The labels at both ends. How far they are from the end depends on the roll, in 64
+; steps. That of the left end is half a turn further.
+    add [ladderRung],11
+    mov SI,0
+    mov [rungsLeft],5
+    mov BP,offset DGROUP:ladderTextPage
     mov AX,[_ourRoll]
-    shr AH,1h
-    shr AH,1h
-    db 086h, 0E0h ; xchg ah,al
+    shr AH,1
+    shr AH,1
+    xchg AH,AL
     sub AH,AH
     mov DI,AX
-    shl DI,1h
-    mov AX,word ptr [DI+offset DGROUP:rungLabelOffsets]
-    mov [tapeRollOfsA0],AX
-    mov AX,word ptr [DI+offset DGROUP:rungLabelOffsets+80h]
-    mov [tapeRollOfsA1],AX
-    mov AX,word ptr [DI+offset DGROUP:rungLabelOffsets+100h]
-    mov [tapeRollOfsA2],AX
-    mov AX,word ptr [DI+offset DGROUP:rungLabelOffsets+180h]
-    mov [tapeRollOfsA3],AX
+    shl DI,1
+    mov AX,[DI+offset DGROUP:rungLabelOffsets]
+    mov [rightLabelX],AX
+    mov AX,[DI+offset DGROUP:rungLabelOffsets+80h]
+    mov [rightLabelY],AX
+    mov AX,[DI+offset DGROUP:rungLabelOffsets+100h]
+    mov [rightLowLabelX],AX
+    mov AX,[DI+offset DGROUP:rungLabelOffsets+180h]
+    mov [rightLowLabelY],AX
     mov AX,[_ourRoll]
     add AH,80h
-    shr AH,1h
-    shr AH,1h
-    db 086h, 0E0h ; xchg ah,al
+    shr AH,1
+    shr AH,1
+    xchg AH,AL
     sub AH,AH
     mov DI,AX
-    shl DI,1h
-    mov AX,word ptr [DI+offset DGROUP:rungLabelOffsets]
-    mov [tapeRollOfsB0],AX
-    mov AX,word ptr [DI+offset DGROUP:rungLabelOffsets+80h]
-    mov [tapeRollOfsB1],AX
-    mov AX,word ptr [DI+offset DGROUP:rungLabelOffsets+100h]
-    mov [tapeRollOfsB2],AX
-    mov AX,word ptr [DI+offset DGROUP:rungLabelOffsets+180h]
-    mov [tapeRollOfsB3],AX
-loc_21a7_08c4:
-    mov DI,word ptr [tapeCursorX]
-    shl DI,1h
-    shl DI,1h
-    mov AX,word ptr [DI+offset DGROUP:pitchLabelTable]
-    mov [tapeDrawStr],AX
-    mov AX,word ptr [DI+offset DGROUP:pitchLabelTable+2h]
-    mov [tapeDrawStrY],AX
+    shl DI,1
+    mov AX,[DI+offset DGROUP:rungLabelOffsets]
+    mov [leftLabelX],AX
+    mov AX,[DI+offset DGROUP:rungLabelOffsets+80h]
+    mov [leftLabelY],AX
+    mov AX,[DI+offset DGROUP:rungLabelOffsets+100h]
+    mov [leftLowLabelX],AX
+    mov AX,[DI+offset DGROUP:rungLabelOffsets+180h]
+    mov [leftLowLabelY],AX
+
+; A label takes 4 bytes. The one of the horizon is at 44, and those before it are
+; wider, as they have a minus.
+; BUGFIX: for the row this looks at the offset of the point, DI, and not at that of
+; the label. It makes no difference, as both tables of rows are the same.
+nextRungLabels:
+    mov DI,[ladderRung]
+    shl DI,1
+    shl DI,1
+    mov AX,[DI+offset DGROUP:pitchLabelTable]
+    mov [ladderLabelStart],AX
+    mov AX,[DI+offset DGROUP:pitchLabelTable+2h]
+    mov [ladderLabelEnd],AX
     mov BX,DI
-    mov DI,word ptr [SI+offset DGROUP:compassTapeBuf+1E8h]
+    mov DI,[SI+offset DGROUP:rungEnds]
     and DI,0FFh
-    mov AX,word ptr [DI+offset DGROUP:compassTapeBuf+0ECh]
-    cmp BX,2Ch
-    jge loc_21a7_08f4
-    add AX,word ptr [tapeRollOfsB2]
-    jmp loc_21a7_08f8
-    db 90h
-loc_21a7_08f4:
-    add AX,word ptr [tapeRollOfsB0]
-loc_21a7_08f8:
-    add AX,word ptr [pitchLabelX]
-    mov [tapeText2X],AX
-    mov AX,word ptr [DI+offset DGROUP:compassTapeBuf+15Ch]
-    cmp DI,2Ch
-    jge loc_21a7_090f
-    add AX,word ptr [tapeRollOfsB3]
-    jmp loc_21a7_0913
-    db 90h
-loc_21a7_090f:
-    add AX,word ptr [tapeRollOfsB1]
-loc_21a7_0913:
-    add AX,word ptr [pitchLabelY]
-    mov [tapeText2Y],AX
-    mov BX,offset DGROUP:tapeDrawStr
+    mov AX,[DI+offset DGROUP:ladderPointX]
+    cmp BX,44
+    jge leftAbove
+    add AX,[leftLowLabelX]
+    jmp setLeftX
+    nop
+leftAbove:
+    add AX,[leftLabelX]
+setLeftX:
+    add AX,[pitchLabelX]
+    mov [ladderTextX],AX
+    mov AX,[DI+offset DGROUP:ladderPointY]
+    cmp DI,44
+    jge leftAboveY
+    add AX,[leftLowLabelY]
+    jmp setLeftY
+    nop
+leftAboveY:
+    add AX,[leftLabelY]
+setLeftY:
+    add AX,[pitchLabelY]
+    mov [ladderTextY],AX
+    mov BX,offset DGROUP:ladderLabelStart
     push SI
     call far ptr _gfx_drawStringUnclipped
     pop SI
     inc SI
-    mov DI,word ptr [tapeCursorX]
-    shl DI,1h
-    shl DI,1h
-    mov AX,word ptr [DI+offset DGROUP:pitchLabelTable]
-    mov [tapeDrawStr],AX
-    mov AX,word ptr [DI+offset DGROUP:pitchLabelTable+2h]
-    mov [tapeDrawStrY],AX
+
+    mov DI,[ladderRung]
+    shl DI,1
+    shl DI,1
+    mov AX,[DI+offset DGROUP:pitchLabelTable]
+    mov [ladderLabelStart],AX
+    mov AX,[DI+offset DGROUP:pitchLabelTable+2h]
+    mov [ladderLabelEnd],AX
     mov BX,DI
-    mov DI,word ptr [SI+offset DGROUP:compassTapeBuf+1E8h]
+    mov DI,[SI+offset DGROUP:rungEnds]
     and DI,0FFh
-    mov AX,word ptr [DI+offset DGROUP:compassTapeBuf+0ECh]
-    cmp BX,2Ch
-    jge loc_21a7_0955
-    add AX,word ptr [tapeRollOfsA2]
-    jmp loc_21a7_0959
-    db 90h
-loc_21a7_0955:
-    add AX,word ptr [tapeRollOfsA0]
-loc_21a7_0959:
-    add AX,word ptr [pitchLabelX]
-    mov [tapeText2X],AX
-    mov AX,word ptr [DI+offset DGROUP:compassTapeBuf+15Ch]
-    cmp DI,2Ch
-    jge loc_21a7_0970
-    add AX,word ptr [tapeRollOfsA3]
-    jmp loc_21a7_0974
-    db 90h
-loc_21a7_0970:
-    add AX,word ptr [tapeRollOfsA1]
-loc_21a7_0974:
-    add AX,word ptr [pitchLabelY]
-    mov [tapeText2Y],AX
-    mov BX,offset DGROUP:tapeDrawStr
+    mov AX,[DI+offset DGROUP:ladderPointX]
+    cmp BX,44
+    jge rightAbove
+    add AX,[rightLowLabelX]
+    jmp setRightX
+    nop
+rightAbove:
+    add AX,[rightLabelX]
+setRightX:
+    add AX,[pitchLabelX]
+    mov [ladderTextX],AX
+    mov AX,[DI+offset DGROUP:ladderPointY]
+    cmp DI,44
+    jge rightAboveY
+    add AX,[rightLowLabelY]
+    jmp setRightY
+    nop
+rightAboveY:
+    add AX,[rightLabelY]
+setRightY:
+    add AX,[pitchLabelY]
+    mov [ladderTextY],AX
+    mov BX,offset DGROUP:ladderLabelStart
     push SI
     call far ptr _gfx_drawStringUnclipped
     pop SI
     inc SI
-    inc word ptr [tapeCursorX]
-    dec word ptr [tapeSegmentCount]
-    jz loc_21a7_0993
-    jmp loc_21a7_08c4
-loc_21a7_0993:
-    pop word ptr [_clipMaxY]
-    pop word ptr [_clipMaxX]
+    inc [ladderRung]
+    dec [rungsLeft]
+    jz ladderDone
+    jmp nextRungLabels
+
+ladderDone:
+    pop [_clipMaxY]
+    pop [_clipMaxX]
     call far ptr _gfx_setBlitOffset3
     ret
 
 drawHudTapes endp
 
-; setupHudLayout - display configuration setup
+; Set the positions of the instruments. There is also a layout for a smaller display,
+; with halfScaleRender, but this turns that off. Uses AX.
     PUBLIC setupHudLayout
 setupHudLayout proc near
     mov ax, _gfxBufSeg
-    mov tapeSprite0BufPtr, ax
-    mov tapeSprite1BufPtr, ax
-    mov tapeSprite2BufPtr, ax
-    mov tapeSprite3BufPtr, ax
+    mov compassScaleBufPtr, ax
+    mov gunSightBufPtr, ax
+    mov unusedSprite1BufPtr, ax
+    mov unusedSprite2BufPtr, ax
     mov _halfScaleRender, 0
 updateHudLayout:
     cmp _halfScaleRender, 1
-    jz short loc_2242F
-    jmp loc_22545
-loc_2242F:
-    mov ax, 64h
-    mov tapeOriginX, ax
+    jz short smallLayout
+    jmp largeLayout
+smallLayout:
+    mov ax, 100
+    mov tapeBottomY, ax
     mov al, 8
-    mov tapeCursorBackShift, al
-    mov ax, 0Ah
-    mov tapeTickPitch, ax
+    mov tapeTicksOffset, al
+    mov ax, 10
+    mov tapeLabelRows, ax
     mov al, 0
     mov tapeScaleShift, al
-    mov ax, 66h
-    mov speedTapeTickStep, ax
-    mov ax, 0CCh
-    mov altTapeTickStep, ax
-    mov al, 88h
-    mov headingBase, al
-    mov ax, 12h
-    mov headingPixPerDeg, ax
-    mov ax, 0AFh
-    mov compassWrapLimit, ax
+    mov ax, 102
+    mov speedLabelX, ax
+    mov ax, 204
+    mov altLabelX, ax
+    mov al, 136
+    mov compassX, al
+    mov ax, 18
+    mov compassLabelColumns, ax
+    mov ax, 175
+    mov compassMaxX, ax
     mov ax, 4
-    mov headingModulus, ax
+    mov scaleTickColumns, ax
     mov ax, 2
-    mov headingWrapOffset, ax
-    mov ax, 0FFE9h
-    mov pitchVtxX0, ax
-    mov ax, 0FFF8h
-    mov pitchVtxX1, ax
+    mov scaleHalfTick, ax
+    mov ax, -23
+    mov rungLeft, ax
+    mov ax, -8
+    mov gapLeft, ax
     mov ax, 9
-    mov pitchVtxX2, ax
-    mov ax, 17h
-    mov pitchVtxX3, ax
-    mov ax, 1Ah
-    mov pitchRungVStep, ax
-    mov al, 34h
-    mov pitchCenterY, al
-    mov ax, 1Fh
-    mov pitchDrawX, ax
-    mov ax, 0Dh
-    mov pitchDrawY, ax
-    mov ax, 50h
+    mov gapRight, ax
+    mov ax, 23
+    mov rungRight, ax
+    mov ax, 26
+    mov rungRows, ax
+    mov al, 52
+    mov ladderY, al
+    mov ax, 31
+    mov ladderCenterX, ax
+    mov ax, 13
+    mov ladderCenterY, ax
+    mov ax, 80
     mov pitchLabelY, ax
-    mov ax, 9Fh
+    mov ax, 159
     mov pitchLabelX, ax
     call far ptr _gfx_getPresetOffset1
     mov pitchBlitOfs, ax
-    mov ax, 42h
+    mov ax, 66
     mov pitchClipMaxX, ax
-    mov ax, 25h
+    mov ax, 37
     mov pitchClipMaxY, ax
-    mov ax, 6Ch
-    mov geeReadoutX, ax
-    mov ax, 44h
-    mov tapeText0ClipTop, ax
-    mov ax, 60h
-    mov tapeText0ClipBottom, ax
+    mov ax, 108
+    mov geeX, ax
+    mov ax, 68
+    mov tapeTextClipTop, ax
+    mov ax, 96
+    mov tapeTextClipBottom, ax
     mov ax, 2
-    mov tapeText0Font, ax
-    mov tapeText1Font, ax
-    mov tapeText2Font, ax
-    mov tapeText3Font, ax
-    mov ax, 3Bh
-    mov tapeText1Y, ax
-    mov ax, 82h
-    mov tapeText1ClipX1, ax
-    mov ax, 0BCh
-    mov tapeText1ClipX2, ax
-    mov ax, 93h
-    mov tapeSprite1SrcX, ax
-    mov ax, 14h
-    mov tapeSprite1SrcY, ax
-    mov ax, 99h
-    mov tapeSprite1DstX, ax
-    mov ax, 4Ch
-    mov tapeSprite1DstY, ax
-    mov ax, 0Dh
-    mov tapeSprite1Width, ax
+    mov tapeTextFont, ax
+    mov compassTextFont, ax
+    mov ladderTextFont, ax
+    mov geeTextFont, ax
+    mov ax, 59
+    mov compassTextY, ax
+    mov ax, 130
+    mov compassTextClipX1, ax
+    mov ax, 188
+    mov compassTextClipX2, ax
+    mov ax, 147
+    mov gunSightSrcX, ax
+    mov ax, 20
+    mov gunSightSrcY, ax
+    mov ax, 153
+    mov gunSightDstX, ax
+    mov ax, 76
+    mov gunSightDstY, ax
+    mov ax, 13
+    mov gunSightWidth, ax
     mov ax, 9
-    mov tapeSprite1Height, ax
-    mov ax, 82h
-    mov tapeSprite0DstX, ax
-    mov ax, 40h
-    mov tapeSprite0DstY, ax
-    mov ax, 3Bh
-    mov tapeSprite0Width, ax
+    mov gunSightHeight, ax
+    mov ax, 130
+    mov compassScaleDstX, ax
+    mov ax, 64
+    mov compassScaleDstY, ax
+    mov ax, 59
+    mov compassScaleWidth, ax
     mov ax, 2
-    mov tapeSprite0Height, ax
-    mov ax, 44h
-    mov tapeText2ClipTop, ax
-    mov ax, 7Fh
-    mov tapeText2ClipX1, ax
-    mov ax, 0C3h
-    mov tapeText2ClipX2, ax
-    mov ax, 3Fh
-    mov tapeText3Y, ax
+    mov compassScaleHeight, ax
+    mov ax, 68
+    mov ladderTextClipTop, ax
+    mov ax, 127
+    mov ladderTextClipX1, ax
+    mov ax, 195
+    mov ladderTextClipX2, ax
+    mov ax, 63
+    mov geeTextY, ax
     retn
-loc_22545:
-    mov ax, 5Eh
-    mov tapeOriginX, ax
-    mov al, 11h
-    mov tapeCursorBackShift, al
-    mov ax, 14h
-    mov tapeTickPitch, ax
+largeLayout:
+    mov ax, 94
+    mov tapeBottomY, ax
+    mov al, 17
+    mov tapeTicksOffset, al
+    mov ax, 20
+    mov tapeLabelRows, ax
     mov al, 1
     mov tapeScaleShift, al
-    mov ax, 31h
-    mov speedTapeTickStep, ax
-    mov ax, 0FFh
-    mov altTapeTickStep, ax
-    mov al, 6Dh
-    mov headingBase, al
-    mov ax, 2Dh
-    mov headingPixPerDeg, ax
-    mov ax, 0F8h
-    mov compassWrapLimit, ax
-    mov ax, 0Ah
-    mov headingModulus, ax
+    mov ax, 49
+    mov speedLabelX, ax
+    mov ax, 255
+    mov altLabelX, ax
+    mov al, 109
+    mov compassX, al
+    mov ax, 45
+    mov compassLabelColumns, ax
+    mov ax, 248
+    mov compassMaxX, ax
+    mov ax, 10
+    mov scaleTickColumns, ax
     mov ax, 5
-    mov headingWrapOffset, ax
-    mov ax, 0FFC4h
-    mov pitchVtxX0, ax
-    mov ax, 0FFF1h
-    mov pitchVtxX1, ax
-loc_22590:
-    mov ax, 10h
-loc_22593:
-    mov pitchVtxX2, ax
-loc_22596:
-    mov ax, 3Ch
-loc_22599:
-    mov pitchVtxX3, ax
-    mov ax, 34h
-    mov pitchRungVStep, ax
-    mov al, 68h
-    mov pitchCenterY, al
-    mov ax, 4Fh
-    mov pitchDrawX, ax
-    mov ax, 24h
-    mov pitchDrawY, ax
-    mov ax, 38h
+    mov scaleHalfTick, ax
+    mov ax, -60
+    mov rungLeft, ax
+    mov ax, -15
+    mov gapLeft, ax
+    mov ax, 16
+    mov gapRight, ax
+    mov ax, 60
+    mov rungRight, ax
+    mov ax, 52
+    mov rungRows, ax
+    mov al, 104
+    mov ladderY, al
+    mov ax, 79
+    mov ladderCenterX, ax
+    mov ax, 36
+    mov ladderCenterY, ax
+    mov ax, 56
     mov pitchLabelY, ax
-    mov ax, 9Fh
+    mov ax, 159
     mov pitchLabelX, ax
-loc_225BF:
     call far ptr _gfx_getPresetOffset2
-loc_225C4:
     mov pitchBlitOfs, ax
-loc_225C7:
-    mov ax, 0A0h
+    mov ax, 160
     mov pitchClipMaxX, ax
-    mov ax, 4Ch
+    mov ax, 76
     mov pitchClipMaxY, ax
-    mov ax, 3Ch
-    mov geeReadoutX, ax
-    mov ax, 1Ah
-    mov tapeText0ClipTop, ax
-    mov ax, 56h
-    mov tapeText0ClipBottom, ax
+    mov ax, 60
+    mov geeX, ax
+    mov ax, 26
+    mov tapeTextClipTop, ax
+    mov ax, 86
+    mov tapeTextClipBottom, ax
     mov ax, 0
-    mov tapeText0Font, ax
-    mov tapeText1Font, ax
-    mov tapeText2Font, ax
-    mov tapeText3Font, ax
-    mov ax, 0Ah
-    mov tapeText1Y, ax
-    mov ax, 5Ah
-    mov tapeText1ClipX1, ax
-    mov ax, 0E6h
-    mov tapeText1ClipX2, ax
-    mov ax, 82h
-    mov tapeSprite1SrcX, ax
-    mov ax, 26h
-    mov tapeSprite1SrcY, ax
-    mov ax, 93h
-    mov tapeSprite1DstX, ax
-    mov ax, 30h
-    mov tapeSprite1DstY, ax
-    mov ax, 19h
-    mov tapeSprite1Width, ax
-    mov ax, 0Fh
-    mov tapeSprite1Height, ax
-    mov ax, 5Ah
-    mov tapeSprite0DstX, ax
-    mov ax, 10h
-    mov tapeSprite0DstY, ax
-    mov ax, 8Dh
-    mov tapeSprite0Width, ax
+    mov tapeTextFont, ax
+    mov compassTextFont, ax
+    mov ladderTextFont, ax
+    mov geeTextFont, ax
+    mov ax, 10
+    mov compassTextY, ax
+    mov ax, 90
+    mov compassTextClipX1, ax
+    mov ax, 230
+    mov compassTextClipX2, ax
+    mov ax, 130
+    mov gunSightSrcX, ax
+    mov ax, 38
+    mov gunSightSrcY, ax
+    mov ax, 147
+    mov gunSightDstX, ax
+    mov ax, 48
+    mov gunSightDstY, ax
+    mov ax, 25
+    mov gunSightWidth, ax
+    mov ax, 15
+    mov gunSightHeight, ax
+    mov ax, 90
+    mov compassScaleDstX, ax
+    mov ax, 16
+    mov compassScaleDstY, ax
+    mov ax, 141
+    mov compassScaleWidth, ax
     mov ax, 3
-    mov tapeSprite0Height, ax
-    mov ax, 14h
-    mov tapeText2ClipTop, ax
-    mov ax, 4Eh
-    mov tapeText2ClipX1, ax
-    mov ax, 0F1h
-    mov tapeText2ClipX2, ax
-    mov ax, 10h
-    mov tapeText3Y, ax
+    mov compassScaleHeight, ax
+    mov ax, 20
+    mov ladderTextClipTop, ax
+    mov ax, 78
+    mov ladderTextClipX1, ax
+    mov ax, 241
+    mov ladderTextClipX2, ax
+    mov ax, 16
+    mov geeTextY, ax
     retn
 setupHudLayout endp
 
