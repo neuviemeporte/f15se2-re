@@ -10,12 +10,7 @@
 #include <dos.h>
 #include <conio.h>
 
-extern int16 FAR CDECL gfx_setPageN(uint16 pageNum);
-extern int16 FAR CDECL gfx_getCurPageSeg(void);
-
-void picdbg(const char *msg) {
-    (void)msg;
-}
+extern uint16 pageSegment(int16 page); /* drawimpl.c */
 
 /* Pic decode work data */
 extern uint8 picDecodedRowBuf[320];
@@ -340,16 +335,12 @@ static void picDecodeToSegment(int16 handle, uint16 pageSeg, uint16 rowCount,
 }
 
 void showPicFile(int16 handle, int16 page) {
-    uint16 pageSeg;
-
     if (handle < 0) return;
 
-    gfx_setPageN((uint16)page);
     /* No gfx_clearPage(): that slot (0x3b) is register-called (target seg in ES)
      * via regshim, so a C trampoline call clears 64000 bytes at a wild ES. The
      * decoder below writes every byte of all 200 rows, so the clear is redundant. */
-    pageSeg = (uint16)gfx_getCurPageSeg();
-    picDecodeToSegment(handle, pageSeg, 200, 320, 0);
+    picDecodeToSegment(handle, pageSegment(page), 200, 320, 0);
 }
 
 void decodePic(int16 handle, int16 segment) {
@@ -375,8 +366,7 @@ void picBlit(int16 handle, int16 pageIndex) {
 
     if (handle < 0) return;
 
-    gfx_setPageN((uint16)pageIndex);
-    seg = (uint16)gfx_getCurPageSeg();
+    seg = pageSegment(pageIndex);
     /* mirror the _gfx_clearPage that _picBlit issues before decoding */
     page = (uint8 FAR *)MK_FP(seg, 0);
     for (i = 0; i < 32000u; i++) ((uint16 FAR *)page)[i] = 0;

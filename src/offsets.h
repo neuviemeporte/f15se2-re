@@ -11,8 +11,8 @@
 /* 1 once the graphics mode has been set: f15.com sets it to 0, START.EXE to 1.
    DS.EXE also sets it to 1 if the COMM monochrome flag is 1. */
 #define OFF_IACA_FLAG2 0x4f4
-// egame uses it as arg to audio func 64
-#define OFF_IACA_UNK 0x4fe
+/* segment of the digitised speech, egame passes it on to the sound overlay */
+#define OFF_IACA_SPEECH 0x4fe
 
 #define SEG_BDA 0x40
 #define OFF_BDA_FLOPPYMOTOR 0x440

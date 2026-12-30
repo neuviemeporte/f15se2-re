@@ -1,7 +1,7 @@
 /*
  * gfx_regshim.c — native/64-bit replacement for regshim.asm.
  *
- * In the DOS f15.exe build, ten gfx slots are register-call shims written in
+ * In the DOS f15.exe build, some gfx slots are register-call shims written in
  * regshim.asm: the overlay engine invokes them with arguments in registers,
  * and the asm glue marshals those into a normal cdecl call to the matching
  * gfx_*_impl() body in gfx_impl.c. The 64-bit build has no asm, so the public
@@ -14,11 +14,6 @@
  * provide exactly those (void) symbols here. The bodies forward to the
  * gfx_*_impl() functions — the 64-bit build only links/lints, it never runs
  * the overlay, so the dummy zero arguments are inconsequential.
- *
- * A handful of getter slots (gfx_getDisplayPage/getFreeMem/getVal/getVal2) are
- * defined in gfx_impl.c with argument-taking signatures that likewise don't
- * match slot.h's `()` prototype; fillSlotTable selects the (void) overload for
- * them too, so they are provided here as well.
  */
 
 #include "inttype.h"
@@ -34,9 +29,9 @@ extern void gfx_clearPage_impl(uint16 seg);
 extern void gfx_setCurPageSeg_impl(uint16 seg);
 extern int16 gfx_getRowOffset_impl(int16 y);
 extern int16 gfx_getPageSeg_impl(uint16 page);
-extern void gfx_fillRow_impl(uint16 rowOffset, uint16 srcBuf, uint16 rowNum);
+extern void gfx_fillRow_impl(uint16 rowOffset, uint16 srcBuf, uint16 seg);
 extern void gfx_copyRow_impl(uint16 rowOffset);
-extern int16 gfx_setPage1_impl(uint16 page);
+extern void gfx_setPage1_impl(uint16 page);
 extern int16 gfx_getCurPageSeg_impl(void);
 extern void gfx_setFillColor_impl(uint16 color);
 extern void gfx_dirtyRectFill_impl(uint16 minBufOff, uint16 yMin, uint16 yMax);
@@ -75,11 +70,6 @@ void FAR CDECL gfx_complexRender(void) { gfx_complexRender_impl(0, 0, 0, 0); }
 uint16 biosVideo(uint16 ax, uint16 bx, uint16 cx, const void FAR *esdx) { return 0; }
 int16 biosReadKey(void) { return 0; }
 uint16 dosAlloc(uint16 paragraphs) { return 0; }
-
-/* getter slots whose gfx_impl.c definitions take args (no (void) overload) */
-/* gfx_getDisplayPage and gfx_getFreeMem are defined (void) in gfx_impl.c — no
- * duplicate needed here */
-int16 FAR CDECL gfx_getVal(void) { return 0; }
-int16 FAR CDECL gfx_getVal2(void) { return 0; }
+uint16 dosLargestBlock(void) { return 0; }
 
 #endif /* !MSDOS */

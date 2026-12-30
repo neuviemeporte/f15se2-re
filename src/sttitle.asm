@@ -17,6 +17,9 @@ EXTRN picReadFromFilePtr:WORD
 PUBLIC _checkDiskALabel
 PUBLIC _picBlit
 
+TITLE_ROWS equ 700
+TITLE_ROW_BYTES equ 40
+
 .DATA
 
     db '*.*', 0 ; not used
@@ -29,7 +32,8 @@ titleRow dw 0
 
 .CODE
 
-; int checkDiskALabel(void), 0 if the disk has the label of disk A
+; int checkDiskALabel(void)
+; Returns 0 if the volume label of the disk in the drive starts with that of disk A
 _checkDiskALabel proc near
     mov ah, 1Ah
     mov dx, offset diskTransferArea
@@ -41,6 +45,7 @@ _checkDiskALabel proc near
     jnz short searchDone
     xor ah, ah
     mov bx, 0FFFFh
+
 searchCompare:
     inc bx
     mov al, volumeLabel[bx]
@@ -48,11 +53,14 @@ searchCompare:
     jz short searchDone
     sub al, diskTransferArea[bx+8]
     jz short searchCompare
+
 searchDone:
     ret
 _checkDiskALabel endp
 
-; void picBlit(int handle, int page), for the 640x350 title: 700 rows of 40 bytes
+; void picBlit(int handle, int page)
+; Show the 640x350 title picture on a page. In the file it is a picture of 320x700,
+; and each row of that becomes 40 bytes in the page.
 _picBlit proc near
     push bp
     mov bp, sp
@@ -71,6 +79,7 @@ _picBlit proc near
     call far ptr _gfx_clearPage
     mov titleRow, 0
     mov picRowOffset, 0
+
 titleNextRow:
     mov di, titleRow
     shl di, 1
@@ -82,8 +91,8 @@ titleNextRow:
     mov di, picRowOffset
     call far ptr _gfx_copyRow
     inc titleRow
-    add picRowOffset, 40
-    cmp titleRow, 700
+    add picRowOffset, TITLE_ROW_BYTES
+    cmp titleRow, TITLE_ROWS
     jnz short titleNextRow
     pop bp
     pop es

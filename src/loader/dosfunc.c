@@ -78,7 +78,7 @@ int16 dos_free(const uint16 segment) {
     return 0;
 }
 
-uint16 dos_resize(const uint16 segment, uint16 newsize) {
+int16 dos_resize(const uint16 segment, uint16 newsize) {
     int16 err;
     rin.h.ah = DOSF_RESIZEMEM;
     rin.x.bx = newsize;
@@ -87,7 +87,7 @@ uint16 dos_resize(const uint16 segment, uint16 newsize) {
     assert(err == rout.x.ax);
     if (rout.x.cflag != 0) {
         LogError(("dos_resize: error resizing segment 0x%x to %u - error 0x%x max avail %u", segment, newsize, rout.x.ax, rout.x.bx));
-        return rout.x.bx;
+        return err;
     }
     return 0;
 }
@@ -139,7 +139,6 @@ struct {
 STATIC_ASSERT(sizeof(ovlLoadParams) == 4);
 
 #define DOS_LOAD_EXEC 0
-#define DOS_LOAD_NOEXEC 1
 #define DOS_LOAD_OVL 3
 
 static int16 loadprog(const char *file, const uint16 segment, const uint8 type, const char FAR *cmdline) {
@@ -149,7 +148,6 @@ static int16 loadprog(const char *file, const uint16 segment, const uint8 type, 
     rin.x.dx = PTR_OFF(file);
     switch (type) {
     case DOS_LOAD_EXEC:
-    case DOS_LOAD_NOEXEC:
         exeLoadParams.envSegment = 0; // 0 - copy caller's environment
         exeLoadParams.cmdlineOffset = FP_OFF(cmdline);
         exeLoadParams.cmdlineSegment = FP_SEG(cmdline);
@@ -159,10 +157,7 @@ static int16 loadprog(const char *file, const uint16 segment, const uint8 type, 
         exeLoadParams.fcb2Offset = 0x6c;
         exeLoadParams.fcb2Segment = _psp;
         rin.x.bx = PTR_OFF(&exeLoadParams);
-        if (DOS_LOAD_EXEC)
-            LogDebug(("dos_loadprog(): loading %s and executing with cmdline '%Fs'", file, cmdline));
-        else
-            LogDebug(("dos_loadprog(): loading %s with cmdline '%Fs'", file, cmdline));
+        LogDebug(("dos_loadprog(): loading %s and executing with cmdline '%Fs'", file, cmdline));
         break;
     case DOS_LOAD_OVL:
         ovlLoadParams.segment = segment;
@@ -174,7 +169,10 @@ static int16 loadprog(const char *file, const uint16 segment, const uint8 type, 
         LogError(("dos_loadprog(): unsupported load type: 0x%hx", type));
         return DOSERR_INVFUNC;
     }
-    err = intdos(&rin, &rout);
+    // DOS expects the parameter block at ES:BX, and intdos() doesn't set ES
+    segread(&sreg);
+    sreg.es = sreg.ds;
+    err = intdosx(&rin, &rout, &sreg);
     if (rout.x.cflag != 0) {
         LogError(("dos_loadprog: unable to load %s at 0x%x, error 0x%x", file, segment, err));
         return err;
@@ -190,15 +188,6 @@ int16 dos_loadOverlay(const char *file, const uint16 segment) {
 
 int16 dos_runProgram(const char *file, const char FAR *cmdline) {
     return loadprog(file, 0, DOS_LOAD_EXEC, cmdline);
-}
-
-int16 dos_loadProgram(const char *file, const char FAR *cmdline, uint16 *cs, uint16 *ss) {
-    int16 err;
-    if ((err = loadprog(file, 0, DOS_LOAD_NOEXEC, cmdline)) != 0)
-        return err;
-    *cs = exeLoadParams.cs;
-    *ss = exeLoadParams.ss;
-    return 0;
 }
 
 int16 dos_getReturnCode(void) {
@@ -278,43 +267,4 @@ void dos_mcbInfo(void) {
     sprintf(strbuf + strlen(strbuf), ", alloc %s", sizeString(alloc));
     sprintf(strbuf + strlen(strbuf), ", free %s", sizeString(free));
     LogInfo(("%s", strbuf));
-}
-
-uint16 dos_lastFreeBlock(void) {
-    uint16 segment = 0;
-    uint8 FAR *lol = NULL;
-    struct MCB FAR *mcb = NULL;
-    // get segment of first mcb from list of lists
-    lol = dos_sysvars();
-    // first mcb's segment is in LoL at offset -2
-    segment = *((uint16 FAR *)(lol - 2));
-    mcb = (struct MCB FAR *)MK_FP(segment, 0);
-    while (mcb) {
-        switch (mcb->type) {
-        case 'M':
-            break;
-        case 'Z':
-            if (mcb->pid == PID_NONE)
-                return segment;
-            else
-                return 0;
-            break;
-        default:
-            LogError(("unexpected MCB type: %Xh", mcb->type));
-            return 0;
-        }
-        if (mcb->type == 'Z') { // last mcb
-            mcb = NULL;
-        } else { // next mcb
-            segment += mcb->size + 1;
-            mcb = (struct MCB FAR *)MK_FP(segment, 0);
-        }
-    }
-    return 0;
-}
-
-size_t dos_envSize(void) {
-    const size_t envSegment = *(const uint16 FAR *)MK_FP(_psp, 0x2c);
-    const struct MCB FAR *envMcb = (struct MCB FAR *)MK_FP(envSegment - 1, 0);
-    return envMcb->size;
 }

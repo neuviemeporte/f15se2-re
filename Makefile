@@ -2,7 +2,6 @@ MZRE := mzretools
 MZRETOOLDIR := $(MZRE)/tools
 DOSBOX ?= dosbox
 DOSBUILD := DOSBOX=$(DOSBOX) $(MZRETOOLDIR)/dosbuild.sh
-DOSTEST := $(MZRETOOLDIR)/test.sh
 DISASM := $(MZRETOOLDIR)/disasm.sh
 ASSEMBLER ?= UASM
 ifeq ($(ASSEMBLER),JWasm)
@@ -48,7 +47,7 @@ HDRS := $(addprefix $(SRCDIR)/,$(HDRFILES))
 asmobj = $(addprefix $(1)/,$(2:.asm=.obj))
 cobj = $(addprefix $(1)/,$(2:.c=.obj))
 
-.PHONY: f15-se2 clean f15-se2-test verify verify-start verify-egame verify-end verify-strict verify-exact verify-exact-start verify-exact-egame verify-exact-end verify-md5 test start debug debug-start debug-end debug-egame f15-tools noasm noasm-f15 noasm-start noasm-egame noasm-end release
+.PHONY: f15-se2 clean verify verify-start verify-egame verify-end verify-strict verify-exact verify-exact-start verify-exact-egame verify-exact-end verify-md5 test start debug debug-start debug-end debug-egame f15-tools noasm noasm-f15 noasm-start noasm-egame noasm-end release test-noasm test-driver
 all: f15-se2
 
 #
@@ -408,6 +407,62 @@ $(TEST_EXE): $(DEBUGDIR) $(TEST_OBJS) $(HDRS)
 	@$(DOSBUILD) link $(LINK_TOOLCHAIN) -i $(TEST_OBJS) -o $@ -f "$(LINKFLAGS)" -l "$(TEST_LIBS)"
 
 #
+# Tests for the C versions in noasm/. Each is linked twice, with the original assembly
+# and with the C, from the same objects as the games. Both have to print the same.
+#
+COMPARE_TESTS := render shared
+$(BUILDDIR)/render.obj: MSC_CFLAGS := /Gs /Id:\f15-se2
+$(NOASMDIR)/render.obj: MSC_CFLAGS := /Gs /Id:\f15-se2 $(NOASM_DEFS)
+$(BUILDDIR)/render.obj $(NOASMDIR)/render.obj: $(EGAME_BASEHDR)
+
+RENDER_ASM_OBJ := $(addprefix $(BUILDDIR)/,render.obj gfxlog.obj egdata.obj egclip.obj eghoriz.obj egscene.obj egmodel.obj \
+	egtrig.obj egraster.obj slots.obj)
+$(BUILDDIR)/render.exe: $(RENDER_ASM_OBJ)
+	@$(DOSBUILD) link $(LINK_TOOLCHAIN) -i $(RENDER_ASM_OBJ) -o $@ -f "/M /I /ST:8192"
+RENDER_C_OBJ := $(addprefix $(NOASMDIR)/,render.obj gfxlog.obj egdata.obj eg3drast.obj eg3dmath.obj slottram.obj egregsh.obj)
+$(NOASMDIR)/render.exe: $(RENDER_C_OBJ)
+	@$(DOSBUILD) link $(LINK_TOOLCHAIN) -i $(RENDER_C_OBJ) -o $@ -f "/M /I /ST:8192" -l "slibce.lib mlibcr.lib"
+
+$(BUILDDIR)/shared.obj: MSC_CFLAGS := /Gs /Id:\f15-se2
+$(NOASMDIR)/shared.obj: MSC_CFLAGS := /Gs /Id:\f15-se2 $(NOASM_DEFS)
+# /NOE: strmem.asm has its own version of some functions of the C library
+SHARED_ASM_TEST_OBJ := $(addprefix $(BUILDDIR)/,shared.obj gfxlog.obj slotcall.obj picshow.obj picdec.obj unpack.obj fileio.obj \
+	draw2d.obj strmem.obj slots.obj)
+$(BUILDDIR)/shared.exe: $(SHARED_ASM_TEST_OBJ)
+	@$(DOSBUILD) link $(LINK_TOOLCHAIN) -i $(SHARED_ASM_TEST_OBJ) -o $@ -f "/M /I /NOE"
+SHARED_C_TEST_OBJ := $(addprefix $(NOASMDIR)/,shared.obj gfxlog.obj slotcall.obj picimpl.obj drawimpl.obj file_io.obj asmdata.obj \
+	slottram.obj egregsh.obj)
+$(NOASMDIR)/shared.exe: $(SHARED_C_TEST_OBJ)
+	@$(DOSBUILD) link $(LINK_TOOLCHAIN) -i $(SHARED_C_TEST_OBJ) -o $@ -f "/M /I"
+
+# The graphics driver against the original one. This needs bin/mgraphic.exe, so test-noasm doesn't run it.
+$(BUILDDIR)/driver.obj: MSC_CFLAGS := /Gs /Id:\f15-se2
+$(NOASMDIR)/driver.obj: MSC_CFLAGS := /Gs /Id:\f15-se2 $(NOASM_DEFS)
+DRIVER_ASM_OBJ := $(addprefix $(BUILDDIR)/,driver.obj slotcall.obj)
+$(BUILDDIR)/driver.exe: $(DRIVER_ASM_OBJ)
+	@$(DOSBUILD) link $(LINK_TOOLCHAIN) -i $(DRIVER_ASM_OBJ) -o $@ -f "/M /I"
+DRIVER_C_OBJ := $(addprefix $(NOASMDIR)/,driver.obj slotcall.obj gfx_impl.obj gfx_blit.obj regshim.obj)
+$(NOASMDIR)/driver.exe: $(DRIVER_C_OBJ)
+	@$(DOSBUILD) link $(LINK_TOOLCHAIN) -i $(DRIVER_C_OBJ) -o $@ -f "/M /I"
+$(BUILDDIR)/driver.out: bin/mgraphic.exe
+
+# The emulator doesn't pass on the exit code, so each prints "done" at the end.
+define compare_rules
+$(1)/%.out: $(1)/%.exe
+	@: > $$@
+	@SDL_VIDEODRIVER=dummy timeout 300 $(DOSBOX) -conf conf/toolchain.conf -c "mount d $(1)" -c "mount e bin" -c "d:" -c "$$*.exe > $$*.out" -c "exit" > /dev/null 2>&1
+	@tail -n 1 $$@ | grep -q "^done" || { echo "$$< didn't finish"; mv $$@ $$@.failed; exit 1; }
+endef
+$(foreach dir,$(BUILDDIR) $(NOASMDIR),$(eval $(call compare_rules,$(dir))))
+
+.SECONDARY: $(foreach test,$(COMPARE_TESTS) driver,$(BUILDDIR)/$(test).out $(NOASMDIR)/$(test).out)
+test-driver: test-noasm-driver
+test-noasm: $(addprefix test-noasm-,$(COMPARE_TESTS))
+test-noasm-%: $(BUILDDIR)/%.out $(NOASMDIR)/%.out
+	@if cmp -s $^; then echo "$*: the C and the assembly give the same results"; else \
+	    echo "$*: the C (+) differs from the assembly (-):"; diff -U 2 $^ | head -n 60; exit 1; fi
+
+#
 # release zipfile for upload
 #
 VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo "unknown")
@@ -462,9 +517,6 @@ test: $(TEST_EXE)
 	@cat $(TEST_OUT)
 	@grep -q "All tests passed" $(TEST_OUT)
 
-f15-se2-test: $(BUILDDIR) $(MAIN_EXE)
-	$(DOSTEST) $(MAIN_EXE)
-
 $(BUILDDIR) $(DEBUGDIR) $(TOOLDIR):
 	mkdir -p $@
 
@@ -512,7 +564,7 @@ $(1)/%.obj: $(SRCDIR)/$(2)/%.asm | $(1) $(ASM)
 	$$(ASM) $$(ASMFLAGS) -Fo$$@ $$<
 
 endef
-$(foreach dir,$(BUILDDIR) $(DEBUGDIR) $(NOASMDIR),$(foreach sub,loader noasm debug,$(eval $(call extra_rules,$(dir),$(sub)))))
+$(foreach dir,$(BUILDDIR) $(DEBUGDIR) $(NOASMDIR),$(foreach sub,loader noasm debug test,$(eval $(call extra_rules,$(dir),$(sub)))))
 
 verify: verify-start verify-egame verify-end verify-strict verify-exact verify-md5
 verify-debug: VERIFY_FLAGS += --debug

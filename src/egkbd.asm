@@ -1,7 +1,38 @@
 ; egkbd.asm - keyboard interrupt, to steer with the keys
-; Contains setInt9Handler, restoreInt9Handler, and the keyboard ISR
+;
+; Any key that points in a direction moves the stick for as long as it is held. The
+; numeric keypad only does so when it isn't used for digits.
 
 .8086
+
+DIR_UP equ 1
+DIR_DOWN equ 2
+DIR_LEFT equ 4
+DIR_RIGHT equ 8
+FIRST_DIR_KEY equ 29h
+LAST_DIR_KEY equ 51h
+
+CENTER equ 80h
+PART_WAY equ 5Ah
+ALL_THE_WAY equ 7Fh
+DOUBLE_PRESS_TICKS equ 5 ; about 0.3 seconds
+
+KEYBOARD_PORT equ 60h
+KEY_RELEASED equ 80h ; in a scan code
+PREFIX_E0 equ 0E0h ; before the keys that the first keyboards didn't have
+PREFIX_E1 equ 0E1h ; before Pause
+
+INT9_VECTOR equ 24h
+; In the BIOS data segment
+BIOS_DATA equ 40h
+KEY_FLAGS equ 17h
+SHIFT_KEYS equ 3
+NUM_LOCK equ 20h
+BUFFER_HEAD equ 1Ah
+BUFFER_TAIL equ 1Ch
+CLOCK equ 6Ch
+BUFFER_START equ 80h
+BUFFER_END equ 82h
 
 DGROUP GROUP NULL, _DATA, _BSS
 NULL SEGMENT WORD PUBLIC 'BEGDATA'
@@ -9,12 +40,13 @@ NULL ENDS
 _DATA SEGMENT WORD PUBLIC 'DATA'
 _joyRawX db 0
 _joyRawY db 0
-kbdActiveScan db 0
-kbdLastTick dw 0
+kbdActiveScan db 0 ; entry in kbdDirKeyTable of the key that is held, or 0
+kbdLastTick dw 0 ; when it was pressed
 kbdPrevScan db 0
-kbdLastDirKey db 0
-kbdDelayCounter db 0
-; directions of the keys from scan code 29h: 1 up, 2 down, 4 left, 8 right
+kbdLastDirKey db 0 ; like kbdActiveScan, but kept after it is released
+kbdDelayCounter db 0 ; scan codes to ignore
+; DIR_* for the keys from FIRST_DIR_KEY on. 80h is the 5, which points nowhere but
+; keeps the other keys from working while it is held
 kbdDirKeyTable db 1, 0, 4, 27 dup(0), 5, 1, 9, 2, 4, 80h, 8, 8, 6, 2, 0Ah
 _DATA ENDS
 _BSS SEGMENT WORD PUBLIC 'BSS'
@@ -34,29 +66,31 @@ PUBLIC kbdDirKeyTable
 seg003 SEGMENT WORD PUBLIC 'CODE'
 ASSUME CS:seg003, DS:DGROUP, SS:DGROUP
 
-; offset 0x0006
+; void far setInt9Handler(void)
+; Install kbdInt9Handler, with the stick in the center and Num Lock off
     PUBLIC _setInt9Handler
 _setInt9Handler proc far
     push ds
-    mov ax, 40h
+    mov ax, BIOS_DATA
     mov ds, ax
-    and byte ptr ds:17h, 0DFh
+    and byte ptr ds:KEY_FLAGS, 0FFh - NUM_LOCK
     xor ax, ax
     mov ss:kbdActiveScan, al
     mov ss:kbdLastTick, ax
     mov ss:kbdPrevScan, al
     mov ss:kbdLastDirKey, al
     mov ss:kbdDelayCounter, al
-    mov byte ptr ss:_joyRawX, 80h
-    mov byte ptr ss:_joyRawY, 80h
+    mov byte ptr ss:_joyRawX, CENTER
+    mov byte ptr ss:_joyRawY, CENTER
+
     xor ax, ax
     mov ds, ax
-    mov bx, 24h
+    mov bx, INT9_VECTOR
     mov ax, [bx]
     mov dx, [bx+2]
     mov word ptr cs:savedInt9Ofs, ax
     mov word ptr cs:savedInt9Seg, dx
-    ; Install kbdInt9Handler into IVT
+
     mov ax, offset kbdInt9Handler
     mov dx, cs
     cli
@@ -67,13 +101,13 @@ _setInt9Handler proc far
     retf
 _setInt9Handler endp
 
-; offset 0x0056
+; void far restoreInt9Handler(void)
     PUBLIC _restoreInt9Handler
 _restoreInt9Handler proc far
     push ds
     xor ax, ax
     mov ds, ax
-    mov bx, 24h
+    mov bx, INT9_VECTOR
     mov ax, word ptr cs:savedInt9Ofs
     mov dx, word ptr cs:savedInt9Seg
     cli
@@ -84,7 +118,9 @@ _restoreInt9Handler proc far
     retf
 _restoreInt9Handler endp
 
-; offset 0x0070
+; Interrupt 9, for each key that is pressed or released
+;
+; The old handler still puts the key in the buffer of the BIOS afterwards.
 kbdInt9Handler proc near
     sti
     pushf
@@ -94,32 +130,37 @@ kbdInt9Handler proc near
     push bx
     mov ax, DGROUP
     mov ds, ax
-    mov ax, 40h
+    mov ax, BIOS_DATA
     mov es, ax
     mov ah, kbdDelayCounter
     or ah, ah
     jz short @@checkScan
+
+    ; Ignore AH - 1 scan codes after this one
 @@delayKey:
     dec ah
     mov kbdDelayCounter, ah
     jmp @@flushKbd
+
 @@checkScan:
-    in al, 60h
-    cmp kbdPrevScan, 0E0h
+    in al, KEYBOARD_PORT
+    cmp kbdPrevScan, PREFIX_E0
     mov kbdPrevScan, al
     jz short @@processKey
-    cmp al, 0E0h
+    cmp al, PREFIX_E0
     mov ah, 1
     jz short @@delayKey
-    cmp al, 0E1h
+    cmp al, PREFIX_E1
     mov ah, 3
     jz short @@delayKey
+
+    ; The keypad gives digits with either Num Lock or Shift, but not with both
     xor ah, ah
-    test byte ptr es:17h, 20h
+    test byte ptr es:KEY_FLAGS, NUM_LOCK
     jz short @@noNumLock
     xor ah, 1
 @@noNumLock:
-    test byte ptr es:17h, 3
+    test byte ptr es:KEY_FLAGS, SHIFT_KEYS
     jz short @@noShift
     xor ah, 1
 @@noShift:
@@ -127,78 +168,89 @@ kbdInt9Handler proc near
     jz short @@processKey
 @@jumpFlush:
     jmp @@flushKbd
+
 @@processKey:
     mov ah, al
-    and al, 7Fh
-    cmp al, 51h
+    and al, 0FFh - KEY_RELEASED
+    cmp al, LAST_DIR_KEY
     ja short @@flushKbd
-    sub al, 29h
+    sub al, FIRST_DIR_KEY
     jb short @@flushKbd
     mov bx, offset DGROUP:kbdDirKeyTable
     xlat
     or al, al
     jz short @@flushKbd
-    test ah, 80h
+    test ah, KEY_RELEASED
     jnz short @@keyRelease
     cmp kbdActiveScan, 0
     jnz short @@flushKbd
+
+    ; Go all the way if the same key was pressed twice in a short time
     mov kbdActiveScan, al
     cmp kbdLastDirKey, al
     mov kbdLastDirKey, al
     jnz short @@newKey
-    mov bx, es:6Ch
+    mov bx, es:CLOCK
     sub bx, kbdLastTick
-    cmp bx, 5
-    mov bh, 7Fh
+    cmp bx, DOUBLE_PRESS_TICKS
+    mov bh, ALL_THE_WAY
     jb short @@setSpeed
+
 @@newKey:
-    mov bh, 5Ah
+    mov bh, PART_WAY
+
+    ; BL is left or up, BH is right or down
 @@setSpeed:
-    mov bl, 80h
+    mov bl, CENTER
     sub bl, bh
-    add bh, 80h
-    test al, 1
+    add bh, CENTER
+    test al, DIR_UP
     jz short @@noUp
     mov byte ptr [_joyRawY], bl
 @@noUp:
-    test al, 2
+    test al, DIR_DOWN
     jz short @@noDown
     mov byte ptr [_joyRawY], bh
 @@noDown:
-    test al, 4
+    test al, DIR_LEFT
     jz short @@noLeft
     mov byte ptr [_joyRawX], bl
 @@noLeft:
-    test al, 8
+    test al, DIR_RIGHT
     jz short @@noRight
     mov byte ptr [_joyRawX], bh
 @@noRight:
-    mov bx, es:6Ch
+    mov bx, es:CLOCK
     mov kbdLastTick, bx
     jmp short @@flushKbd
+
 @@keyRelease:
     cmp kbdActiveScan, al
     jnz short @@flushKbd
     mov kbdActiveScan, 0
-    mov byte ptr [_joyRawX], 80h
-    mov byte ptr [_joyRawY], 80h
+    mov byte ptr [_joyRawX], CENTER
+    mov byte ptr [_joyRawY], CENTER
+
+    ; Remove the keys from the buffer that are the same as the one after them, so that
+    ; holding a key doesn't fill it
 @@flushKbd:
-    mov bx, es:1Ah
-    cmp bx, es:1Ch
+    mov bx, es:BUFFER_HEAD
+    cmp bx, es:BUFFER_TAIL
     jz short @@done
     mov ax, es:[bx]
 @@flushLoop:
     add bx, 2
-    cmp bx, es:82h
+    cmp bx, es:BUFFER_END
     jb short @@noWrap
-    mov bx, es:80h
+    mov bx, es:BUFFER_START
 @@noWrap:
-    cmp bx, es:1Ch
+    cmp bx, es:BUFFER_TAIL
     jz short @@done
     cmp ax, es:[bx]
     jnz short @@done
-    mov es:1Ah, bx
+    mov es:BUFFER_HEAD, bx
     jmp short @@flushLoop
+
 @@done:
     pop bx
     pop ax
@@ -206,9 +258,9 @@ kbdInt9Handler proc near
     pop ds
     popf
     cli
-    db 0EAh         ; far jump opcode
-savedInt9Ofs dw 0   ; offset 0x0185
-savedInt9Seg dw 0   ; offset 0x0187
+    db 0EAh ; jmp far
+savedInt9Ofs dw 0
+savedInt9Seg dw 0
 kbdInt9Handler endp
 
 seg003 ENDS

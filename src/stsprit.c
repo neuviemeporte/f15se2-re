@@ -4,12 +4,11 @@
 #include "slot.h"
 
 struct SpriteParams spriteParams = {
-    0, 0, 0, 0, 0, 0, 0, 0,  /* bufPtr..height */
-    {0, 0},                  /* pad10 */
-    0x6D,                    /* byte12 */
-    {0, 0, 0},               /* pad13 */
-    0x3F,                    /* byte16 */
-    0x01,                    /* byte17 */
+    0, 0, 0, 0, 0, 0, 0, 0, /* bufPtr..height */
+    0,
+    109,
+    0,
+    319,                     /* clipTop, clipBottom, clipLeft, clipRight */
     0x01,                    /* flags */
     0x01,                    /* transparent */
     {0x01, 0x00, 0x01, 0x00} /* pad1A */

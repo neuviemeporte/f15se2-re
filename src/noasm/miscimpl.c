@@ -12,15 +12,6 @@
 
 extern uint8 joyAxes[];
 
-static void miscdbg(const char *msg) {
-    FILE *f = fopen("NOASM.LOG", "a");
-    if (f) {
-        fputs(msg, f);
-        fputs("\r\n", f);
-        fclose(f);
-    }
-}
-
 void installCBreakHandler(void) {
 }
 

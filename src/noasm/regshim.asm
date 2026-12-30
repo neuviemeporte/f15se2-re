@@ -37,6 +37,7 @@ PUBLIC _gfx_complexRender
 PUBLIC _biosVideo
 PUBLIC _biosReadKey
 PUBLIC _dosAlloc
+PUBLIC _dosLargestBlock
 
 EXTRN _gfx_getRowOffset_impl:NEAR
 EXTRN _gfx_getPageSeg_impl:NEAR
@@ -57,23 +58,19 @@ EXTRN _gfx_complexRender_impl:NEAR
 .CODE
 
 ; Slot 0x3a — DI = y; returns row byte offset in AX.
-; MUST also leave DI = rowOffset on return: decodePicRow (picdec.asm) does
-; `shr di,1; jnz` on entry to decide whether to (re)initialise the LZW
-; dictionary — it expects DI = rowOffset (0 on the first row, >=320 after), not
-; the row number. Leaving DI = y would re-init the dict on row 1 and corrupt
-; the whole decode. MGRAPHIC's getRowOffset leaves DI = rowOffset; mirror that.
+; MUST also leave DI = y * 2 on return, like MGRAPHIC does: decodePicRow (picdec.asm)
+; does `shr di,1; jnz` on entry to decide whether to (re)initialise the LZW
+; dictionary. With DI = y it would do that again on row 1 and corrupt the whole decode.
 _gfx_getRowOffset proc far
     push di                         ; arg: y
     call _gfx_getRowOffset_impl
     add sp, 2
-    mov di, ax                      ; leave DI = rowOffset for decodePicRow
+    shl di, 1                       ; the C code has kept DI = y
     retf
 _gfx_getRowOffset endp
 
-; Slot 0x38 — SI = page; selects current page, returns its segment in AX.
-; MUST also leave ES = that segment: the original MGRAPHIC slot 0x38 does
-; `mov es,[cs:si*2+pageSegTable]`, and showPicFile (picshow.asm) relies
-; on ES being the target page when the following _gfx_clearPage captures it.
+; Slot 0x38 — SI = page; returns its segment in ES, where showPicFile (picshow.asm) needs
+; it for _gfx_clearPage and _gfx_fillRow. The page isn't selected for drawing.
 _gfx_getPageSeg proc far
     push si                         ; arg: page
     call _gfx_getPageSeg_impl
@@ -82,25 +79,22 @@ _gfx_getPageSeg proc far
     retf
 _gfx_getPageSeg endp
 
-; Slot 0x3b — ES = target segment (set by the caller: decodePic does `mov es,ax`,
-; showPicFile via _gfx_getPageSeg above). Capture ES as the current page and
-; clear it. fillRow/fillRow2 then write to that same captured segment, so the
-; decoded rows land in the caller's buffer even when ES is later clobbered.
+; Slot 0x3b — ES = segment of the page to clear.
 _gfx_clearPage proc far
     push es                         ; arg: target segment
     call _gfx_clearPage_impl
-    add sp, 2
+    pop es                          ; the caller goes on with _gfx_fillRow
     retf
 _gfx_clearPage endp
 
-; Slot 0x33 — DI = rowOffset, BP = srcBuf, BX = rowNum.
-; cdecl args pushed right-to-left: rowNum, srcBuf, rowOffset.
+; Slot 0x33 — ES:DI = where the row goes on the page, BP = srcBuf.
 _gfx_fillRow proc far
-    push bx                         ; arg3: rowNum
+    push es                         ; arg3: segment of the page
     push bp                         ; arg2: srcBuf
     push di                         ; arg1: rowOffset
     call _gfx_fillRow_impl
-    add sp, 6
+    add sp, 4
+    pop es                          ; for the next row
     retf
 _gfx_fillRow endp
 
@@ -348,5 +342,15 @@ allocDone:
     pop bp
     ret
 _dosAlloc endp
+
+; uint16 dosLargestBlock(void) - asks for more than there can be, which DOS answers with
+; the paragraphs of the largest free block
+_dosLargestBlock proc near
+    mov bx, 0FFFFh
+    mov ah, 48h
+    int 21h
+    mov ax, bx
+    ret
+_dosLargestBlock endp
 
 END

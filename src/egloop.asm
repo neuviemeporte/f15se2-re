@@ -22,6 +22,7 @@ EXTRN _updateMission:NEAR
 PUBLIC _runGameLoop
 PUBLIC gameMainLoop
 
+; void runGameLoop(void)
 _runGameLoop proc near
     push bp
     push si
@@ -34,12 +35,16 @@ _runGameLoop proc near
     pop bp
     retn
 _runGameLoop endp
+
+; Draw a frame and move everything on, until missionDoneSignal is set
+; Uses: all registers
 gameMainLoop proc near
     call _renderView
     call _renderHudFrame
     cmp _curViewNo, 0
     jnz short updateScreenEffects
     call far ptr _drawHudTapesFar
+
 updateScreenEffects:
     mov bx, 0
     mov ax, _hudBottomY

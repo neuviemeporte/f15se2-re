@@ -1,4 +1,7 @@
 ; picshow.asm - unpack 320x200 pictures onto a page or into a buffer
+;
+; The four routines do the same, but for where the picture comes from and goes to.
+; Some of the calls do nothing with the MCGA driver, see docs/mgraphic.
 .8086
 .MODEL SMALL
 
@@ -28,12 +31,16 @@ PUBLIC picPageIndex
 PUBLIC picRowOffset
 PUBLIC picReadFromFilePtr
 
+ROW_LENGTH equ 320
+PICTURE_SIZE equ ROW_LENGTH * 200
+READ_BUF_SIZE equ 512
+
 .DATA
 
-picDecodedRowBuf db 320 dup(0)
-picScreenBufSize dw 0
+picDecodedRowBuf db ROW_LENGTH dup(0)
+picScreenBufSize dw 0 ; how much of the picture is left
 picPageIndex dw 0
-picRowOffset dw 0
+picRowOffset dw 0 ; of the row in the page
     dw 0 ; not used
 picRow dw 0
 picReadFromFilePtr dw 0 ; refills fileReadBuf
@@ -41,6 +48,7 @@ picReadFromFilePtr dw 0 ; refills fileReadBuf
 .CODE
 
 ; void showPicFile(int handle, int page)
+; Show a picture from an open file on a page
 _showPicFile proc near
     push bp
     mov bp, sp
@@ -48,6 +56,7 @@ _showPicFile proc near
     push si
     push es
     push bp
+
     mov ax, offset readFileSector
     mov picReadFromFilePtr, ax
     mov ax, [bp+4]
@@ -59,7 +68,8 @@ _showPicFile proc near
     call far ptr _gfx_getPageSeg
     call far ptr _gfx_clearPage
     mov picRow, 0
-    mov picScreenBufSize, 0FA00h
+    mov picScreenBufSize, PICTURE_SIZE
+
 showPicNextRow:
     mov di, picRow
     call far ptr _gfx_getRowOffset
@@ -72,8 +82,9 @@ showPicNextRow:
     mov di, picRowOffset
     call far ptr _gfx_copyRow
     inc picRow
-    sub picScreenBufSize, 320
+    sub picScreenBufSize, ROW_LENGTH
     jnz short showPicNextRow
+
     pop bp
     pop es
     pop si
@@ -84,6 +95,7 @@ showPicNextRow:
 _showPicFile endp
 
 ; void decodePicRaw(int handle, int segment)
+; Unpack a picture from an open file into a buffer
 _decodePicRaw proc near
     push bp
     mov bp, sp
@@ -91,6 +103,7 @@ _decodePicRaw proc near
     push si
     push es
     push bp
+
     mov ax, offset readFileSector
     mov picReadFromFilePtr, ax
     mov ax, [bp+4]
@@ -100,7 +113,8 @@ _decodePicRaw proc near
     call far ptr _gfx_clearPage
     call picNothing
     mov picRow, 0
-    mov picScreenBufSize, 0FA00h
+    mov picScreenBufSize, PICTURE_SIZE
+
 rawNextRow:
     mov di, picRow
     call far ptr _gfx_getRowOffset
@@ -113,8 +127,9 @@ rawNextRow:
     mov di, picRowOffset
     call far ptr _gfx_nop37
     inc picRow
-    sub picScreenBufSize, 320
+    sub picScreenBufSize, ROW_LENGTH
     jnz short rawNextRow
+
     pop bp
     pop es
     pop si
@@ -125,6 +140,7 @@ rawNextRow:
 _decodePicRaw endp
 
 ; void decodePicFromMemory(int sourceSegment, int segment)
+; Unpack a picture that is already in memory into a buffer
 _decodePicFromMemory proc near
     push bp
     mov bp, sp
@@ -132,9 +148,10 @@ _decodePicFromMemory proc near
     push si
     push es
     push bp
+
     mov ax, offset readMemorySector
     mov picReadFromFilePtr, ax
-    mov fileReadPos, 512
+    mov fileReadPos, READ_BUF_SIZE ; nothing was read yet
     mov memReadOffset, 0
     mov ax, [bp+4]
     mov memReadSeg, ax
@@ -143,7 +160,8 @@ _decodePicFromMemory proc near
     call far ptr _gfx_clearPage
     call picNothing
     mov picRow, 0
-    mov picScreenBufSize, 0FA00h
+    mov picScreenBufSize, PICTURE_SIZE
+
 memNextRow:
     mov di, picRow
     call far ptr _gfx_getRowOffset
@@ -156,8 +174,9 @@ memNextRow:
     mov di, picRowOffset
     call far ptr _gfx_nop37
     inc picRow
-    sub picScreenBufSize, 320
+    sub picScreenBufSize, ROW_LENGTH
     jnz short memNextRow
+
     pop bp
     pop es
     pop si
@@ -168,6 +187,7 @@ memNextRow:
 _decodePicFromMemory endp
 
 ; void decodePic(int handle, int segment)
+; Like decodePicRaw, but through other slots of the driver
 _decodePic proc near
     push bp
     mov bp, sp
@@ -175,6 +195,7 @@ _decodePic proc near
     push si
     push es
     push bp
+
     mov ax, offset readFileSector
     mov picReadFromFilePtr, ax
     mov ax, [bp+4]
@@ -184,7 +205,8 @@ _decodePic proc near
     call far ptr _gfx_clearPage
     call picNothing
     mov picRow, 0
-    mov picScreenBufSize, 0FA00h
+    mov picScreenBufSize, PICTURE_SIZE
+
 decodePicNextRow:
     mov di, picRow
     call far ptr _gfx_getRowOffset
@@ -197,8 +219,9 @@ decodePicNextRow:
     mov di, picRowOffset
     call far ptr _gfx_nop36
     inc picRow
-    sub picScreenBufSize, 320
+    sub picScreenBufSize, ROW_LENGTH
     jnz short decodePicNextRow
+
     pop bp
     pop es
     pop si
@@ -208,6 +231,7 @@ decodePicNextRow:
     ret
 _decodePic endp
 
+; Does nothing
 picNothing proc near
     ret
 picNothing endp

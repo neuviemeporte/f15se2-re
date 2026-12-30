@@ -159,7 +159,7 @@ int main(int argc, char *argv[]) {
     }
     string ovlDesc{reinterpret_cast<char *>(ovh.description), descLen};
     cout << "[0x" << hex << offsetof(OvlHeader, description) << "] description: '" << ovlDesc << "'" << endl
-         << "[0x" << hex << offsetof(OvlHeader, header_paragraphs) << "] header_paragraphs = " << ovh.header_paragraphs << " / 0x" << hex << ovh.header_paragraphs * 16 << " bytes " << endl
+         << "[0x" << hex << offsetof(OvlHeader, header_paragraphs) << "] header_paragraphs = " << dec << ovh.header_paragraphs << " / 0x" << hex << ovh.header_paragraphs * 16 << " bytes " << endl
          << "[0x" << hex << offsetof(OvlHeader, base_segment) << "] base_segment = 0x" << hex << ovh.base_segment << endl
          << "[0x" << hex << offsetof(OvlHeader, first_slot) << "] first_slot = 0x" << hex << ovh.first_slot << endl
          << "[0x" << hex << offsetof(OvlHeader, size1) << "] size1 = 0x" << hex << ovh.size1 << endl

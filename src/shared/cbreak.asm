@@ -8,6 +8,8 @@ PUBLIC getInterruptHandler
 PUBLIC cbreakHandler
 PUBLIC _cbreakHit
 
+INT_CTRL_BREAK equ 1Bh
+
 .DATA
 
 _cbreakHit db 0 ; 0FFh after Ctrl+Break
@@ -16,12 +18,13 @@ origCBreakOfs dw 0
 
 .CODE
 
+; void installCBreakHandler(void)
 _installCBreakHandler proc near
     push si
     push di
     push dx
     push ds
-    mov si, 6Ch    ; INT_CTRL_BREAK (1Bh) * 4
+    mov si, INT_CTRL_BREAK * 4
     call getInterruptHandler
     mov word ptr origCBreakOfs, bx
     mov word ptr origCBreakSeg, ax
@@ -37,6 +40,7 @@ _installCBreakHandler proc near
     ret
 _installCBreakHandler endp
 
+; void restoreCBreakHandler(void)
 _restoreCBreakHandler proc near
     push ds
     mov ax, word ptr origCBreakSeg
@@ -48,6 +52,8 @@ _restoreCBreakHandler proc near
     ret
 _restoreCBreakHandler endp
 
+; In:   SI      four times the number of the interrupt
+; Out:  AX:BX   its handler
 getInterruptHandler proc near
     push ds
     xor ax, ax
@@ -58,6 +64,7 @@ getInterruptHandler proc near
     ret
 getInterruptHandler endp
 
+; Called by the BIOS for Ctrl+Break. Sets cbreakHit, which the programs check.
 cbreakHandler proc far
     push ds
     push ax

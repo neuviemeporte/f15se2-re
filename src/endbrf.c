@@ -33,51 +33,51 @@ struct PageDesc *debriefPage2 = &pageStruct2;
 
 /* Map area, status bar and the map symbols. The blinking ones are drawn in turn with the others. */
 struct SpriteParams spriteMapAreaDef = {
-    0, 0, 0, 0, 8, 10, 224, 168, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, 0, {0, 0, 0, 0}};
+    0, 0, 0, 0, 8, 10, 224, 168, 0, 199, 0, 310, 0x09, 0, {0, 0, 0, 0}};
 struct SpriteParams *spriteMapArea = &spriteMapAreaDef;
 
 struct SpriteParams spriteStatusBarDef = {
-    0, 0, 178, 0, 0, 178, 320, 21, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, 0, {0, 0, 0, 0}};
+    0, 0, 178, 0, 0, 178, 320, 21, 0, 199, 0, 310, 0x09, 0, {0, 0, 0, 0}};
 struct SpriteParams *spriteStatusBar = &spriteStatusBarDef;
 
 struct SpriteParams spriteTargetDef = {
-    0, 301, 0, 0, 0, 0, 5, 5, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, 0, {0, 0, 0, 0}};
+    0, 301, 0, 0, 0, 0, 5, 5, 0, 199, 0, 310, 0x09, 0, {0, 0, 0, 0}};
 struct SpriteParams *spriteTarget = &spriteTargetDef;
 
 struct SpriteParams spriteTargetBlinkDef = {
-    0, 301, 5, 0, 0, 0, 5, 5, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, 0, {0, 0, 0, 0}};
+    0, 301, 5, 0, 0, 0, 5, 5, 0, 199, 0, 310, 0x09, 0, {0, 0, 0, 0}};
 struct SpriteParams *spriteTargetBlink = &spriteTargetBlinkDef;
 
 struct SpriteParams spriteAircraftDef = {
-    0, 291, 0, 0, 0, 0, 5, 5, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, 0, {0, 0, 0, 0}};
+    0, 291, 0, 0, 0, 0, 5, 5, 0, 199, 0, 310, 0x09, 0, {0, 0, 0, 0}};
 struct SpriteParams *spriteAircraft = &spriteAircraftDef;
 
 struct SpriteParams spriteAircraftBlinkDef = {
-    0, 291, 5, 0, 0, 0, 5, 5, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, 0, {0, 0, 0, 0}};
+    0, 291, 5, 0, 0, 0, 5, 5, 0, 199, 0, 310, 0x09, 0, {0, 0, 0, 0}};
 struct SpriteParams *spriteAircraftBlink = &spriteAircraftBlinkDef;
 
 struct SpriteParams spriteObjectDef = {
-    0, 279, 0, 0, 0, 0, 5, 5, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, 0, {0, 0, 0, 0}};
+    0, 279, 0, 0, 0, 0, 5, 5, 0, 199, 0, 310, 0x09, 0, {0, 0, 0, 0}};
 struct SpriteParams *spriteObject = &spriteObjectDef;
 
 struct SpriteParams spriteObjectBlinkDef = {
-    0, 279, 5, 0, 0, 0, 5, 5, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, 0, {0, 0, 0, 0}};
+    0, 279, 5, 0, 0, 0, 5, 5, 0, 199, 0, 310, 0x09, 0, {0, 0, 0, 0}};
 struct SpriteParams *spriteObjectBlink = &spriteObjectBlinkDef;
 
 struct SpriteParams spriteBombDef = {
-    0, 286, 0, 0, 0, 0, 5, 5, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, 0, {0, 0, 0, 0}};
+    0, 286, 0, 0, 0, 0, 5, 5, 0, 199, 0, 310, 0x09, 0, {0, 0, 0, 0}};
 struct SpriteParams *spriteBomb = &spriteBombDef;
 
 struct SpriteParams spriteBombBlinkDef = {
-    0, 286, 5, 0, 0, 0, 5, 5, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, 0, {0, 0, 0, 0}};
+    0, 286, 5, 0, 0, 0, 5, 5, 0, 199, 0, 310, 0x09, 0, {0, 0, 0, 0}};
 struct SpriteParams *spriteBombBlink = &spriteBombBlinkDef;
 
 struct SpriteParams spriteDotDef = {
-    0, 298, 0, 0, 0, 0, 1, 1, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, 0, {0, 0, 0, 0}};
+    0, 298, 0, 0, 0, 0, 1, 1, 0, 199, 0, 310, 0x09, 0, {0, 0, 0, 0}};
 struct SpriteParams *spriteDot = &spriteDotDef;
 
 struct SpriteParams spriteDotBlinkDef = {
-    0, 298, 5, 0, 0, 0, 1, 1, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, 0, {0, 0, 0, 0}};
+    0, 298, 5, 0, 0, 0, 1, 1, 0, 199, 0, 310, 0x09, 0, {0, 0, 0, 0}};
 struct SpriteParams *spriteDotBlink = &spriteDotBlinkDef;
 
 /* clang-format off */

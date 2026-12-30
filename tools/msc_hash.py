@@ -25,8 +25,6 @@ Usage:
 """
 
 import sys
-from itertools import product
-import string
 
 TABLE_SIZE = 16
 
@@ -70,32 +68,6 @@ def show_allocation(names, sizes=None):
     for name, offset, size in alloc:
         h = msc_hash(name)
         print(f"{name:<20} {h:>4} {h:>6}  bp-0x{offset:02x}")
-
-def find_names_for_target(target_positions, var_sizes, max_name_len=6):
-    """
-    Given target bucket positions (the desired allocation order),
-    find variable names that hash to produce that ordering.
-
-    target_positions: list of target hash bucket values for each variable
-    var_sizes: list of variable sizes (not used in hash, just for reference)
-    """
-    # For each target bucket, find candidate names
-    charset = string.ascii_lowercase + '_'
-
-    for target_bucket in sorted(set(target_positions)):
-        print(f"\nNames that hash to bucket {target_bucket}:")
-        candidates = []
-        # Try 1-char names
-        for c in charset:
-            if msc_hash(c) == target_bucket:
-                candidates.append(c)
-        # Try 2-char names
-        for c1, c2 in product(charset, repeat=2):
-            name = c1 + c2
-            if msc_hash(name) == target_bucket:
-                candidates.append(name)
-        # Show first 20
-        print(f"  {candidates[:20]}")
 
 if __name__ == '__main__':
     if len(sys.argv) < 2:

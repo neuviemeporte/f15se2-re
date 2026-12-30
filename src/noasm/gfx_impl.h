@@ -19,7 +19,6 @@
 typedef struct {
     uint16 curPageSeg; /* page to draw on */
     uint16 blitOffset; /* offset in it of the current window */
-    uint8 modeFlag;    /* 1 = MCGA mode is set */
     uint8 fillColor;
     uint8 dacCounter;    /* frames left to shake the screen */
     uint16 pageSegs[16]; /* page 0 is the screen */
@@ -49,6 +48,7 @@ void gfx_buildSoundOverlay(uint16 ovlSeg);
 uint16 biosVideo(uint16 ax, uint16 bx, uint16 cx, const void FAR *esdx); /* INT 10h, returns AX */
 int16 biosReadKey(void);                                                 /* INT 16h, waits for a key */
 uint16 dosAlloc(uint16 paragraphs);                                      /* INT 21h, returns the segment or 0 */
+uint16 dosLargestBlock(void);                                            /* INT 21h, returns paragraphs */
 
 /* The spans of gfx_dirtyRect: the first and last X to fill on each row. */
 typedef struct {

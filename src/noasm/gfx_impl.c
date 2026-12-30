@@ -51,20 +51,11 @@ static uint8 FAR *pixelAt(uint16 seg, int16 x, int16 y) {
 
 /* Slot 0x3c */
 void FAR CDECL gfx_setMode13(int16 monoFlag) {
-    GfxState FAR *s;
     (void)monoFlag;
 
     /* Turn off summing to gray first, or the BIOS may load a gray palette. */
     biosVideo(0x1201, 0x0033, 0, 0);
     biosVideo(0x0013, 0, 0, 0);
-
-    /* check that the mode is supported */
-    if ((biosVideo(0x0F00, 0, 0, 0) & 0xFF) != 0x13) return;
-
-    s = gfx_getState();
-    s->pageSegs[0] = VGA_SEG;
-    s->curPageSeg = s->pageSegs[1];
-    s->modeFlag = 1;
 }
 
 /* Slot 0x45 */
@@ -176,15 +167,10 @@ void FAR CDECL gfx_dacCycle(void) {
 /* Pages                                                                  */
 /* ===================================================================== */
 
-/* Slot 0x00: allocate 64K for a page. Page 0 stays the screen once that is set up. */
+/* Slot 0x00: allocate memory for a page, which the caller then selects with gfx_storeBufPtr. Page 0 is the screen. */
 int16 FAR CDECL gfx_allocPage(int16 n) {
-    GfxState FAR *s = gfx_getState();
-    uint16 seg;
-
-    if (s->pageSegs[0] == 0) gfx_setMode13(0);
-    seg = dosAlloc(0x1000);
-    if (n != 0 || s->pageSegs[0] != VGA_SEG) s->pageSegs[n] = seg;
-    return (int16)seg;
+    if (n == 0) return (int16)gfx_getState()->pageSegs[0];
+    return (int16)dosAlloc(PAGE_SIZE / 16);
 }
 
 /* Slot 0x4b: use memory that is already allocated for a page. */
@@ -201,20 +187,18 @@ void FAR CDECL gfx_initOverlay(void) {
 /* Slot 0x0e: select the page to draw on. */
 void FAR CDECL gfx_setPageN(uint16 pageNum) {
     GfxState FAR *s = gfx_getState();
-    if (s->pageSegs[0] == 0) gfx_setMode13(0);
     s->curPageSeg = s->pageSegs[pageNum];
 }
 
-/* Slot 0x38: the same, with SI = page. Returns its segment. */
+/* Slot 0x38: SI = page. Returns its segment, without selecting it. */
 int16 gfx_getPageSeg_impl(uint16 page) {
-    GfxState FAR *s = gfx_getState();
-    if (page < PAGE_COUNT) s->curPageSeg = s->pageSegs[page];
-    return (int16)s->curPageSeg;
+    return (int16)gfx_getState()->pageSegs[page];
 }
 
-/* Slot 0x0d: the same, with AX = page. */
-int16 gfx_setPage1_impl(uint16 page) {
-    return gfx_getPageSeg_impl(page);
+/* Slot 0x0d: AX = page to draw on */
+void gfx_setPage1_impl(uint16 page) {
+    GfxState FAR *s = gfx_getState();
+    s->curPageSeg = s->pageSegs[page];
 }
 
 /* Slot 0x0f: AX = segment of the page to draw on */
@@ -227,15 +211,9 @@ int16 gfx_getCurPageSeg_impl(void) {
     return (int16)gfx_getState()->curPageSeg;
 }
 
-/* Slot 0x2d: the number of the page that frames are drawn on. MGRAPHIC fills spans
- * on the page of the current view, but here that is always the page that was last
- * selected. The cockpit pictures of the side views leave that on the screen, so
- * select the display page again; render3DView calls this before it draws. */
+/* Slot 0x2d: the number of the page that frames are drawn on */
 int16 FAR CDECL gfx_getDisplayPage(void) {
-    GfxState FAR *s = gfx_getState();
-    if (s->displayPage < PAGE_COUNT && s->pageSegs[0] == VGA_SEG)
-        s->curPageSeg = s->pageSegs[s->displayPage];
-    return (int16)s->displayPage;
+    return (int16)gfx_getState()->displayPage;
 }
 
 /* Slot 0x2c: show the finished frame. */
@@ -245,16 +223,11 @@ void FAR CDECL gfx_dacAnimate(void) {
     s->displayPage = 1;
 }
 
-/* Slot 0x50: end.exe calls this when a screen is finished. */
-void FAR CDECL gfx_commitPage(void) {
-    GfxState FAR *s = gfx_getState();
-    if (s->pageSegs[0] != VGA_SEG && s->pageSegs[0] != 0)
-        movedata(s->pageSegs[0], 0, VGA_SEG, 0, PAGE_SIZE);
-}
+/* Slot 0x50: called when a screen is finished. Page 0 is the screen itself, so there is nothing to do. */
+void FAR CDECL gfx_commitPage(void) {}
 
-/* Slot 0x3b: ES = segment of the page to clear, which is also selected */
+/* Slot 0x3b: ES = segment of the page to clear */
 void gfx_clearPage_impl(uint16 seg) {
-    gfx_getState()->curPageSeg = seg;
     clearPagePixels(pixelAt(seg, 0, 0));
 }
 
@@ -272,10 +245,9 @@ int16 gfx_getRowOffset_impl(int16 y) {
     return y * PAGE_WIDTH;
 }
 
-/* Slots 0x33 and 0x34: DI = offset in the page, BP = row of a picture, BX = its number */
-void gfx_fillRow_impl(uint16 rowOffset, uint16 srcBuf, uint16 rowNum) {
-    (void)rowNum;
-    copyRowPixels((uint8 FAR *)MK_FP(gfx_getState()->curPageSeg, rowOffset), (const uint8 NEAR *)(size_t)srcBuf);
+/* Slots 0x33 and 0x34: ES and DI = segment and offset in the page, BP = row of a picture */
+void gfx_fillRow_impl(uint16 rowOffset, uint16 srcBuf, uint16 seg) {
+    copyRowPixels((uint8 FAR *)MK_FP(seg, rowOffset), (const uint8 NEAR *)(size_t)srcBuf);
 }
 
 /* Slot 0x35: DI = offset. fillRow has already put the row on the page. */
@@ -312,10 +284,36 @@ void gfx_blitCore_impl(struct SpriteParams *sprite) {
                      sprite->width, sprite->height);
 }
 
-/* Slots 0x11, 0x47 and 0x49 */
+/* Slots 0x11 and 0x49 */
 int16 FAR CDECL gfx_blitSprite(struct SpriteParams *sprite) {
     gfx_blitCore_impl(sprite);
     return 0;
+}
+
+/* Slot 0x47: the same, but only what is inside the sprite's window. Like MGRAPHIC, this leaves the position clipped. */
+void FAR CDECL gfx_blitSpriteClipped(struct SpriteParams *sprite) {
+    int16 width = sprite->width, height = sprite->height;
+    int16 outside;
+
+    outside = sprite->dstX + width - 1 - sprite->clipRight;
+    if (outside > 0) sprite->width -= outside;
+    outside = sprite->clipLeft - sprite->dstX;
+    if (outside > 0) {
+        sprite->dstX += outside;
+        sprite->srcX += outside;
+        sprite->width -= outside;
+    }
+    outside = sprite->dstY + height - 1 - sprite->clipBottom;
+    if (outside > 0) sprite->height -= outside;
+    outside = sprite->clipTop - sprite->dstY;
+    if (outside > 0) {
+        sprite->dstY += outside;
+        sprite->srcY += outside;
+        sprite->height -= outside;
+    }
+    if (sprite->width > 0 && sprite->height > 0) gfx_blitCore_impl(sprite);
+    sprite->width = width;
+    sprite->height = height;
 }
 
 /* Slot 0x29: replace a colour within a rectangle. */
@@ -695,25 +693,25 @@ int16 FAR CDECL gfx_getPresetOffset1(void) { return 0x5580; }
 int16 FAR CDECL gfx_getPresetOffset2(void) { return 0x1950; }
 
 /* Slot 0x31 */
-int16 FAR CDECL gfx_getAuxBufSize(void) { return 0x1950; }
+int16 FAR CDECL gfx_getAuxBufSize(void) { return (int16)PAGE_SIZE; }
 
-/* Slot 0x32: MGRAPHIC returns the size of the largest free block of memory. */
-int16 FAR CDECL gfx_getFreeMem(void) { return 0; }
+/* Slot 0x32: the size of the largest free block of memory, in paragraphs */
+int16 FAR CDECL gfx_getFreeMem(void) { return (int16)dosLargestBlock(); }
 
-/* Slots 0x40 and 0x41 write to the vector of an interrupt that isn't used. */
-void FAR CDECL gfx_setOvlVal1(int16 val) { *(int16 FAR *)MK_FP(0, 0xCC) = val; }
-void FAR CDECL gfx_setOvlVal2(int16 val) { *(int16 FAR *)MK_FP(0, 0xCE) = val; }
+/* Slots 0x40 and 0x41: the last row and column of the view. MGRAPHIC stores them, but doesn't use them. */
+void FAR CDECL gfx_setOvlVal1(int16 val) { (void)val; }
+void FAR CDECL gfx_setOvlVal2(int16 val) { (void)val; }
 
 /* Slots 0x4c and 0x42 */
-int16 FAR CDECL gfx_getModeFlag(void) { return gfx_getState()->modeFlag; }
-int16 FAR CDECL gfx_getModeFlag2(void) { return gfx_getState()->modeFlag; }
+int16 FAR CDECL gfx_getModeFlag(void) { return 1; }
+int16 FAR CDECL gfx_getModeFlag2(void) { return 0; }
 
 /* Slot 0x43 */
 int16 FAR CDECL gfx_getConst1(void) { return 1; }
 
 /* Slots 0x4e and 0x4d */
-int16 FAR CDECL gfx_getVal(uint16 val) { return (int16)val; }
-int16 FAR CDECL gfx_getVal2(uint16 val) { return (int16)val; }
+int16 FAR CDECL gfx_getVal(void) { return 0; }
+int16 FAR CDECL gfx_getVal2(void) { return 1; }
 
 /* ===================================================================== */
 /* The overlay                                                            */
@@ -787,7 +785,7 @@ static void fillSlotTable(void) {
     gfxSlotTable[0x44] = (GfxSlotFn)gfx_setDac;
     gfxSlotTable[0x45] = (GfxSlotFn)gfx_waitRetrace;
     gfxSlotTable[0x46] = (GfxSlotFn)gfx_flipPage;
-    gfxSlotTable[0x47] = (GfxSlotFn)gfx_blitSprite;
+    gfxSlotTable[0x47] = (GfxSlotFn)gfx_blitSpriteClipped;
     gfxSlotTable[0x49] = (GfxSlotFn)gfx_blitSprite;
     gfxSlotTable[0x4a] = (GfxSlotFn)gfx_blitCore;
     gfxSlotTable[0x4b] = (GfxSlotFn)gfx_storeBufPtr;
@@ -837,12 +835,12 @@ void gfx_buildVirtualOverlay(uint16 ovlSeg) {
 
     /* Initialize GfxState defaults */
     s = (GfxState FAR *)MK_FP(ovlSeg, GFX_STATE_OFFSET);
-    s->modeFlag = 1;
     s->displayPage = 1;
     s->dacPhase = 0x4d2;
     for (i = 0; i < 16; i++) {
         s->pageSegs[i] = 0;
     }
+    s->pageSegs[0] = VGA_SEG;
     /* This runs in f15.exe, so DS is that of f15.exe. FP_SEG needs an lvalue. */
     {
         void FAR *anchorFp = (void FAR *)fonts;

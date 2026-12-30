@@ -126,7 +126,7 @@ void runGameSession() {
         *bdaDisketteMotorCountdown = 1;
     }
     audio_shutdown();
-    audio_setup(*(int16 FAR *)(OFF_IACA_UNK), voiceDataSize);
+    audio_setup(*(int16 FAR *)(OFF_IACA_SPEECH), voiceDataSize);
 #ifdef NO_ASM
     /* The shared C timer ISR has no built-in per-tick game work; register
      * advanceTimerTick (frame-pacing tick + DAC colour-cycle) before

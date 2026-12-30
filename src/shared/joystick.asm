@@ -15,6 +15,8 @@ PUBLIC _saveJoystickData
 PUBLIC _loadJoystickData
 PUBLIC _joyAxes
 
+JOYSTICK_PORT equ 201h
+
 _DATA segment
 
 ; These 20 words are the calibration that is passed on between the programs.
@@ -44,7 +46,9 @@ _centerJoystick proc far
     ret
 _centerJoystick endp
 
-; bx = axis
+; Take the current value of an axis as its center and forget its range
+; In:   BX      axis
+; Uses: AX BX
 resetJoyAxis proc near
     shl bx, 1
     mov ax, joyRawAxes[bx]
@@ -54,6 +58,8 @@ resetJoyAxis proc near
     ret
 resetJoyAxis endp
 
+; int far pollJoystick(void)
+; Read the joystick into joyAxes, and return its first two bytes
 _pollJoystick proc far
     call readJoyPort
     mov bx,0
@@ -64,16 +70,23 @@ _pollJoystick proc far
     ret
 _pollJoystick endp
 
+; Read both axes of the joystick
+; Out:  joyRawAxes
+; Uses: AX BX CX DX
+;
+; Writing to the port sets a bit for each axis, which stays set longer the further
+; right or down the stick is. BX and BP count for how long.
 readJoyPort proc near
     push bp
     xor bx,bx
     xor bp,bp
     mov cx,0FFFFh
-    mov dx,201h
+    mov dx,JOYSTICK_PORT
     cli
     out dx,al
     jmp short $+2
     jmp short $+2
+
 joyReadLoop:
     in al,dx
     and al,3
@@ -83,6 +96,7 @@ joyReadLoop:
     shr al,1
     adc bp,0
     loop joyReadLoop
+
 joyReadDone:
     sti
     mov word ptr joyRawAxes,bx
@@ -91,6 +105,13 @@ joyReadDone:
     ret
 readJoyPort endp
 
+; Turn joyRawAxes into joyAxes for one axis
+; In:   BX      axis
+; Out:  joyAxes 80h in the center. Below it 7Fh - 80h * distance / joyRangeBelow, and
+;               above it 80h + 80h * distance / joyRangeAbove
+; Uses: AX DX
+;
+; A value outside of the range so far gives 0 or 0FFh, and makes the range larger.
 normalizeJoyAxis proc near
     shl bx,1
     mov ax,joyRawAxes[bx]
@@ -101,6 +122,7 @@ normalizeJoyAxis proc near
     mov ah,80h
     jmp short joyNormDone
     nop
+
 joyBelowCenter:
     neg dx
     cmp ax,joyMinValues[bx]
@@ -110,6 +132,7 @@ joyBelowCenter:
     mov ah,0
     jmp short joyNormDone
     nop
+
 joyNormBelow:
     xor ax,ax
     div joyRangeBelow[bx]
@@ -117,6 +140,7 @@ joyNormBelow:
     shr ax,1
     jmp short joyNormDone
     nop
+
 joyAboveCenter:
     cmp ax,joyMaxValues[bx]
     jc short joyNormAbove
@@ -125,11 +149,13 @@ joyAboveCenter:
     mov ah,0FFh
     jmp short joyNormDone
     nop
+
 joyNormAbove:
     xor ax,ax
     div joyRangeAbove[bx]
     shr ax,1
     add ah,80h
+
 joyNormDone:
     shr bx,1
     mov _joyAxes[bx],ah

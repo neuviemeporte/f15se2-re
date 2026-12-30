@@ -39,6 +39,12 @@ PUBLIC _lineY2
 PUBLIC _clipMaxX
 PUBLIC _clipMaxY
 
+; Where a point is outside of the window, see computeOutcode
+OUTSIDE_RIGHT equ 1
+OUTSIDE_BOTTOM equ 2
+OUTSIDE_TOP equ 4
+OUTSIDE_LEFT equ 8
+
 _DATA segment
 
     dw 2 dup(0) ; not used
@@ -58,7 +64,7 @@ edgeDy dw 0
 dirtyRectMin dw 0FFFFh ; first and last row in use
 dirtyRectMax dw 0
     db 0 ; not used
-clipOutcode db 0
+clipOutcode db 0 ; of the first point
 clipDx dw 0
 clipDy dw 0
 clipDxHalf dw 0
@@ -136,6 +142,7 @@ _fillRect proc near
 _fillRect endp
 
 ; void clearRect(struct PageDesc *page, int x1, int y1, int x2, int y2)
+; Fill a rectangle on a page with its bgColor. The current page is restored.
 _clearRect proc near
     push bp
     mov bp,sp
@@ -199,6 +206,7 @@ _clearRect proc near
 _clearRect endp
 
 ; void fillDirtyRows(void)
+; Paint the rows that addEdge and the others have collected
 _fillDirtyRows proc near
     push di
     push si
@@ -221,6 +229,8 @@ _resetDirtyRows proc near
     ret
 _resetDirtyRows endp
 
+; Forget the rows that were collected
+; Uses: AX BX CX DX DI
 clearDirtyRects proc near
     mov di, dirtyRectMin
     or di, di
@@ -245,7 +255,10 @@ cdr_done:
     ret
 clearDirtyRects endp
 
-; Rows di to dx start at column 0 (si = 0) or end at column clipMaxX (si = clipMaxX)
+; Let a range of rows start at the left side of the window or end at the right side
+; In:   DI, DX  first and last row, in any order
+;       SI      0 or clipMaxX. Nothing happens for other values
+; Uses: AX CX DX DI
 addRowSpan proc near
     mov cx, di
     or si, si
@@ -285,7 +298,10 @@ spanDone:
     ret
 addRowSpan endp
 
-; Same, if column bx is outside the screen; si is set to the side it is on
+; The same for a column that is left or right of the window
+; In:   BX      column
+;       DI, DX  first and last row, in any order
+; Uses: AX CX DX SI DI
 addClampedColumn proc near
     sub si, si
     or bx, bx
@@ -297,6 +313,11 @@ addClampedColumn proc near
 addClampedColumn endp
 
 ; Widen the rows from lineY1 to lineY2 so they include the line, an edge of a polygon
+; In:   lineX1, lineY1, lineX2, lineY2
+; Uses: AX BX CX DX BP SI DI
+;
+; Bresenham's algorithm, from left to right. AX is the column, DI twice the row, BP
+; what to add to DI for the next row, CX how many steps are left, and BX the error.
 addEdge proc near
     mov ax, _lineX2
     cmp ax, _lineX1
@@ -308,6 +329,7 @@ addEdge proc near
     mov bx, _lineY1
     mov _lineY2, bx
     mov _lineY1, ax
+
 edgeOrdered:
     mov bx, _lineX2
     sub bx, _lineX1
@@ -321,6 +343,7 @@ edgeOrdered:
     xchg cx, dx
     neg bp
     neg ax
+
 edgeDown:
     mov edgeDy, ax
     cmp dx, dirtyRectMax
@@ -331,6 +354,8 @@ edgeMin:
     jae short edgeSlope
     mov dirtyRectMin, cx
 edgeSlope:
+    ; Less high than wide: a row can have more than one column. Only the first one
+    ; matters for dirtyMinBuf, and the last one for dirtyMaxBuf
     cmp ax, bx
     jae short edgeSteep
     mov di, _lineY1
@@ -370,6 +395,8 @@ flatEnd:
     mov dirtyMaxBuf[di], ax
 flatDone:
     ret
+
+    ; One column in each row
 edgeSteep:
     mov di, _lineY1
     shl di, 1
@@ -402,11 +429,15 @@ steepDone:
     ret
 addEdge endp
 
+; void far drawLineFar(void)
+; drawClipLine for another code segment. Doesn't keep the registers.
 _drawLineFar proc far
     call clipAndDrawLine
     ret
 _drawLineFar endp
 
+; void drawClipLine(void)
+; Draw a line from lineX1, lineY1 to lineX2, lineY2, as far as it is in the window
 _drawClipLine proc near
     push bp
     push si
@@ -420,6 +451,15 @@ _drawClipLine proc near
     ret
 _drawClipLine endp
 
+; Clip a line to the window, from 0, 0 to clipMaxX, clipMaxY, and draw it
+; In:   lineX1, lineY1, lineX2, lineY2
+; Out:  carry   set if the line is outside of the window
+;       lineX1, lineY1, lineX2, lineY2
+;               the part of the line that is inside
+; Uses: AX BX CX DX BP SI DI ES
+;
+; This is the algorithm of Cohen and Sutherland. SI, DI is a point outside of the
+; window and AL its outcode. CX, BP is the other one.
 clipAndDrawLine proc near
     sub ax, ax
     mov es, ax
@@ -453,6 +493,8 @@ cadl_clipped:
     pop es
     stc
     ret
+
+    ; The difference doesn't fit in a word. Only the slope matters, so halve both
 cadl_dxOverflow:
     cmc
     rcr dx, 1
@@ -470,6 +512,7 @@ cadl_storeDy:
     sar dx, 1
     jmp short cadl_dyReady
     nop
+
 cadl_bothOverflow:
     cmc
     rcr dx, 1
@@ -477,6 +520,7 @@ cadl_bothOverflow:
     sar clipDxHalf, 1
     jmp short cadl_dyReady
     nop
+
 cadl_start:
     mov cx, _lineX1
     mov dx, _lineY1
@@ -493,12 +537,16 @@ cadl_start:
     cmp clipOutcode, 0
     jnz short cadl_swap
     jmp cadl_drawLine
+
+    ; The second point is inside, so make it the first one
 cadl_swap:
     xchg cx, si
     xchg dx, di
     xchg al, clipOutcode
     mov _lineX1, cx
     mov _lineY1, dx
+
+    ; Both are outside on the same side
 cadl_testBoth:
     test clipOutcode, al
     jnz short cadl_clipped
@@ -512,12 +560,16 @@ cadl_testBoth:
     mov dx, di
     sub dx, bp
     jo short cadl_bothOverflow
+
 cadl_dyReady:
     mov clipDy, dx
     sar dx, 1
     mov clipDyHalf, dx
+
+    ; Y on the left or right side: BX is X of that side, and
+    ; AX = (BX - CX) * clipDy / clipDx + BP, rounded to the nearest
 cadl_clipLoop:
-    test al, 9
+    test al, OUTSIDE_LEFT + OUTSIDE_RIGHT
     jz short cadl_clipY
     sub bx, bx
     or si, si
@@ -546,6 +598,9 @@ cadl_skipIncX:
     js short cadl_zeroBx
     cmp ax, _clipMaxY
     jle short cadl_storeResult
+
+    ; X on the top or bottom side: BX is Y of that side, and
+    ; AX = (BX - BP) * clipDx / clipDy + CX, rounded to the nearest
 cadl_clipY:
     mov bx, _clipMaxY
     cmp di, bx
@@ -577,6 +632,7 @@ cadl_skipIncY:
     cmp ax, _clipMaxX
     jg short cadl_reject
     xchg ax, bx
+
 cadl_storeResult:
     cmp clipOutcode, 0
     jnz short cadl_storeFirst
@@ -585,6 +641,8 @@ cadl_storeResult:
     jmp cadl_drawLine
 cadl_reject:
     jmp cadl_clipped
+
+    ; The first point is outside too: go on with the points swapped
 cadl_storeFirst:
     mov _lineY1, ax
     mov _lineX1, bx
@@ -595,30 +653,33 @@ cadl_storeFirst:
     jmp cadl_clipLoop
 clipAndDrawLine endp
 
+; Where is a point?
+; In:   BX, BP  the point
+; Out:  AL      OUTSIDE_* for each side it is outside of. Zero flag: it is inside
 computeOutcode proc near
-    mov al, 0Fh
+    mov al, OUTSIDE_LEFT + OUTSIDE_TOP + OUTSIDE_BOTTOM + OUTSIDE_RIGHT
     or bx, bx
-    js short co_skipRight
-    and al, 0F7h
-co_skipRight:
+    js short outcodeRight
+    and al, 0FFh - OUTSIDE_LEFT
+outcodeRight:
     cmp bx, _clipMaxX
-    jg short co_skipLeft
-    and al, 0FEh
-co_skipLeft:
+    jg short outcodeTop
+    and al, 0FFh - OUTSIDE_RIGHT
+outcodeTop:
     or bp, bp
-    js short co_skipBottom
-    and al, 0FBh
-co_skipBottom:
+    js short outcodeBottom
+    and al, 0FFh - OUTSIDE_TOP
+outcodeBottom:
     cmp bp, _clipMaxY
-    jg short co_skipTop
-    and al, 0FDh
-co_skipTop:
+    jg short outcodeDone
+    and al, 0FFh - OUTSIDE_BOTTOM
+outcodeDone:
     or al, al
     ret
 computeOutcode endp
 
-; Divide overflow while clipping: return 7F00h with the sign of the result, and
-; skip the idiv, which is 4 bytes long
+; Interrupt 0, divide overflow while clipping: return 7F00h with the sign of the
+; result, and skip the idiv, which is 4 bytes long
 clipDivideOverflow proc far
     push bp
     mov bp, sp

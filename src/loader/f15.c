@@ -76,11 +76,6 @@ static void nullGuardRestore(void) {
     int16 i;
     for (i = 0; i < NULLGUARD_SIZE; ++i) p[i] = nullGuard[i];
 }
-#ifdef NO_ASM
-/* Satisfy linker for gfx_drawLine's extern refs when stdata.c is absent.
- * At runtime these live in the calling exe's data segment (correct behavior). */
-int16 lineX1, lineX2, lineY1, lineY2;
-#endif
 
 uint16 load_driver(const char *filename) {
     /* load driver overlay into memory */
@@ -94,9 +89,8 @@ uint16 load_driver(const char *filename) {
 void game_init(void) {
     struct GameComm FAR *comm;
     size_t freeMemory;
-    int8 FAR *charPtr;
     uint16 gfxBufAddress;
-    int16 err;
+    uint16 offset;
 #ifndef NO_ASM
     OverlayFunc gfxInit = NULL;
     uint16 gfxDrvAddress;
@@ -116,6 +110,8 @@ void game_init(void) {
         LogCritical(("Unable to allocate memory for COMM"));
     LogInfo(("Allocated COMM buffer at 0x%x, size = %up (%lu)", commSegment, COMM_SIZE_PARA, PARA_TO_BYTES(COMM_SIZE_PARA)));
     comm = MAKEFAR(struct GameComm, commSegment, 0);
+    for (offset = 0; offset < COMM_SIZE_PARA * 16; offset += 2)
+        writeWordFar(commSegment, offset, 0);
     /* magic values written into the MCB for the COMM buffer, EGAME.EXE later checks for them */
     writeWordFar(commSegment - 1, COMM_MCB_OFFSET_MAGIC1, COMM_MCB_VALUE_MAGIC1);
     writeWordFar(commSegment - 1, COMM_MCB_OFFSET_MAGIC2, COMM_MCB_VALUE_MAGIC2);
@@ -215,10 +211,6 @@ bool game_run(const char *filename, const int16 returnCode, const bool debug) {
         return err == returnCode;
     else
         return err != 0;
-}
-
-uint16 load_segment(const uint16 envParagraphs) {
-    return dos_lastFreeBlock() + 1 + envParagraphs + 1;
 }
 
 int main(int argc, char *argv[]) {

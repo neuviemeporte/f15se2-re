@@ -36,24 +36,39 @@ PUBLIC _timerCounter3
 PUBLIC _timerCounter4
 ENDIF
 
+; Counter 0 of the timer chip runs at 1193182 Hz
+TIMER_PORT equ 40h
+TIMER_CONTROL_PORT equ 43h
+TIMER_MODE_3 equ 36h ; counts down by 2, and interrupts each time it starts again
+TIMER_LATCH equ 0
+
+CRT_PORT equ 463h ; in the BIOS data: port of the video controller. Its status is 6 further
+MONO_STATUS_PORT equ 3BAh
+
+SYNC_INTERVAL equ 20 ; how many ticks until the timer is brought in step again
+NOISE_DIVISOR equ 0F89h ; 300 Hz
+DEFAULT_DIVISOR equ 4DAEh ; 60 Hz
+DEFAULT_MODE equ 5
+
 .DATA
 
 _frameSyncPending label byte ; only egame.exe uses this, to wait for the next tick
 timerFlag db 0
 _timerHandlerInstalled db 0
+; time since the old handler was called, which wants to be called each 10000h
 timerCountLo dw 0
 timerCountHi dw 0
-timerTarget dw 0
-timerDivisor dw 0
-timerTickCnt dw 0
+timerTarget dw 0 ; what timerDivisor should be
+timerDivisor dw 0 ; time between two interrupts
+timerTickCnt dw 0 ; how often timerIrqCallback started the timer again, not used
 timerReload dw 0 ; interrupts per tick
-timerDivider db 0
+timerDivider db 0 ; ticks until the timer is brought in step again
 timerMode dw 0 ; interrupts per screen refresh
-timerCalSumLo dw 0
+timerCalSumLo dw 0 ; time between two screen refreshes
 timerCalSumHi dw 0
-timerSyncRetrace db 0
-timerTick dw 0
-timerRetrace dw 0
+timerSyncRetrace db 0 ; 0 if the timer runs on its own
+timerTick dw 0 ; interrupts until the next tick
+timerRetrace dw 0 ; how long timerIrqCallback waited, not used
     dw 0 ; not used
 IFDEF EGAME
 _frameTimingAccum dw 0 ; ticks since the frame rate was last measured
@@ -68,6 +83,8 @@ ENDIF
 
 .CODE
 
+; void setTimerIrqHandler(void)
+; Measure the refresh rate of the screen and start to tick with it
 _setTimerIrqHandler proc near
     mov timerReload, 1
     mov timerTick, 1
@@ -89,14 +106,17 @@ _setTimerIrqHandler proc near
     ret
 _setTimerIrqHandler endp
 
+; void restoreTimerIrqHandler(void)
+; Give the timer back to the BIOS, at its 18.2 Hz
 _restoreTimerIrqHandler proc near
-    mov al, 36h
-    out 43h, al
+    mov al, TIMER_MODE_3
+    out TIMER_CONTROL_PORT, al
     jmp short $+2
     xor al, al
-    out 40h, al
+    out TIMER_PORT, al
     jmp short $+2
-    out 40h, al
+    out TIMER_PORT, al
+
     push ds
     mov ah, 25h
     mov al, 8
@@ -130,6 +150,10 @@ _setTimerModeSingle endp
 
 timerIrqAddr dd timerIrqHandler
 
+; Interrupt 8, the timer
+;
+; Counts a tick after timerReload interrupts. The old handler is only called when it
+; is due, so that the clock of DOS stays right.
 timerIrqHandler proc far
     sti
     push ax
@@ -147,19 +171,21 @@ timerIrqHandler proc far
     add timerCountLo, ax
     adc timerCountHi, 0
     dec timerTick
-    jnz short timerIsr_skipReload
+    jnz short timerIsrTickDone
     mov ax, timerReload
     mov timerTick, ax
     call timerIrqCallback
     mov timerFlag, 0
     call increaseTimerCounters
-timerIsr_skipReload:
+
+timerIsrTickDone:
     cmp timerReload, 1
-    jz short timerIsr_skipFarCall
+    jz short timerIsrNoiseDone
     call far ptr _audio_noiseTick
-timerIsr_skipFarCall:
+
+timerIsrNoiseDone:
     cmp timerCountHi, 0
-    jnz short timerIsr_chainOld
+    jnz short timerIsrChainOld
     mov al, 20h
     out 20h, al
     pop es
@@ -172,7 +198,8 @@ timerIsr_skipFarCall:
     pop bx
     pop ax
     iret
-timerIsr_chainOld:
+
+timerIsrChainOld:
     dec timerCountHi
     pop es
     pop ds
@@ -188,70 +215,93 @@ timerIsr_chainOld:
 timerOldIsr dd 0
 timerIrqHandler endp
 
+; Bring the timer in step with the screen, once in SYNC_INTERVAL ticks, by waiting for
+; the vertical retrace and then starting the timer again
+; Uses: AX BX CX DX ES
+;
+; While waiting, BL is the last state of the horizontal retrace and CX counts how
+; often it changed. If that is too often, there is something wrong with the retrace
+; and the timer runs on its own from then on.
 timerIrqCallback proc near
     dec timerDivider
-    jnz short timerCb_end
-    mov timerDivider, 14h
+    jnz short timerCbEnd
+    mov timerDivider, SYNC_INTERVAL
     cmp timerSyncRetrace, 0
-    jz short timerCb_reprogram
+    jz short timerCbInStep
     xor bl, bl
     xor cx, cx
     mov es, cx
-    mov dx, es:[463h]
+    mov dx, es:[CRT_PORT]
     add dx, 6
-    cmp dx, 3BAh
-    jz short timerCb_mono
-timerCb_color:
+    cmp dx, MONO_STATUS_PORT
+    jz short timerCbMono
+
+timerCbColor:
     cli
     in al, dx
     test al, 8
-    jnz short timerCb_reprogram
+    jnz short timerCbInStep
     sti
     and al, 1
     cmp al, bl
-    jz short timerCb_color
+    jz short timerCbColor
     xor bl, 1
-    loop timerCb_color
-    jmp short timerCb_timeout
-timerCb_mono:
+    loop timerCbColor
+    jmp short timerCbTimeout
+
+    ; BUGFIX: goes on in the loop for color, which looks at another bit
+timerCbMono:
     cli
     in al, dx
     test al, 80h
-    jz short timerCb_reprogram
+    jz short timerCbInStep
     sti
     and al, 1
     cmp al, bl
-    jz short timerCb_color
+    jz short timerCbColor
     xor bl, 1
-    loop timerCb_mono
-timerCb_timeout:
+    loop timerCbMono
+
+timerCbTimeout:
     mov timerSyncRetrace, 0
-    jmp short timerCb_end
-timerCb_reprogram:
+    jmp short timerCbEnd
+
+timerCbInStep:
     mov dx, timerDivisor
     cmp dx, timerTarget
-    jz short timerCb_doReprogram
+    jz short timerCbRestart
     mov dx, timerTarget
     mov timerDivisor, dx
-timerCb_doReprogram:
-    mov al, 36h
-    out 43h, al
+
+timerCbRestart:
+    mov al, TIMER_MODE_3
+    out TIMER_CONTROL_PORT, al
     jmp short $+2
     mov al, dl
-    out 40h, al
+    out TIMER_PORT, al
     jmp short $+2
     mov al, dh
-    out 40h, al
+    out TIMER_PORT, al
     inc timerTickCnt
     neg cx
     mov timerRetrace, cx
-    jz short timerCb_end
+    jz short timerCbEnd
     inc timerTick
-timerCb_end:
+
+timerCbEnd:
     sti
     ret
 timerIrqCallback endp
 
+; Measure the time between two screen refreshes, and choose the speed of the timer
+; Out:  timerCalSumLo   the time
+;       timerMode       how many interrupts of about 300 Hz fit in it
+;       timerDivisor, timerTarget
+;                       the time between two interrupts
+; Uses: AX BX CX DX ES
+;
+; If timerMode isn't 4 to 6, which is 46 to 79 Hz, it isn't a screen refresh that was
+; measured. Then the timer runs on its own.
 calibrateTimerSpeed proc near
     pushf
     cli
@@ -263,7 +313,9 @@ calibrateTimerSpeed proc near
     call manipulateTimer
     mov bx, ax
     mov cx, 10h
-timerCal_loop:
+
+    ; The sum of the time between 16 refreshes
+timerCalLoop:
     push bx
     call manipulateTimer
     pop bx
@@ -271,7 +323,9 @@ timerCal_loop:
     add timerCalSumLo, bx
     adc timerCalSumHi, 0
     mov bx, ax
-    loop timerCal_loop
+    loop timerCalLoop
+
+    ; Twice the time, because the timer counts down by 2
     mov ax, timerCalSumLo
     mov dx, timerCalSumHi
     add timerCountLo, ax
@@ -280,6 +334,8 @@ timerCal_loop:
     div cx
     shr ax, 1
     mov timerCalSumLo, ax
+
+    ; A bit more, to round the number of interrupts
     mov bx, ax
     shr bx, 1
     shr bx, 1
@@ -287,24 +343,27 @@ timerCal_loop:
     shr bx, 1
     add ax, bx
     xor dx, dx
-    mov bx, 0F89h
+    mov bx, NOISE_DIVISOR
     div bx
     cmp ax, word ptr 4
-    jb short timerCal_noSync
+    jb short timerCalNoSync
     cmp ax, word ptr 6
-    ja short timerCal_noSync
-    jmp short timerCal_setMode
+    ja short timerCalNoSync
+    jmp short timerCalSetMode
     nop
-timerCal_noSync:
+
+timerCalNoSync:
     mov timerSyncRetrace, 0
-    mov timerCalSumLo, 4DAEh
-    mov ax, 5
-timerCal_setMode:
+    mov timerCalSumLo, DEFAULT_DIVISOR
+    mov ax, DEFAULT_MODE
+
+timerCalSetMode:
     mov timerMode, ax
     cmp timerReload, 1
-    jz short timerCal_skip74
+    jz short timerCalReloadDone
     mov timerReload, ax
-timerCal_skip74:
+
+timerCalReloadDone:
     mov ax, timerCalSumLo
     xor dx, dx
     div timerReload
@@ -314,14 +373,17 @@ timerCal_skip74:
     ret
 calibrateTimerSpeed endp
 
+; Wait for the start of a vertical retrace and read the timer
+; Out:  AX      the timer, which counts down, or 0 if there was no retrace
+; Uses: BX DX ES
 manipulateTimer proc near
     pushf
     cli
     xor ax, ax
     mov es, ax
-    mov dx, es:463h
+    mov dx, es:CRT_PORT
     add dx, 6
-    cmp dx, 3BAh
+    cmp dx, MONO_STATUS_PORT
     jz short @@monochrome
     xor bx, bx
 @@wait_retrace_off:
@@ -339,6 +401,7 @@ manipulateTimer proc near
     jz short @@wait_retrace_on
     jmp short @@read_timer
     nop
+
 @@monochrome:
     xor bx, bx
 @@wait_vblank_off:
@@ -354,23 +417,26 @@ manipulateTimer proc near
     in al, dx
     test al, 80h
     jnz short @@wait_vblank_on
+
 @@read_timer:
-    mov al, 0
-    out 43h, al
+    mov al, TIMER_LATCH
+    out TIMER_CONTROL_PORT, al
     jmp short $+2
-    in al, 40h
+    in al, TIMER_PORT
     jmp short $+2
     mov bl, al
-    in al, 40h
+    in al, TIMER_PORT
     jmp short $+2
     mov bh, al
+
 @@timeout:
     mov ax, bx
     popf
     ret
 manipulateTimer endp
 
-; int getTimeOfDay(void), the low word of the BIOS tick count
+; int getTimeOfDay(void)
+; Returns the low word of the clock of the BIOS, which counts at 18.2 Hz
 _getTimeOfDay proc near
     xor ah, ah
     int 1Ah
@@ -378,11 +444,15 @@ _getTimeOfDay proc near
     ret
 _getTimeOfDay endp
 
+; Count a tick, and let the overlays do what they do for each
+; Uses: all registers
 increaseTimerCounters proc near
 IFDEF EGAME
     inc _frameTimingAccum
     inc _timerTickByte
     call far ptr _gfx_dacCycle
+
+    ; Returns more than 0 to run faster, for noise, less to run slower, or 0
     call far ptr _audio_timerTick
     or ax, ax
     jz short increaseDone

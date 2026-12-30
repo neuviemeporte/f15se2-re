@@ -76,12 +76,11 @@ struct PageDesc *targetViewParams = &viewParamsTarget;
 
 /* blitScopeSymbol() sprite descriptor. */
 struct SpriteParams gaugeSpriteParams = {
-    0, 0, 0, 0, 0, 0, 7, 7,  /* bufPtr..height */
-    {0x68, 0},               /* pad10 */
-    0xAF,                    /* byte12 */
-    {0, 0x78, 0},            /* pad13 */
-    0xC7,                    /* byte16 */
-    0x00,                    /* byte17 */
+    0, 0, 0, 0, 0, 0, 7, 7, /* bufPtr..height */
+    104,
+    175,
+    120,
+    199,                     /* clipTop, clipBottom, clipLeft, clipRight */
     0x10,                    /* flags */
     0x01,                    /* transparent */
     {0x01, 0x00, 0x01, 0x00} /* pad1A */
@@ -89,12 +88,11 @@ struct SpriteParams gaugeSpriteParams = {
 
 /* blitSprite() sprite descriptor. */
 struct SpriteParams blitSpriteParams = {
-    0, 0, 0, 0, 0, 0, 0, 0,  /* bufPtr..height */
-    {0, 0},                  /* pad10 */
-    0x61,                    /* byte12 */
-    {0, 0, 0},               /* pad13 */
-    0x3F,                    /* byte16 */
-    0x01,                    /* byte17 */
+    0, 0, 0, 0, 0, 0, 0, 0, /* bufPtr..height */
+    0,
+    97,
+    0,
+    319,                     /* clipTop, clipBottom, clipLeft, clipRight */
     0x01,                    /* flags */
     0x01,                    /* transparent */
     {0x01, 0x00, 0x01, 0x00} /* pad1A */

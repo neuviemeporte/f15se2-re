@@ -87,8 +87,6 @@ int16 lineX1 = 0;
 int16 lineX2 = 0;
 int16 lineY1 = 0;
 int16 lineY2 = 0;
-static int16 dirtyRectMinY = -1; /* rows touched in spanBuf */
-static int16 dirtyRectMaxY = 0;
 
 /* sets the current page by segment (egregsh.asm) */
 extern void FAR CDECL gfx_setCurPageSegReg(uint16 seg);
@@ -245,6 +243,10 @@ int16 FAR multiplyMatrix3x3Far(const int16 *matA, const int16 *matB, int16 *resu
 struct SpanBuffers spanBuf;
 
 #define SPAN_ROWS (sizeof(spanBuf.minX) / sizeof(spanBuf.minX[0]))
+
+/* Rows touched in spanBuf. It starts out as zeros, so the first resetScanlineSpans has to do all of it. */
+static int16 dirtyRectMinY = 0;
+static int16 dirtyRectMaxY = SPAN_ROWS - 1;
 
 int16 FAR resetScanlineSpans(void) {
     int16 bytes;
@@ -731,6 +733,14 @@ static const uint8 FAR *stream;
 #define NEXT_BYTE() (*stream++)
 #define NEXT_WORD() (stream += 2, *(const int16 FAR *)(stream - 2))
 
+/* A quotient that needs more than 16 bits loses its lowest 8. The original divides again */
+/* without those in a handler for the divide error interrupt.                              */
+static int32 NEAR divideByDepth(int32 value, int16 depth) {
+    int32 quotient = value / depth;
+    if (quotient != (int16)quotient) quotient = (shiftRight8(value) / depth) << 8;
+    return quotient;
+}
+
 /* Perspective divide. */
 static void NEAR projectVertex(int16 vtx) {
     int32 scaledY;
@@ -742,10 +752,10 @@ static void NEAR projectVertex(int16 vtx) {
         SCREEN_X(vtx) = SCREEN_Y(vtx) = BEHIND_VIEWER;
         return;
     }
-    SCREEN_X(vtx) = shiftRight8(VTX_X(vtx)) / depth + viewCenterX;
+    SCREEN_X(vtx) = divideByDepth(shiftRight8(VTX_X(vtx)), depth) + viewCenterX;
     scaledY = shiftRight8(VTX_Y(vtx));
     scaledY = (scaledY >> 2) - scaledY; /* pixels are not square: 3/4, and Y goes down */
-    SCREEN_Y(vtx) = scaledY / depth + viewCenterY;
+    SCREEN_Y(vtx) = divideByDepth(scaledY, depth) + viewCenterY;
 }
 
 /* Project a vertex given relative to the object. */
