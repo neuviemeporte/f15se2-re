@@ -44,21 +44,23 @@ void drawTargetLabel(const char *, int16, int16);
 void buildRangeString(int16 rangeRaw);
 
 void updateTargetsAndDrawObjects(void) {
-    int16 depthShift, unusedO00, objIndex, targetScore;
-    char unusedJ[6];
-    int16 deckAltitude, unusedO0;
-    char unusedL[14], unusedO[8];
-    int16 maxRange;
-    char unused[6];
+    char stackGapAfterBest[6];
     int16 best;
+    char stackGapAfterDepthShift[6];
+    int16 depthShift;
+    char stackGapAfterObjIndex[2];
+    int16 objIndex, targetScore, deckAltitude, unusedSetToZero;
+    char stackGapAfterMaxRange[8];
+    int16 maxRange;
+    char reserved[14];
 
-    (void)unusedL;
-    (void)unusedO;
-    (void)unusedO00;
-    (void)unused;
-    (void)unusedJ;
+    (void)stackGapAfterBest;
+    (void)stackGapAfterDepthShift;
+    (void)stackGapAfterObjIndex;
+    (void)stackGapAfterMaxRange;
+    (void)reserved;
 
-    unusedO0 = 0;
+    unusedSetToZero = 0;
 
     /* The target view draws the player's plane here instead of further down. */
     if (curViewNo == VIEW_TARGET) {
@@ -272,15 +274,22 @@ void updateTargetsAndDrawObjects(void) {
 }
 
 void drawHudAndResolveGunfire(void) {
-    int16 unusedM000, missileSpec, unusedM00, throwRange;
-    char unusedM0[4];
-    int16 samNum, isHit, tmp, pointX, burstSpan, planeSlot, pointY, trackNo, dist, targetNo, canFit, gunSize, prevX, prevY, unusedL, unusedM, featureIdx, targetFlag, prevDist;
+    int16 prevY, canFit, gunSize, prevX, dist, targetNo, pointY, pointX, burstSpan, planeSlot, trackNo;
+    char stackGapAfterMissileSpec[2];
+    int16 missileSpec;
+    char stackGapAfterThrowRange[2];
+    int16 throwRange;
+    char stackGapAfterSamNum[4];
+    int16 samNum, isHit, tmp;
+    char stackGapAfterFeatureIdx[2];
+    int16 featureIdx, targetFlag, prevDist;
+    char reserved[2];
 
-    (void)unusedL;
-    (void)unusedM;
-    (void)unusedM0;
-    (void)unusedM00;
-    (void)unusedM000;
+    (void)stackGapAfterMissileSpec;
+    (void)stackGapAfterThrowRange;
+    (void)stackGapAfterSamNum;
+    (void)stackGapAfterFeatureIdx;
+    (void)reserved;
 
     targetPanelWasShown = targetPanelShown;
     targetPanelShown = 0;
@@ -386,7 +395,7 @@ void drawHudAndResolveGunfire(void) {
                         pointY = MAP_SIZE - (int16)(placedTileResult->y >> WORLD_COORD_SHIFT);
 
                         if (rangeApprox(recentBlastSiteXPos - pointX, recentBlastSiteYPos - pointY) < 24 / (difficulty + 2) &&
-                            (targetObjectTable[featureIdx].objectIdx & OBJECT_ID_MASK) != (uint8)groundWreckageObjectShape[0]) {
+                            (targetObjectTable[featureIdx].objectIdx & OBJECT_ID_MASK) != (uint8)groundWreckageObjectShape) {
                             destroyGroundTarget(featureIdx);
                             strcat(stringBuffer, " destroyed by gunfire");
                             showTopMessage(stringBuffer);
@@ -846,7 +855,7 @@ int16 computeBombFallPitch() {
 
 int16 getTargetShape(int16 targetIdx) {
     if (targetObjectTable[targetIdx].flags & TARGETF_DESTROYED) {
-        return (isTargetOverWater(targetIdx) ? waterWreckShape[0] : groundWreckageObjectShape[0]) + SHAPEF_REGION;
+        return (isTargetOverWater(targetIdx) ? waterWreckShape : groundWreckageObjectShape) + SHAPEF_REGION;
     } else {
         return targetObjectTable[targetIdx].objectIdx;
     }

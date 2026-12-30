@@ -103,9 +103,9 @@ void drawWorldObject(int16 shapeId, int32 worldX, int32 worldY, int16 altitude, 
 void drawTargetView(int16 shapeId, int16 mapX, int16 mapY, int16 altitude, int16 objYaw, int16 objPitch, int16 objRoll, int16 mode, int16 shift) {
     int16 horizonY, radius, horizonColor, modelOffset, pitch, objGroup, vertOffset, viewRange, bearing, headingDelta, relX, relY, relZ;
     char modelGroup;
-    int16 unusedL;
+    char reserved[2];
 
-    (void)unusedL;
+    (void)reserved;
 
     targetPanelShown = 1;
     if (mode == 1 && graphicsDetails == DETAIL_LOW && gfxModeUnset != 0 && (frameTick & 3) != 0) {

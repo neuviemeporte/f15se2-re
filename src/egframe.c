@@ -94,13 +94,13 @@ int16 unusedEventsFlagOldestFrame;
 int16 unusedViewCopyXSnap;
 
 void updateMission(void) {
-    int16 unusedM;
+    char stackGapAfterTmp[2];
     uint16 val;
     int16 i;
     uint16 screenY;
     int16 unitNo, tmp;
 
-    (void)unusedM;
+    (void)stackGapAfterTmp;
 #ifdef DEBUG
     {
         static int16 sig_was_ok = 1;
@@ -146,7 +146,7 @@ void updateMission(void) {
         mapZoomLevel = 1;
         radarScopeRange = 1;
         tmp = startYDirection = (gameVars->theater == THEATER_DESERT_STORM) ? 1 : (gameVars->theater & 1) ? 1
-                                                                                                            : -1;
+                                                                                                          : -1;
 
         if (((targetObjectTable[targetData[0].baseIdx].flags) & TARGETF_CARRIER) != 0) {
             playerJetFinePosX -= (int32)(tmp * 0x80);
@@ -507,7 +507,12 @@ void updateMission(void) {
 }
 
 void handleLastKey(void) {
-    int16 unused0, unused1, unused2, unused3, unused4, unused5, unused6, unused7;
+    /* Never used, handleControls() has them */
+    uint16 scanCode;
+    char memStr[14];
+
+    (void)scanCode;
+    (void)memStr;
 #ifdef DEBUG
     if (lastKeyPress != 0)
         LogInfo(("KEY scancode=%04x  dot joyAxes[0/1]=%d/%d  ISR raw axes=%d/%d",
@@ -569,11 +574,13 @@ void tickDecoyTimers(void) {
 }
 
 void updateBulletsAndFire(void) {
+    char reserved[2];
+    char stackGapAfterTriggerPressed[2];
     int16 k, triggerPressed;
-    int16 bulletIdx, shotVelocity, unused, unusedG;
+    int16 bulletIdx, shotVelocity;
 
-    (void)unused;
-    (void)unusedG;
+    (void)reserved;
+    (void)stackGapAfterTriggerPressed;
 
     for (k = 0; k < bulletEntryCount + 4; k++) {
         if (tracerTrailList[k].mapX != 0) {
@@ -720,7 +727,7 @@ void finalizeMission(int16 outcome) {
     if (ejected != 0 && outcome != OUTCOME_SURVIVED) {
         return;
     }
-    missionDoneSignal[0] = 1;
+    missionDoneSignal = 1;
     commonInfo->missionOutcome = outcome;
     if (outcome == OUTCOME_SURVIVED && ejected == 0) {
         commonInfo->landingType = LANDING_SAFE;
@@ -867,8 +874,8 @@ void saveMissionWorld() {
 }
 
 void transferWorldState() {
-    transferWorldData(groundWreckageObjectShape, 1);
-    transferWorldData(waterWreckShape, 1);
+    transferWorldData(&groundWreckageObjectShape, 1);
+    transferWorldData(&waterWreckShape, 1);
     transferWorldData(&mapObjTotal, 2);
     transferWorldData(&threatObjCount, 2);
     transferWorldData(&firstBaseIndex, 2);

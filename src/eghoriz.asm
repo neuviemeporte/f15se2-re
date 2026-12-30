@@ -1,4 +1,7 @@
-; eghoriz.asm - sky and ground, and run-length encoded edges
+; eghoriz.asm - the flat horizon, and the drawing order of the planes of a model
+;
+; A NOP after a short JMP is what MASM leaves behind when it reserves three
+; bytes for a forward jump and needs only two.
 .MODEL large
 
 EXTRN _clipMaxX:word
@@ -28,32 +31,45 @@ EXTRN resetScanlineSpansImpl:near
 EXTRN clipToWindow:near
 EXTRN clampScanlineSpan:near
 
-PUBLIC decodeRleEdgeRow
+PUBLIC sortModelPlanes
 PUBLIC drawFlatHorizon
 PUBLIC renderHorizonSky
-PUBLIC _decodeRleEdgeRow
+PUBLIC _sortModelPlanes
 PUBLIC _drawFlatHorizon
 PUBLIC _renderHorizonSky
-PUBLIC _rleRowBase
-PUBLIC _horizonEdgeX
-PUBLIC _horizonNegPitch
+PUBLIC _planeHiddenFlags
+PUBLIC _horizonCornerX
+PUBLIC _horizonNegSinRoll
 PUBLIC _horizonSkyColor
 PUBLIC _horizonGroundColor
 PUBLIC _horizonSideFlag
 
 .DATA
 
-_rleRowBase dw 0
-_horizonEdgeX dw 0
-_horizonNegPitch dw 0 ; view pitch, negated
+_planeHiddenFlags dw 0 ; address of a byte for each plane, see sortModelPlanes
+_horizonCornerX dw 0 ; left or right side of the window, on the side being filled
+_horizonNegSinRoll dw 0
 _horizonSkyColor db 3
 _horizonGroundColor db 6
-_horizonSideFlag dw 0 ; which side of the horizon is being filled
+_horizonSideFlag dw 0 ; 0 while filling the sky, -1 for the ground
+
+DETAIL_HIGH equ 2
+MIN_COS_PITCH equ 1F0Bh ; the horizon is out of view when looking up or down further than this
+MAX_HORIZON_DIST equ 3FFh
+
+NO_NODE equ 0FFh
+; What is left to do for a node of the tree
+VISIBLE_START equ 0
+VISIBLE_SELF equ 1
+HIDDEN_START equ 2
+HIDDEN_SELF equ 3
+NODE_DONE equ 4
 
 seg001 segment word public 'CODE'
     assume cs:seg001
 
-decodeRleEdgeRowThunk:
+; sortModelPlanes for C, with (tree, order, hiddenFlags) on the stack. Not used.
+sortModelPlanesNear:
     PUSH BP
     MOV BP,SP
     PUSH SI
@@ -63,62 +79,86 @@ decodeRleEdgeRowThunk:
     MOV ES,AX
     MOV DI,[BP+8h]
     MOV BX,[BP+0Ah]
-    CALL decodeRleEdgeRow
+    CALL sortModelPlanes
     POP DI
     POP SI
     POP BP
     RET
-decodeRleEdgeRow proc near
-    MOV [_rleRowBase],BX
+
+; List the planes of a model from back to front.
+;
+; The planes are the nodes of a binary space partition tree. For each one this
+; lists what is on the far side of the plane, the plane, and what is on the near
+; side. That is a recursive walk, with the nodes to return to on the stack.
+;
+; In:   ES:SI   the number of the root node, then two bytes for each node: the
+;               node in front of the plane and the one behind it, or NO_NODE
+;       BX      a byte for each plane, 0 if it faces the viewer or 0FFh
+;       DI      where to put the list
+; Out:  the list, with 0FFh at the end
+; Uses: AX BX CX DX BP SI DI
+;
+; CX is the current node, BX twice that, DX what is left to do for it, and BP
+; the number of nodes on the stack.
+sortModelPlanes proc near
+    MOV [_planeHiddenFlags],BX
     SUB BP,BP
     MOV AL,[ES:SI]
     INC SI
     SUB AH,AH
     MOV CX,AX
-loc_05EA:
-    MOV BX,[_rleRowBase]
+
+enterNode:
+    MOV BX,[_planeHiddenFlags]
     ADD BX,CX
     MOV AL,[BX]
     MOV BX,CX
     SHL BX,1
-    SUB DX,DX
+    SUB DX,DX                   ; VISIBLE_START
     CMP AL,0FFh
-    JNZ short loc_05FF
-    MOV DX,2h
-loc_05FF:
-    CMP DX,BYTE PTR +0x0
-    JZ short loc_0616
-    CMP DX,BYTE PTR +0x1
-    JZ short loc_061C
-    CMP DX,BYTE PTR +0x2
-    JZ short loc_0625
-    CMP DX,BYTE PTR +0x3
-    JZ short loc_062B
-    JMP short loc_0634
+    JNZ short continueNode
+    MOV DX,HIDDEN_START
+
+continueNode:
+    CMP DX,VISIBLE_START
+    JZ short visibleStart
+    CMP DX,VISIBLE_SELF
+    JZ short visibleSelf
+    CMP DX,HIDDEN_START
+    JZ short hiddenStart
+    CMP DX,HIDDEN_SELF
+    JZ short hiddenSelf
+    JMP short leaveNode
     NOP
-loc_0616:
-    MOV DX,1h
-    JMP short loc_0658
+
+; The plane faces the viewer: behind, plane, in front
+visibleStart:
+    MOV DX,VISIBLE_SELF
+    JMP short visitBehind
     NOP
-loc_061C:
+visibleSelf:
     MOV [DI],CL
     INC DI
-    MOV DX,4h
-    JMP short loc_064C
+    MOV DX,NODE_DONE
+    JMP short visitFront
     NOP
-loc_0625:
-    MOV DX,3h
-    JMP short loc_064C
+
+; The plane faces away: in front, plane, behind
+hiddenStart:
+    MOV DX,HIDDEN_SELF
+    JMP short visitFront
     NOP
-loc_062B:
+hiddenSelf:
     MOV [DI],CL
     INC DI
-    MOV DX,4h
-    JMP short loc_0658
+    MOV DX,NODE_DONE
+    JMP short visitBehind
     NOP
-loc_0634:
-    SUB BP,BYTE PTR +0x1
-    JS short loc_0648
+
+; Back to the node above, or finish at the root
+leaveNode:
+    SUB BP,1
+    JS short endOfTree
     POP AX
     MOV DL,AL
     SUB DH,DH
@@ -126,32 +166,36 @@ loc_0634:
     SUB CH,CH
     MOV BX,CX
     SHL BX,1
-    JMP short loc_05FF
-loc_0648:
+    JMP short continueNode
+endOfTree:
     MOV BYTE PTR [DI],0FFh
     RET
-loc_064C:
+
+visitFront:
     MOV AL,[ES:BX+SI]
-    CMP AL,0FFh
-    JZ short loc_0656
-    JMP short loc_0660
+    CMP AL,NO_NODE
+    JZ short noChild
+    JMP short visitChild
     NOP
-loc_0656:
-    JMP short loc_05FF
-loc_0658:
+noChild:
+    JMP short continueNode
+visitBehind:
     MOV AL,[ES:BX+SI+1h]
-    CMP AL,0FFh
-    JZ short loc_0656
-loc_0660:
+    CMP AL,NO_NODE
+    JZ short noChild
+
+; Save the current node in AH and what is left to do for it in AL
+visitChild:
     SUB AH,AH
     XCHG AX,CX
     MOV AH,AL
     MOV AL,DL
     PUSH AX
     INC BP
-    JMP near ptr loc_05EA
-decodeRleEdgeRow endp
+    JMP near ptr enterNode
+sortModelPlanes endp
 
+; void far drawFlatHorizon(int skyColor)
 drawFlatHorizon proc far
     PUSH BP
     MOV BP,SP
@@ -166,87 +210,109 @@ drawFlatHorizon proc far
     RETF
 drawFlatHorizon endp
 
+; Fill the window with sky and ground, on both sides of a straight horizon.
+; With DETAIL_HIGH only the sky is filled.
+;
+; In:   the rot* terms of the view, viewPosZ, viewCenterX and viewCenterY
+; Uses: all registers
+;
+; Sines and cosines have 15 fraction bits. An IMUL with one, and then a shift of
+; DX:AX to the left, leaves the whole part of the product in DX.
 renderHorizonSky proc near
     MOV AX,[_rotSinRoll]
     NEG AX
-    MOV [_horizonNegPitch],AX
+    MOV [_horizonNegSinRoll],AX
+
+; AX = sin(pitch) * 256 / cos(pitch), how far the horizon is from the middle
     MOV AX,[_rotSinPitch]
     CWD
     MOV DL,AH
     MOV AH,AL
     SUB AL,AL
     MOV CX,[_rotCosPitch]
-    CMP CX,1F0Bh
-    JG short loc_06A0
-    MOV AX,3FFh
-    JMP short loc_06BE
+    CMP CX,MIN_COS_PITCH
+    JG short divideByCosPitch
+    MOV AX,MAX_HORIZON_DIST
+    JMP short scaleDistance
     NOP
-loc_06A0:
+divideByCosPitch:
     IDIV CX
-    CMP BYTE PTR [_graphicsDetails],2h
-    JNZ short loc_06BE
-MOV DL, byte ptr [_viewPosZ + 1]
+
+; From higher up the horizon is lower: altitude * 3 / 16 + 4, in units of 256
+    CMP BYTE PTR [_graphicsDetails],DETAIL_HIGH
+    JNZ short scaleDistance
+    MOV DL, byte ptr [_viewPosZ + 1]
     SUB DH,DH
     MOV CX,DX
     SHR CX,1
     ADD DX,CX
     MOV CL,3h
     SHR DX,CL
-    ADD DX,BYTE PTR +0x4
+    ADD DX,4
     SUB AX,DX
-loc_06BE:
+
+scaleDistance:
     CMP BYTE PTR [_extraScaleShift],0h
-    JZ short loc_06CB
+    JZ short checkHalfScale
     MOV CL,[_extraScaleShift]
     SHL AX,CL
-loc_06CB:
+checkHalfScale:
     CMP BYTE PTR [_halfScaleRender],0h
-    JZ short loc_06D4
+    JZ short findEndPoints
     SAR AX,1
-loc_06D4:
+
+; The horizon is a line through that point, turned by the roll. Its ends are a
+; window width away from it on each side, so they are outside of the window:
+;   lineX1 = viewCenterX + 2 * viewCenterX * cos(roll) - distance * -sin(roll)
+;   lineX2 = viewCenterX - 2 * viewCenterX * cos(roll) - distance * -sin(roll)
+;   lineY1 = viewCenterY - 2 * viewCenterX * -sin(roll) - distance * cos(roll)
+;   lineY2 = viewCenterY + 2 * viewCenterX * -sin(roll) - distance * cos(roll)
+; What is added to viewCenterY is scaled by 3/4, for the shape of the pixels.
+findEndPoints:
     MOV BP,AX
-    IMUL WORD PTR [_horizonNegPitch]
+    IMUL WORD PTR [_horizonNegSinRoll]
     SHL AX,1
     RCL DX,1
-    MOV BX,AX
+    MOV BX,AX                   ; CX:BX = distance * -sin(roll)
     MOV CX,DX
     MOV AX,[_viewCenterX]
     SHL AX,1
     IMUL WORD PTR [_rotCosRoll]
     SHL AX,1
     RCL DX,1
-    MOV SI,AX
+    MOV SI,AX                   ; DI:SI = half length * cos(roll)
     MOV DI,DX
     SUB AX,BX
     SBB DX,CX
-    SHL AX,1
+    SHL AX,1                    ; round
     ADC DX,[_viewCenterX]
     MOV [_lineX1],DX
     ADD BX,SI
     ADC CX,DI
     SHL BX,1
-    ADC CX,BYTE PTR +0x0
+    ADC CX,0
     MOV DX,[_viewCenterX]
     SUB DX,CX
     MOV [_lineX2],DX
+
     MOV AX,BP
     IMUL WORD PTR [_rotCosRoll]
     SHL AX,1
     RCL DX,1
-    MOV SI,AX
+    MOV SI,AX                   ; DI:SI = distance * cos(roll)
     MOV DI,DX
     MOV AX,[_viewCenterX]
     SHL AX,1
-    IMUL WORD PTR [_horizonNegPitch]
+    IMUL WORD PTR [_horizonNegSinRoll]
     SHL AX,1
     RCL DX,1
-    MOV BX,AX
+    MOV BX,AX                   ; CX:BX = half length * -sin(roll)
     MOV CX,DX
     SUB AX,SI
     SBB DX,DI
     SHL AX,1
-    ADC DX,BYTE PTR +0x0
-    MOV AX,DX
+    ADC DX,0
+    MOV AX,DX                   ; * 3/4
     SAR AX,1
     SAR AX,1
     SUB DX,AX
@@ -255,29 +321,32 @@ loc_06D4:
     ADD SI,BX
     ADC DI,CX
     SHL SI,1
-    ADC DI,BYTE PTR +0x0
-    MOV SI,DI
+    ADC DI,0
+    MOV SI,DI                   ; * 3/4
     SAR SI,1
     SAR SI,1
     SUB DI,SI
     MOV DX,[_viewCenterY]
     SUB DX,DI
     MOV [_lineY1],DX
+
     MOV WORD PTR [_horizonSideFlag],0h
     MOV AH,[_horizonSkyColor]
     call far ptr _gfx_setDrawColor
     CALL resetScanlineSpansImpl
     CALL clipToWindow
-    JNC short loc_07C2
-loc_077E:
-    CMP WORD PTR [_rotSinPitch],BYTE PTR +0x0
-    JS short loc_0798
+    JNC short horizonInWindow
+
+; The window is all sky or all ground
+fillWindow:
+    CMP WORD PTR [_rotSinPitch],0
+    JS short fillBothSides
     MOV AH,[_horizonGroundColor]
     call far ptr _gfx_setDrawColor
-    CMP BYTE PTR [_graphicsDetails],2h
-    JNZ short loc_0798
-    JMP near ptr loc_087E
-loc_0798:
+    CMP BYTE PTR [_graphicsDetails],DETAIL_HIGH
+    JNZ short fillBothSides
+    JMP near ptr horizonDone
+fillBothSides:
     SUB SI,SI
     MOV DI,SI
     MOV DX,[_clipMaxY]
@@ -290,16 +359,21 @@ loc_0798:
     MOV CX,[_dirtyRectMaxY]
     MOV BX,offset spanMinX
     call far ptr _gfx_dirtyRect
-    JMP near ptr loc_087E
-loc_07C2:
+    JMP near ptr horizonDone
+
+; A level horizon on the first or last row doesn't divide the window either
+horizonInWindow:
     MOV AX,[_lineY1]
     CMP AX,[_lineY2]
-    JNZ short loc_07D5
+    JNZ short fillSide
     OR AX,AX
-    JZ short loc_077E
+    JZ short fillWindow
     CMP AX,[_clipMaxY]
-    JZ short loc_077E
-loc_07D5:
+    JZ short fillWindow
+
+; Fill one side of the horizon. The spans get the horizon as one edge, and the
+; sides of the window from its end points to the row BX for the rest.
+fillSide:
     PUSH WORD PTR [_lineX1]
     PUSH WORD PTR [_lineY1]
     PUSH WORD PTR [_lineX2]
@@ -309,64 +383,73 @@ loc_07D5:
     POP WORD PTR [_lineX2]
     POP WORD PTR [_lineY1]
     POP WORD PTR [_lineX1]
+
+; The corner of the window on this side: horizonCornerX, and BX for the row.
+; BP is the opposite row.
     SUB AX,AX
     MOV SI,[_horizonSideFlag]
-    XOR SI,[_horizonNegPitch]
-    JNS short loc_0807
+    XOR SI,[_horizonNegSinRoll]
+    JNS short setCornerX
     MOV AX,[_clipMaxX]
-loc_0807:
-    MOV [_horizonEdgeX],AX
+setCornerX:
+    MOV [_horizonCornerX],AX
     SUB BX,BX
     MOV BP,[_clipMaxY]
     MOV SI,[_horizonSideFlag]
     XOR SI,[_rotCosRoll]
-    JNS short loc_081C
-    db 087h, 0DDh
-loc_081C:
+    JNS short firstEnd
+    XCHG BX,BP
+
+; An end on the opposite row is moved to the corner first
+firstEnd:
     MOV SI,[_lineX1]
     MOV DI,[_lineY1]
     CMP DI,BX
-    JZ short loc_0837
+    JZ short secondEnd
     CMP DI,BP
-    JNZ short loc_0832
+    JNZ short fillFirstEnd
     MOV DI,BP
-    MOV SI,[_horizonEdgeX]
-loc_0832:
+    MOV SI,[_horizonCornerX]
+fillFirstEnd:
     MOV DX,BX
     CALL clampScanlineSpan
-loc_0837:
+secondEnd:
     MOV SI,[_lineX2]
     MOV DI,[_lineY2]
     CMP DI,BX
-    JZ short loc_0852
+    JZ short drawSide
     CMP DI,BP
-    JNZ short loc_084D
+    JNZ short fillSecondEnd
     MOV DI,BP
-    MOV SI,[_horizonEdgeX]
-loc_084D:
+    MOV SI,[_horizonCornerX]
+fillSecondEnd:
     MOV DX,BX
     CALL clampScanlineSpan
-loc_0852:
+
+drawSide:
     MOV AX,[_dirtyRectMinY]
     MOV CX,[_dirtyRectMaxY]
     MOV BX,offset spanMinX
     call far ptr _gfx_dirtyRect
-    CMP BYTE PTR [_graphicsDetails],2h
-    JZ short loc_087E
-    XOR WORD PTR [_horizonSideFlag],BYTE PTR -0x1
-    JZ short loc_087E
+    CMP BYTE PTR [_graphicsDetails],DETAIL_HIGH
+    JZ short horizonDone
+
+; Again for the ground
+    XOR WORD PTR [_horizonSideFlag],-1
+    JZ short horizonDone
     MOV AH,[_horizonGroundColor]
     call far ptr _gfx_setDrawColor
     CALL resetScanlineSpansImpl
-    JMP near ptr loc_07D5
-loc_087E:
+    JMP near ptr fillSide
+
+horizonDone:
     call far ptr _gfx_nop22
     RET
 renderHorizonSky endp
 
 seg001 ends
 
-_decodeRleEdgeRow equ decodeRleEdgeRow
+_sortModelPlanes equ sortModelPlanes
 _drawFlatHorizon equ drawFlatHorizon
 _renderHorizonSky equ renderHorizonSky
 

@@ -65,8 +65,8 @@ GLOBAL struct ReplayEvent missionTrackRecords[256];
 GLOBAL struct BulletTrack tracerTrailList[20];
 /* How many entries of tracerTrailList are for the player's bullets. The last 4 are for the enemy's */
 GLOBAL int16 bulletEntryCount;
-/* The first byte is the exit code of start. egame and end don't use it */
-GLOBAL uint8 returnStatus[2];
+/* The exit code of start. egame and end don't use it */
+GLOBAL uint8 returnStatus;
 
 #ifndef GLOBALS_END
 /* The terrain */
@@ -100,6 +100,13 @@ GLOBAL union REGS callRegsSet;
 GLOBAL int16 currentViewBank;
 
 #ifndef GLOBALS_EGAME
+/* The picture that the sprites are copied from */
+GLOBAL uint16 spriteBitmapSegment;
+/* Only end uses these four */
+GLOBAL int16 auxGfxBufferSegment;
+GLOBAL int16 vgaBackSeg;
+GLOBAL int16 vgaBufOffset;
+GLOBAL int16 vgaBackScreenSeg;
 /* The segment of page 1. Only start uses it */
 GLOBAL int16 backSeg;
 /* The first word of the .wld file, only passed on. For egame it is groundWreckageObjectShape and waterWreckShape */

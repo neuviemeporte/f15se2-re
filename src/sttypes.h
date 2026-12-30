@@ -32,6 +32,8 @@
 #define PILOT_ROW_HEIGHT 44
 #define PILOT_TOP_MARGIN 20
 #define PILOT_ENTRY_WIDTH 143
+/* FONT_NORMAL is proportional, with up to eight pixels per character. */
+#define PILOT_NAME_MAX_CHAR_WIDTH 8
 #define PILOT_NAME_HEIGHT 8
 #define MAX_PILOT_NAME_LEN 20
 

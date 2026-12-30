@@ -184,11 +184,13 @@ int16 selectMenuItem(MenuItem *items, int16 unused, int16 itemCount, const struc
 }
 
 void toggleItemHighlight(MenuItem *item, struct PageDesc *gfxPage) {
-    int16 unusedN, toColor;
-    int16 fromColor, unused;
+    char stackGapAfterToColor[2];
+    int16 toColor;
+    char stackGapAfterFromColor[2];
+    int16 fromColor;
 
-    (void)unusedN;
-    (void)unused;
+    (void)stackGapAfterToColor;
+    (void)stackGapAfterFromColor;
     if (item->state == MENUSTATE_NORMAL) {
         item->state = MENUSTATE_HIGHLIGHTED;
         fromColor = (uint16)item->colorPair >> 4;
@@ -214,12 +216,14 @@ int16 isCursorOnItem(const MenuItem *p) {
 }
 
 void waitForMenuInput(const struct CursorBounds *cursorBounds, const MenuItem *menuItem, struct PageDesc *gfxPage) {
-    int16 unusedL, toColor, fromColor, joyBtn0, joyBtn1;
+    char reserved[2];
+    int16 toColor, fromColor, joyBtn0, joyBtn1;
+    char stackGapAfterRepeatActive[2];
     char repeatActive;
-    int16 unusedJ, keyPressed;
+    int16 keyPressed;
 
-    (void)unusedJ;
-    (void)unusedL;
+    (void)reserved;
+    (void)stackGapAfterRepeatActive;
 
     colorStylesPtr = colorStyleTable[menuItem->colorTableIdx];
     timerCounter3 = 0;
@@ -316,9 +320,10 @@ void waitForMenuInput(const struct CursorBounds *cursorBounds, const MenuItem *m
                     break;
                 }
             } else {
-                int16 unusedK;
+                /* Moving this gap to function scope changes the relocation order. */
+                char stackGapAfterKeyPressed[2];
 
-                (void)unusedK;
+                (void)stackGapAfterKeyPressed;
                 drawEventSprite(trackReplayPosition);
             }
             spriteToggle = (spriteToggle == 0);
@@ -401,10 +406,11 @@ void drawDebriefPanel(const MenuItem *items, uint16 index, struct PageDesc *gfxP
     char blueCode[2];
     char purpleCode[2];
     char blackCode[4];
+    int16 eventPic; /* never used, showEventPopup() has it */
     uint16 unitId;
     char numBuf[20];
-    char unusedJ[2];
-    (void)unusedJ;
+
+    (void)eventPic;
     newline[0] = 0x0a;
     newline[1] = 0;
     blueCode[0] = TEXT_COLOR_CODE | COLOR_LIGHTBLUE;
@@ -650,9 +656,10 @@ void replayToNextEvent(struct PageDesc *gfxPage) {
     drawStringAt(gfxPage, TEXT_BLACK "In-Flight",
                  240, 38);
     while ((missionTrackRecords[++trackReplayPosition].type & STATUS_TYPE_MASK) != 0 && (missionTrackRecords[trackReplayPosition].type & STATUS_TYPE_MASK) == EVENT_TIMESTAMP) {
-        int16 unusedJ;
+        /* Moving this gap to function scope changes the relocation order. */
+        char stackGapAfterNumBuf[2];
 
-        (void)unusedJ;
+        (void)stackGapAfterNumBuf;
         clearRect(gfxPage, 240, 30, SCREEN_MAXX, 37);
         strcpy(reportString, TEXT_PANEL_TITLE
                "TIME: " TEXT_BLACK);
@@ -814,13 +821,13 @@ void drawMapPixel(int16 x, int16 y, int16 color) {
 }
 
 int32 calcMissionScore(uint16 lastRecord) {
+    char stackGapAfterEnemyThreatValue[2];
     int16 enemyThreatValue, missionEndSeen;
     uint16 recordIdx;
-    int16 unused;
     int32 score;
     int16 unitId, weaponLoadsUsed;
 
-    (void)unused;
+    (void)stackGapAfterEnemyThreatValue;
 
     enemyPlanesDowned = enemyStructuresLost = ownPlanesDowned = ownStructuresLost = enemyTargetBombedTotal = ownTargetBombedTotal = primaryHits = secondaryGoalBombed = missionEndSeen = 0;
     weaponLoadsUsed = 1;
@@ -920,56 +927,57 @@ const int16 popupSpriteY[] = {0, 0, 0, 0, 0, 0, 40, 40, 40, 40, 40, 40, 80, 80, 
 const int16 popupSpriteX[] = {0, 48, 96, 144, 192, 240, 0, 48, 96, 144, 192, 240, 0, 48, 96, 144, 192, 240};
 
 void showEventPopup(void) {
-    int16 unused, spriteIdx;
+    uint16 unitId; /* never used, drawDebriefPanel() has it */
+    int16 eventPic;
 
-    (void)unused;
+    (void)unitId;
 
     if (eventPopupShown == 1) {
         gfx_copyRect(1, 0, POPUP_SAVE_Y, 0, eventPicX, eventPicY, POPUP_WIDTH, POPUP_HEIGHT);
         eventPopupShown = 0;
     }
-    spriteIdx = missionTrackRecords[trackReplayPosition].type & STATUS_TYPE_MASK;
-    switch (spriteIdx) {
+    eventPic = missionTrackRecords[trackReplayPosition].type & STATUS_TYPE_MASK;
+    switch (eventPic) {
     case EVENT_TARGET_DESTROYED:
         if (targetObjectTable[missionTrackRecords[trackReplayPosition].arg & UNIT_ID_MASK].flags & TARGETF_BOAT) {
-            spriteIdx = POPUP_PIC_SHIP_DESTROYED;
+            eventPic = POPUP_PIC_SHIP_DESTROYED;
         } else {
-            spriteIdx = POPUP_PIC_RADAR_DESTROYED;
+            eventPic = POPUP_PIC_RADAR_DESTROYED;
         }
         break;
     case EVENT_UNARMED_TARGET_DESTROYED:
-        spriteIdx = POPUP_PIC_EXPLOSION;
+        eventPic = POPUP_PIC_EXPLOSION;
         break;
     case EVENT_AIRCRAFT_SHOT_DOWN:
-        spriteIdx = POPUP_PIC_PLANE_SHOT_DOWN;
+        eventPic = POPUP_PIC_PLANE_SHOT_DOWN;
         break;
     case EVENT_OBJECT_DESTROYED:
-        spriteIdx = POPUP_PIC_EXPLOSION;
+        eventPic = POPUP_PIC_EXPLOSION;
         break;
     case EVENT_HIT_BY_MISSILE:
-        spriteIdx = POPUP_PIC_HIT_BY_MISSILE;
+        eventPic = POPUP_PIC_HIT_BY_MISSILE;
         break;
     case EVENT_MISSION_START_END:
         if (trackReplayPosition == 0) {
-            spriteIdx = POPUP_PIC_TAKEOFF;
+            eventPic = POPUP_PIC_TAKEOFF;
         } else {
             if (commonInfo->landingType == LANDING_SAFE) {
                 doReplayRestart = 1;
-                spriteIdx = POPUP_PIC_LANDING;
+                eventPic = POPUP_PIC_LANDING;
             } else if (commonInfo->landingType == LANDING_CRASHED) {
                 doReplayRestart = 1;
-                spriteIdx = POPUP_PIC_CRASHED;
+                eventPic = POPUP_PIC_CRASHED;
             } else if (endSide == 0) {
                 doReplayRestart = 1;
-                spriteIdx = POPUP_PIC_CAPTURED;
+                eventPic = POPUP_PIC_CAPTURED;
             } else {
                 doReplayRestart = 1;
-                spriteIdx = POPUP_PIC_EJECTED;
+                eventPic = POPUP_PIC_EJECTED;
             }
         }
         break;
     case EVENT_RESUPPLIED:
-        spriteIdx = POPUP_PIC_REARMING;
+        eventPic = POPUP_PIC_REARMING;
         break;
     }
     if ((cellXToScreen(missionTrackRecords[trackReplayPosition].mapCellX) + mapViewX1) < 115 &&
@@ -989,6 +997,6 @@ void showEventPopup(void) {
         eventPicY = cellYToScreen(missionTrackRecords[trackReplayPosition].mapCellY) + mapViewY1 - 40;
     }
     gfx_copyRect(0, eventPicX, eventPicY, 1, 0, POPUP_SAVE_Y, POPUP_WIDTH, POPUP_HEIGHT);
-    gfx_copyRect(1, popupSpriteX[spriteIdx], popupSpriteY[spriteIdx], 0, eventPicX, eventPicY, POPUP_WIDTH, POPUP_HEIGHT);
+    gfx_copyRect(1, popupSpriteX[eventPic], popupSpriteY[eventPic], 0, eventPicX, eventPicY, POPUP_WIDTH, POPUP_HEIGHT);
     eventPopupShown = 1;
 }

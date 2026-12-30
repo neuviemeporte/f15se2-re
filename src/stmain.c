@@ -51,17 +51,19 @@ struct PageDesc *unusedPagePtr = &unusedPageDesc;
 
 int main(void) {
     uint16 FAR *sharedPtr;
+    char reserved[2];
     int16 initialTheater;
-    uint16 spritesSize;
+    uint16 spriteSize;
+    uint16 vgaSize; /* never used, only end allocates the VGA buffer */
     register bool isPcSpeaker;
-    int16 unused, unusedF, unusedI;
+    int16 auxiliaryBufferSize; /* unused, in the same slot just before sharedPtr as in end */
     uint16 initialDifficulty;
     uint8 waitLoop;
     int16 commSegment; /* never used, end has *sharedPtr in it */
 
-    (void)unused;
-    (void)unusedF;
-    (void)unusedI;
+    (void)reserved;
+    (void)vgaSize;
+    (void)auxiliaryBufferSize;
     (void)commSegment;
 
     log_set_app("start");
@@ -183,8 +185,8 @@ int main(void) {
         joyAxes[0] = joyAxes[1] = JOY_CENTER;
     }
     joyReadyDone[0] = 1;
-    spritesSize = gfx_getBufSize();
-    menuSpritesSeg = allocBuffer(spritesSize);
+    spriteSize = gfx_getBufSize();
+    spriteBitmapSegment = allocBuffer(spriteSize);
     selectPilot(*freshStart);
     selectMission();
     gameVars->missionReady = 1;
@@ -208,7 +210,7 @@ int main(void) {
     }
     checkDiskA();
 #endif
-    returnStatus[0] = EXIT_MENU;
+    returnStatus = EXIT_MENU;
     restoreCBreakHandler();
     *freshStart = 0;
     gfx_setFadeSteps(8);
@@ -229,11 +231,11 @@ int main(void) {
     misc_clearKeyFlags();
     clearRect(bufPtr, 0, 0, SCREEN_MAXX, SCREEN_MAXY);
     gfx_nop53(0);
-    Log(("exiting with code %hd", returnStatus[0]));
+    Log(("exiting with code %hd", returnStatus));
 #ifdef DEBUG
     log_close();
 #endif
-    exit(returnStatus[0]);
+    exit(returnStatus);
 }
 
 #ifndef NO_ASM

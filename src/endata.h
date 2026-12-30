@@ -47,7 +47,6 @@ extern struct WeaponSpec weaponSpecs[];
 extern int16 nightMode;
 extern int16 totalEvents;
 extern uint8 joyAxes[];
-extern int16 spriteSheetBufPtr;
 extern int16 endSide;
 
 #endif /* F15_SE2_ENDATA */

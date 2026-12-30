@@ -102,21 +102,28 @@ int16 throttle = 0;
 int16 joyCalibTimer = 0;
 
 void stepFlightModel(void) {
-    int16 turnAngle, climbDiff, unusedL0, yaw, baseIdx, wayDir, pitchDelta, rollDelta, unusedO;
-    char unusedN[4];
-    int16 gust, thrustForce;
-    char unusedE[4];
-    int16 unusedF, headingErr, unusedI, landingSign, knotsLimit, oldAlt;
-    char unusedL[10];
-    int16 goalVelocity, horizVel, wayX, wayY, ringNo;
+    int16 turnAngle, climbDiff;
+    char stackGapAfterBaseIdx[2];
+    int16 baseIdx, wayDir, oldAlt;
+    char reserved[10];
+    int16 yaw, pitchDelta;
+    char stackGapAfterGoalVelocity[4];
+    int16 goalVelocity, rollDelta;
+    char stackGapAfterGust[2];
+    int16 gust, horizVel, thrustForce;
+    char stackGapAfterHeadingErr[4];
+    int16 headingErr, wayX;
+    int16 wayY, wayZ; /* wayZ is never used, the altitude to approach at is in climbDiff */
+    char stackGapAfterRingNo[2];
+    int16 ringNo, landingSign, knotsLimit;
 
-    (void)unusedL;
-    (void)unusedL0;
-    (void)unusedN;
-    (void)unusedO;
-    (void)unusedE;
-    (void)unusedF;
-    (void)unusedI;
+    (void)stackGapAfterBaseIdx;
+    (void)reserved;
+    (void)stackGapAfterGoalVelocity;
+    (void)stackGapAfterGust;
+    (void)stackGapAfterHeadingErr;
+    (void)wayZ;
+    (void)stackGapAfterRingNo;
 
     /* Put the aircraft on the ground, engine off, facing down the runway. */
     if (gameStartup == 0) {
@@ -127,8 +134,8 @@ void stepFlightModel(void) {
             ourHeading = ((jetCoarsePosY - (waypoints[WAYPT_PRIMARY].mapY)) < 0x8000) ? BEARING_NORTH : BEARING_SOUTH;
         } else {
             ourHeading = (gameVars->theater == THEATER_DESERT_STORM)
-                            ? BEARING_NORTH
-                            : ((gameVars->theater & 1) ? BEARING_NORTH : BEARING_SOUTH);
+                             ? BEARING_NORTH
+                             : ((gameVars->theater & 1) ? BEARING_NORTH : BEARING_SOUTH);
         }
 
         if (targetObjectTable[targetData[0].baseIdx].flags & TARGETF_CARRIER) {
@@ -276,7 +283,7 @@ void stepFlightModel(void) {
     /* Autopilot: steer to the waypoint and hold autopilotAltitude. */
     if (autopilotAltitude != 0) {
         headingErr = (demoMode != 0) ? ((missionFrameTick & 0xF) << 8) - 0x800
-                                               : 0;
+                                     : 0;
 
         headingErr = clampValue((int16)(headingErr - ourHeading + navBearingAngle), -5120, 0x1400) * 2;
 
@@ -604,7 +611,7 @@ void stepFlightModel(void) {
 
     arrestingWireSnagged = 0;
 
-    pitchLadderVisible[0] = ((abs(ourPitch)) - (abs(ourRoll) / 2) > 0x1000) ? 1 : 0;
+    pitchLadderVisible = ((abs(ourPitch)) - (abs(ourRoll) / 2) > 0x1000) ? 1 : 0;
 
     if (orientationDirty) {
         rebuildOrientation();
@@ -681,9 +688,9 @@ void stepFlightModel(void) {
 }
 
 void applyRotationDelta(const int16 *matA, const int16 *matB) {
-    int16 unused[2];
+    char stackSpace[4];
 
-    (void)unused;
+    (void)stackSpace;
 
     rotationCounter++;
     if (!(rotationCounter & 7)) {
@@ -1006,11 +1013,11 @@ void renderView() {
             gfx_waitRetrace();
             if (gfx_getModecode() == GFX_MODE_VGA) {
                 openShowPic(curViewNo == VIEW_LEFT ? "256Left.Pic" : curViewNo == VIEW_RIGHT ? "256Right.Pic"
-                                                                                                           : "256Rear.Pic",
+                                                                                             : "256Rear.Pic",
                             pageFront->page);
             } else {
                 openShowPic(curViewNo == VIEW_LEFT ? "Left.Pic" : curViewNo == VIEW_RIGHT ? "Right.Pic"
-                                                                                                        : "Rear.Pic",
+                                                                                          : "Rear.Pic",
                             pageFront->page);
             }
             gfx_copyRect(pageFront->page, 0, COCKPIT_TOP, pageBack->page, 0, COCKPIT_TOP, SCREEN_WIDTH, COCKPIT_HEIGHT);

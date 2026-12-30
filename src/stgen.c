@@ -24,8 +24,8 @@ int16 rangeApprox(int16, int16);
 void loadWorldFile(const char *);
 int16 computeBearing(int16, int16);
 int16 openWorldBuf(const char *filename, const char *mode);
-void writeToWorldBuf(const void *ptr, int16 itemsz, int16 count, FILE *unused);
-void closeWorldBuf(FILE *unused);
+void writeToWorldBuf(const void *ptr, int16 itemsz, int16 count, FILE *stream);
+void closeWorldBuf(FILE *stream);
 char *formatGridRef(int16, int16, int16);
 int16 clampRange(int16, int16, int16);
 
@@ -92,9 +92,11 @@ void loadWorldAndGenerateMission() {
 }
 
 void generateMission() {
-    int16 randChoice, homeAngle, waypointIdx, unusedL, dayBits, legBearing, sumDistance, passCount, tmp, maxRange, minDist, randIdx, threatType, retryCount, curDist, subIdx, candCount, item, gridY, unusedK, baseDist[2];
+    int16 randChoice, homeAngle, waypointIdx, unusedL, dayBits, legBearing, sumDistance, passCount, tmp, maxRange, minDist, randIdx, threatType, retryCount, curDist, subIdx, candCount, item, gridY;
+    char stackGapAfterBaseDist[2];
+    int16 baseDist[2];
 
-    (void)unusedK;
+    (void)stackGapAfterBaseDist;
 
     passCount = routeDistOffset = 0;
     minDist = 250;
@@ -110,7 +112,7 @@ pickTargets:
             if (missionPick != HISTORICAL_NONE) {
                 randIdx = randomBelow(targetCoordsCount[missionPick]);
                 targetData[0].targetIdx = findOrPlaceTarget(targetCoordsXPtrs[missionPick][randIdx],
-                                                          targetCoordsYPtrs[missionPick][randIdx], 1);
+                                                            targetCoordsYPtrs[missionPick][randIdx], 1);
             } else {
                 do {
                     do {
@@ -121,7 +123,7 @@ pickTargets:
             }
             if (missionPick == HISTORICAL_REPUBLICAN_GUARDS) {
                 targetData[1].targetIdx = findOrPlaceTarget(targetCoordsXPtrs[missionPick][randIdx],
-                                                          targetCoordsYPtrs[missionPick][randIdx] + 40, 2);
+                                                            targetCoordsYPtrs[missionPick][randIdx] + 40, 2);
             } else if (missionPick == HISTORICAL_SCUD_BUSTING) {
                 randIdx = randIdx * 2 + randomBelow(2);
                 targetData[1].targetIdx = findOrPlaceTarget(scudBustingSecondaryX[randIdx], scudBustingSecondaryY[randIdx], 2);
@@ -427,7 +429,10 @@ void loadWorldFile(const char *filename) {
 }
 
 void exportWorldToComm(const char *filename) {
-    int16 unused;
+    /* Likely copied from loadWorldFile(), like the two in saveMissionWorld() of egame */
+    int16 i;
+
+    (void)i;
     if ((diskFilePtr = (FILE *)openWorldBuf(filename, "wb")) == NULL) return;
     writeToWorldBuf(&mapFormatNumber, 2, 1, diskFilePtr);
     writeToWorldBuf(&mapObjTotal, 2, 1, diskFilePtr);
@@ -495,7 +500,7 @@ int16 openWorldBuf(const char *filename, const char *mode) {
 
 #ifndef NO_ASM
 /* not used, see worldBuf in comm.h */
-void readFromWorldBuf(void *ptr, int16 itemsz, int16 count, FILE *unused) {
+void readFromWorldBuf(void *ptr, int16 itemsz, int16 count, FILE *stream) {
     void FAR *farptr;
     farptr = ptr;
     movedata(FP_SEG(worldBuf), FP_OFF(worldBuf), FP_SEG(farptr), FP_OFF(farptr), itemsz * count);
@@ -503,14 +508,14 @@ void readFromWorldBuf(void *ptr, int16 itemsz, int16 count, FILE *unused) {
 }
 #endif
 
-void writeToWorldBuf(const void *ptr, int16 itemsz, int16 count, FILE *unused) {
+void writeToWorldBuf(const void *ptr, int16 itemsz, int16 count, FILE *stream) {
     const void FAR *farptr;
     farptr = ptr;
     movedata(FP_SEG(farptr), FP_OFF(farptr), FP_SEG(worldBuf), FP_OFF(worldBuf), itemsz * count);
     worldBuf += itemsz * count;
 }
 
-void closeWorldBuf(FILE *unused) {
+void closeWorldBuf(FILE *stream) {
 }
 
 char *getTargetCoordStr(int16 idx) {

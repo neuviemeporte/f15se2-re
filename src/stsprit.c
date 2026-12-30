@@ -16,7 +16,7 @@ struct SpriteParams spriteParams = {
 };
 
 void showSprite(int16 page, int16 x, int16 y, int16 src_x, int16 src_y, int16 width, int16 height) {
-    spriteParams.bufPtr = menuSpritesSeg;
+    spriteParams.bufPtr = spriteBitmapSegment;
     spriteParams.srcX = src_x;
     spriteParams.srcY = src_y;
     spriteParams.page = page;

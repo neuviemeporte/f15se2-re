@@ -116,7 +116,7 @@ void clearRadarPanel(void) {
     drawPanelText(SCOPE_PANEL, "", COLOR_BLACK);
 }
 
-void renderHudFrame(int16 unused) {
+void renderHudFrame(void) {
     int16 pointX, wayIconX, rawBearing, climbMarkerY, pointY, stepAngle, speedBarLen, prevX, prevY, markerX, markerY, seekerDx, seekerDy;
     char seekerShift;
     currentBufPage = gfx_getDisplayPage();
@@ -278,9 +278,9 @@ void setActivePanel(int16 panelId) {
 }
 
 void refreshActivePanel(int16 panelId) {
-    int16 unused;
+    char stackSpace[2];
 
-    (void)unused;
+    (void)stackSpace;
     if (panelId == rightPanelState) {
         setActivePanel(panelId);
     }
@@ -299,11 +299,13 @@ void initTacMapView(void) {
 
 void redrawTacMap(int16 centerX, int16 centerY) {
     int16 screenX, screenY;
-    char unusedH0[6];
-    int16 oldPage, unusedH, targetIdx;
+    char stackGapAfterOldPage[6];
+    int16 oldPage;
+    char stackGapAfterTargetIdx[2];
+    int16 targetIdx;
 
-    (void)unusedH;
-    (void)unusedH0;
+    (void)stackGapAfterOldPage;
+    (void)stackGapAfterTargetIdx;
 
     leftScreenDisplayState = MAPMODE_MAP;
     if (cockpitVisible == 0) {
@@ -435,9 +437,11 @@ int16 readMapPixelColor(int16 mapX, int16 mapY) {
 }
 
 void drawMapRangeArc(int16 centerX, int16 centerY, int16 radius, int16 color, int16 connectLines, int16 startAngle, int16 endAngle) {
-    int16 angleFixed, dashX, dashBearing, x, dashY, unusedE, y;
+    int16 angleFixed, dashX, dashBearing, x, dashY;
+    char stackGapAfterY[2];
+    int16 y;
 
-    (void)unusedE;
+    (void)stackGapAfterY;
 
     if (endAngle < startAngle) {
         startAngle += 0x100;

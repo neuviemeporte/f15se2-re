@@ -8,8 +8,8 @@
 void transferWorldState(void);
 int16 openWorldBuf(void);
 void transferWorldData(void *ptr, int16 size);
-void readFromWorldBuf(void *ptr, int16 itemsz, int16 count, FILE *unused);
-void writeToWorldBuf(const void *ptr, int16 itemsz, int16 count, FILE *unused);
+void readFromWorldBuf(void *ptr, int16 itemsz, int16 count, FILE *stream);
+void writeToWorldBuf(const void *ptr, int16 itemsz, int16 count, FILE *stream);
 
 static uint8 FAR *worldBuf; /* where to read or write next */
 
@@ -68,14 +68,14 @@ int16 openWorldBuf(void) {
     return 1;
 }
 
-void readFromWorldBuf(void *ptr, int16 itemsz, int16 count, FILE *unused) {
+void readFromWorldBuf(void *ptr, int16 itemsz, int16 count, FILE *stream) {
     void FAR *farptr;
     farptr = ptr;
     movedata(FP_SEG(worldBuf), FP_OFF(worldBuf), FP_SEG(farptr), FP_OFF(farptr), itemsz * count);
     worldBuf += itemsz * count;
 }
 
-void writeToWorldBuf(const void *ptr, int16 itemsz, int16 count, FILE *unused) {
+void writeToWorldBuf(const void *ptr, int16 itemsz, int16 count, FILE *stream) {
     const void FAR *farptr;
     farptr = ptr;
     movedata(FP_SEG(farptr), FP_OFF(farptr), FP_SEG(worldBuf), FP_OFF(worldBuf), itemsz * count);

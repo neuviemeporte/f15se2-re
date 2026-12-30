@@ -21,20 +21,20 @@ struct GameComm {
     uint16 sndOvlAddr;
     uint16 miscOvlAddr;
     int16 gfxInitResult;
-    int16 startDone;      /* set to 1 when start finishes pilot/mission selection */
-    int16 setupMono;      /* set to 1 when hercules? */
-    int16 landingType;    /* LANDING_*. The setup program sets it to 1 when it is done */
-    int16 missionOutcome; /* OUTCOME_* */
-    int16 setup2;         /* unknown purpose */
+    int16 startDone;             /* set to 1 when start finishes pilot/mission selection */
+    int16 setupMono;             /* set to 1 when hercules? */
+    int16 landingType;           /* LANDING_*. The setup program sets it to 1 when it is done */
+    int16 missionOutcome;        /* OUTCOME_* */
+    int16 setup2;                /* unknown purpose */
     int16 enemyMissilesLaunched; /* counted by egame, nothing reads it */
-    int16 unk4;           /* not used by start, egame or end */
-    int16 trainingFlag;   /* nonzero for a training mission. The setup program leaves the letter of the gfx driver here */
-    int16 setupDetail;    /* 3 == max, default 0xffff */
-    int16 bombDamage;     /* egame writes mission bomb-damage result here for the debrief */
-    int16 gunHits;        /* egame writes mission gun-hit count here for the debrief */
-    uint16 weaponType[4]; /* weapon type indices into playerWeapons[] (0=Sidewinder,1=AMRAAM,etc) */
-    int16 weaponCount[4]; /* weapon quantities per slot. After the flight see WEAPONCOUNT_* */
-    uint8 joyData[20];    /* joystick-related data from su.exe */
+    int16 unk4;                  /* not used by start, egame or end */
+    int16 trainingFlag;          /* nonzero for a training mission. The setup program leaves the letter of the gfx driver here */
+    int16 setupDetail;           /* 3 == max, default 0xffff */
+    int16 bombDamage;            /* egame writes mission bomb-damage result here for the debrief */
+    int16 gunHits;               /* egame writes mission gun-hit count here for the debrief */
+    uint16 weaponType[4];        /* weapon type indices into playerWeapons[] (0=Sidewinder,1=AMRAAM,etc) */
+    int16 weaponCount[4];        /* weapon quantities per slot. After the flight see WEAPONCOUNT_* */
+    uint8 joyData[20];           /* joystick-related data from su.exe */
     uint8 pad2[20];
     int16 setupT; /* when /T on cmdline present */
     int16 setupUseJoy;
@@ -74,7 +74,7 @@ struct Game {
     uint16 rank;
     uint16 medals;
     uint8 pad5[10];
-    uint16 bestScore; /* of a single mission */
+    uint16 bestScore;    /* of a single mission */
     uint16 timesEjected; /* and survived. The third time ends the career */
     int32 totalScore;
     uint8 pad2[2];

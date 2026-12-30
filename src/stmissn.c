@@ -362,10 +362,11 @@ int16 joyRepeatFlag = 0;
 
 int16 readMenuInput() {
     uint16 key;
-    int16 unusedD, joy1, joy0;
+    int16 joy1, joy0;
+    char stackGapAfterRepeatHold[2];
     char repeatHold;
 
-    (void)unusedD;
+    (void)stackGapAfterRepeatHold;
 
     joy0 = joy1 = 0;
     repeatHold = 0;

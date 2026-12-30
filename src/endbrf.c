@@ -80,6 +80,7 @@ struct SpriteParams spriteDotBlinkDef = {
     0, 298, 5, 0, 0, 0, 1, 1, {0, 0}, 0xC7, {0, 0, 0}, 0x36, 0x01, 0x09, 0, {0, 0, 0, 0}};
 struct SpriteParams *spriteDotBlink = &spriteDotBlinkDef;
 
+/* clang-format off */
 MenuItem debriefMenuItems[2] = {
     {
         236, 150, 316, 159,    /* hit rect */
@@ -108,7 +109,9 @@ MenuItem debriefMenuItems[2] = {
         0,                     /* groupId */
         MENUSTATE_NORMAL,      /* state */
         MENUITEM_HAS_SPRITE | MENUITEM_SELECTABLE | MENUITEM_TYPE_EXIT /* flags */
-    }};
+    }
+};
+/* clang-format on */
 
 struct CursorBounds cursorBoundsDef = {
     0, 10,    /* stepX, stepY */
@@ -163,9 +166,9 @@ void runDebriefing(void) {
     gfx_waitRetrace();
     fclose(diskFilePtr);
     gfx_setFadeSteps(9);
-    spriteSheetBufPtr = allocBuffer(gfx_getBufSize());
-    loadPic(theaterSprFiles[gameVars->theater], spriteSheetBufPtr);
-    scenarioSeg = spriteSheetBufPtr;
+    spriteBitmapSegment = allocBuffer(gfx_getBufSize());
+    loadPic(theaterSprFiles[gameVars->theater], spriteBitmapSegment);
+    scenarioSeg = spriteBitmapSegment;
 
     while (!(diskFilePtr = fopen("dbicons.spr", "rb"))) {
         clearRect(debriefPage, 0, 0, SCREEN_MAXX, SCREEN_MAXY);
@@ -270,5 +273,5 @@ void runDebriefing(void) {
         }
     }
 
-    freeBuffer(spriteSheetBufPtr);
+    freeBuffer(spriteBitmapSegment);
 }

@@ -43,14 +43,14 @@ void drawWrappedTextFar(struct PageDesc *page, char FAR *str, uint16 maxWidth, i
     int16 fontId;
     char FAR *lineStart;
     char FAR *strStart;
-    char FAR *unusedC;
+    char FAR *extraPointerSlot; /* never used, 4 bytes here and 2 in drawWrappedText() like the other pointers */
     int16 charCount;
     char FAR *scanPos;
     uint16 lineWidth;
     int8 moreText;
     char buf[500];
 
-    (void)unusedC;
+    (void)extraPointerSlot;
 
     strStart = str;
     lineStart = str;
@@ -105,7 +105,7 @@ void drawWrappedText(struct PageDesc *page, char *str, uint16 maxWidth, int16 x,
     int16 fontId;
     char *lineStart;
     char *strStart;
-    char *unusedC;
+    char *extraPointerSlot;
     int16 charCount;
 #ifdef STRICT_TYPES
     char *scanPos;
@@ -116,7 +116,7 @@ void drawWrappedText(struct PageDesc *page, char *str, uint16 maxWidth, int16 x,
     int8 moreText;
     char buf[1000];
 
-    (void)unusedC;
+    (void)extraPointerSlot;
 
     strStart = str;
     lineStart = str;

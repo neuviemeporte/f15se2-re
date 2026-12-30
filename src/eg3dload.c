@@ -229,11 +229,11 @@ void load3DT(char *fileName) {
 }
 
 void load3DG() {
-    /* Never used, start's load3DG() has the same ones */
-    char unusedA[4];
+    /* Both loaders reserve four bytes below idx. Only start uses idx. */
+    char stackGapAfterIdx[4];
     int16 idx;
 
-    (void)unusedA;
+    (void)stackGapAfterIdx;
     (void)idx;
 
     replaceExtension(regionFileName, ".3dG");

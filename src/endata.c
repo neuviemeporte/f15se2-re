@@ -16,13 +16,12 @@ int16 unusedAfterTables[2] = {0, 0};
 /* Which entry of missionTrackRecords is shown */
 int16 trackReplayPosition;
 int16 totalEvents;
-int32 unusedIntRS;
+uint8 reservedPastCurDebriefItem[4];
 /* Whose territory an ejected pilot came down in: 0 for the enemy's, see mapCellSides. 3 if the pilot didn't eject */
 int16 endSide;
-char unusedAB;
+uint8 reservedPastEndSide[1];
 /* The next event to show is the first one again */
 char doReplayRestart;
-int16 unusedBR;
+uint8 reservedPastCursorTipPosX[2];
 int32 totalPoints;
-int16 unusedWordBN;
-int16 spriteSheetBufPtr;
+uint8 reservedRange5ABC[2];

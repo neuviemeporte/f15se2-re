@@ -1244,7 +1244,7 @@ int16 FAR transformAndCullObjectFar(int16 relX, int16 relY, int16 relZ) {
 
 /* Add an object to the scene, if it is in view. */
 void FAR drawOrQueueObject(char FAR *model, int16 yaw, int16 pitch, int16 roll,
-                            int16 posX, int16 posY, int16 posZ) {
+                           int16 posX, int16 posY, int16 posZ) {
     int16 opcode;
 
     objTransform[0] = posZ - viewPosZ;

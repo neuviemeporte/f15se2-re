@@ -36,13 +36,16 @@ void updateSiteTracking(int16 targetIdx);
 void updateAircraftTracking(int16 objIdx);
 
 void updateThreatSites() {
-    int16 arcRange, siteIdx, unusedL;
-    char unused[4];
-    int16 unusedJ;
+    int16 sweepRange, siteIdx;
+    /* Never used. updateSiteTracking() has the same four in the same order */
+    int16 sectorHeading;
+    uint16 siteRange;
+    int16 threatType, score;
 
-    (void)unusedL;
-    (void)unused;
-    (void)unusedJ;
+    (void)sectorHeading;
+    (void)siteRange;
+    (void)threatType;
+    (void)score;
 
     if ((scopeSweepTimer == 0 || previousScopeRangeShown != threatScopeRange) && cockpitVisible != 0) {
         if (scopeSweepTimer == 0 && leftScreenDisplayState == MAPMODE_MAP) {
@@ -81,15 +84,15 @@ void updateThreatSites() {
     if (leftScreenDisplayState == MAPMODE_MAP && scopeSweepTimer > 0 && cockpitVisible != 0 && scopePingDist > 1) {
         if (graphicsDetails != DETAIL_LOW && commonInfo->gfxModeNum != 0) {
             restoreMapPanelActivePage();
-            arcRange = (int16)((int32)clampRange(framesPerSecond - scopeSweepTimer, 1, framesPerSecond) * (int32)scopePingDist / (int32)framesPerSecond) << 6;
+            sweepRange = (int16)((int32)clampRange(framesPerSecond - scopeSweepTimer, 1, framesPerSecond) * (int32)scopePingDist / (int32)framesPerSecond) << 6;
         } else {
-            arcRange = scopePingDist << 6;
+            sweepRange = scopePingDist << 6;
             scopePingDist = 0;
         }
         if (arcLabelTarget >= 0) {
             drawMapRangeArc(targetObjectTable[arcLabelTarget].mapX,
                             targetObjectTable[arcLabelTarget].mapY,
-                            arcRange, arcLineColor, siteIsRadar,
+                            sweepRange, arcLineColor, siteIsRadar,
                             scopeArcStartEdge, scopeArcEndsAt);
         }
     }
@@ -100,16 +103,18 @@ void updateThreatSites() {
 void updateSiteTracking(int16 targetIdx) {
     int16 sectorHeading;
     uint16 siteRange;
-    char unusedL[20];
+    char reserved[20];
     /* Never used, probably for showing clampedRange, which nothing reads either */
     char rangeText[6];
     int16 clampedRange, threatType;
-    char unusedG[4];
-    int16 score, missileIdx;
+    /* relX and relY are never used, computeDetectionRange() has them before its score as well */
+    int16 score, relX, relY;
+    int16 missileIdx;
 
-    (void)unusedL;
+    (void)reserved;
     (void)rangeText;
-    (void)unusedG;
+    (void)relX;
+    (void)relY;
 
     threatType = targetObjectTable[targetIdx].threatType;
     score = computeDetectionRange(targetObjectTable[targetIdx].mapX, targetObjectTable[targetIdx].mapY, 0, threatType, &sectorHeading, &siteRange);
@@ -189,20 +194,20 @@ void updateSiteTracking(int16 targetIdx) {
 }
 
 uint16 computeDetectionRange(int16 threatX, int16 threatY, int16 threatAlt, int16 threatType, int16 *outBearing, uint16 *outRange) {
-    int16 threatBearing, deltaX;
+    int16 threatBearing;
     uint16 mapDist;
-    int16 deltaY, score;
-    char unusedL[4];
+    int16 score, relX, relY;
+    char reserved[4];
 
-    (void)unusedL;
+    (void)reserved;
 
     if (threatType == 0 || threatType == -1) {
         return 0;
     }
-    deltaX = jetCoarsePosX - threatX;
-    deltaY = jetCoarsePosY - threatY;
-    mapDist = (uint16)rangeApprox(deltaX, deltaY) >> 6;
-    threatBearing = computeBearing(deltaX, -deltaY);
+    relX = jetCoarsePosX - threatX;
+    relY = jetCoarsePosY - threatY;
+    mapDist = (uint16)rangeApprox(relX, relY) >> 6;
+    threatBearing = computeBearing(relX, -relY);
     score = (threatTypes[threatType].dangerTier + difficulty * 2 + 3) * threatTypes[threatType].lethality / 16;
     score = score * ((scaledAltitude >> 6) + 0x40) >> 7;
     *outBearing = threatBearing;
@@ -246,13 +251,14 @@ int16 computeThreatScore(void) {
 int16 lastSpawnTick = 0;
 
 void updateAircraft(void) {
-    int16 unusedK, goalHeading, newPitch, relSector, viewBearing, skillTier, baseBearing;
+    char stackGapAfterSmokeNum[2];
+    int16 goalHeading, newPitch, relSector, viewBearing, skillTier, baseBearing;
     uint16 targetRange;
-    char unused[4];
+    char stackGapAfterLedDir[4];
     int16 ledDir, noseDir, siteNum, tgtIdx, fireTime, planeIdx, flownLen, mode, wantedCmd, leastScore, tgtX, routeX, tiltDelta, trackSlot, horizStep, vel, tgtY, routeY, smokeNum, tgtZ, fuelRadius;
 
-    (void)unusedK;
-    (void)unused;
+    (void)stackGapAfterSmokeNum;
+    (void)stackGapAfterLedDir;
 
     if ((frameTick & 1) == 0 && smokeSourceIdx == -1) {
         particles[(frameTick >> 1) & 7].mapX = 0;
@@ -606,17 +612,18 @@ void updateAircraftTracking(int16 objIdx) {
     /* The same locals as in updateSiteTracking(), but only that one sets clampedRange */
     int16 threatBearing;
     uint16 acqRange;
-    char unusedL[8], rangeText[4];
+    char reserved[8], rangeText[4];
     int16 clampedRange, threatType;
-    char unusedG[4];
-    int16 score, missileIdx;
-    int16 unusedJ;
+    /* relX, relY and relZ are never used, see updateSiteTracking() */
+    int16 score, relX, relY, relZ;
+    int16 missileIdx;
 
-    (void)unusedL;
+    (void)reserved;
     (void)rangeText;
     (void)clampedRange;
-    (void)unusedG;
-    (void)unusedJ;
+    (void)relX;
+    (void)relY;
+    (void)relZ;
 
     threatType = aircraftTypes[planeSpec].radarType;
 

@@ -23,14 +23,14 @@
 void gameMainLoop(void) {
     do {
         renderView();
-        renderHudFrame(0);
+        renderHudFrame();
         if (curViewNo == VIEW_COCKPIT)
             drawHudTapesFar();
         gfx_dacAnimate();
         frameSyncPending = 1;
         stepFlightModel();
         updateMission();
-    } while (missionDoneSignal[0] == 0);
+    } while (missionDoneSignal == 0);
 }
 
 void runGameLoop(void) {

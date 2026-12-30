@@ -412,5 +412,5 @@ void FAR drawHudTapesFar(void) {
     if (hudDrawnFlag != 0) gfx_blitSprite(gunSight);
     geeText.x = 60;
     drawText(&geeText, geeLoadMsg, CLIP_NONE);
-    if (pitchLadderVisible[0] != 0) drawPitchLadder();
+    if (pitchLadderVisible != 0) drawPitchLadder();
 }

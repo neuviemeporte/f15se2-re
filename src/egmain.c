@@ -35,14 +35,14 @@ void runGameSession();
 void gfxInit();
 
 int main(void) {
-    uint16 FAR *commPtr;
-    int16 commSeg; /* never used, end has *commPtr in it */
+    uint16 FAR *sharedPtr;
+    int16 commSegment; /* never used, end has *sharedPtr in it */
 
-    (void)commSeg;
+    (void)commSegment;
 
     log_set_app("egame");
-    FP_SEG(commPtr) = SEG_LOWMEM;
-    FP_OFF(commPtr) = OFF_IACA_START;
+    FP_SEG(sharedPtr) = SEG_LOWMEM;
+    FP_OFF(sharedPtr) = OFF_IACA_START;
 #ifdef DEBUG
     /* DEBUG-only: normalize commonInfo to (commSeg-1):0x10 -- physically IDENTICAL
        to commSeg:0 for every field access, but makes the copy-prot reads at
@@ -51,13 +51,13 @@ int main(void) {
        (FP_OFF=0) those reads wrap to commSeg:0xFFFC, which egame clobbers during
        init, so the in-game copy-prot check fails ~frame 256+ and kills the game.
        Release keeps the original form (adding the -1 would break verify). */
-    FP_SEG(commonInfo) = *commPtr - 1;
+    FP_SEG(commonInfo) = *sharedPtr - 1;
     FP_OFF(commonInfo) = 0x10;
 #else
-    FP_SEG(commonInfo) = *commPtr;
+    FP_SEG(commonInfo) = *sharedPtr;
     FP_OFF(commonInfo) = 0;
 #endif
-    FP_SEG(gameVars) = *commPtr;
+    FP_SEG(gameVars) = *sharedPtr;
     FP_OFF(gameVars) = COMM_GAMEDATA_OFFSET;
     Log(("main: commonInfo=%04x:%04x gameVars=%04x:%04x", FP_SEG(commonInfo), FP_OFF(commonInfo), FP_SEG(gameVars), FP_OFF(gameVars)));
     LogInfo(("SIG@startup: commonInfo-4/-2 (=MCB magic now) = %04x/%04x",

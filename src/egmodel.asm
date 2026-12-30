@@ -126,8 +126,8 @@ PUBLIC _vtxLoopEnd
 PUBLIC vtxScale
 PUBLIC primBitMasks
 PUBLIC primListCount
-PUBLIC faceVisible
-PUBLIC edgeVisible
+PUBLIC planeOrder
+PUBLIC planeHidden
 PUBLIC _primCoordPtr
 PUBLIC _primCountPtr
 PUBLIC _primDataBase
@@ -224,8 +224,8 @@ vtxScale dw 0
 primBitMasks dw 1, 2, 4, 8, 10h, 20h, 40h, 80h
     dw 100h, 200h, 400h, 800h, 1000h, 2000h, 4000h, 8000h
 primListCount db 0
-faceVisible db 65 dup(0)
-edgeVisible db 32 dup(0)
+planeOrder db 65 dup(0) ; the planes from back to front, see sortModelPlanes
+planeHidden db 32 dup(0) ; 0 for each plane that faces the viewer, 0FFh for the others
 _primCoordPtr dw 0
 _primCountPtr dw 0
 _primDataBase dw 0
@@ -249,7 +249,7 @@ seg001 segment word public 'CODE'
     assume cs:seg001
 
 EXTRN clipLineSegment:near
-EXTRN decodeRleEdgeRow:near
+EXTRN sortModelPlanes:near
 EXTRN installDivZeroHandler:near
 EXTRN restoreDivZeroVector:near
 EXTRN projectVertexToScreen:near
@@ -1311,7 +1311,7 @@ loc_1781:
     MOV AX,[_visiblePlanesLo]
     MOV BP,[_visiblePlanesHi]
     MOV CX,[_modelPlaneCount]
-    MOV DI,offset DGROUP:edgeVisible
+    MOV DI,offset DGROUP:planeHidden
     MOV BX,DI
 loc_1791:
     SHR BP,1
@@ -1321,9 +1321,9 @@ loc_1791:
     MOV [DI],DL
     INC DI
     LOOP short loc_1791
-    MOV DI,offset DGROUP:faceVisible
+    MOV DI,offset DGROUP:planeOrder
     PUSH SI
-    CALL decodeRleEdgeRow
+    CALL sortModelPlanes
     POP SI
     MOV BX,[_modelPlaneCount]
     MOV AX,BX
@@ -1335,7 +1335,7 @@ loc_1791:
     MOV [_primCountPtr],SI
     ADD SI,BX
     MOV [_primDataBase],SI
-    MOV SI,offset DGROUP:faceVisible
+    MOV SI,offset DGROUP:planeOrder
     LODSB
 loc_17C6:
     SUB AH,AH

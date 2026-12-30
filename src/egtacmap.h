@@ -4,7 +4,7 @@
 #include "egtypes.h"
 /* public interface of egtacmap.c */
 
-void renderHudFrame(int16 unused);
+void renderHudFrame(void);
 void clearRadarPanel();
 void setActivePanel(int16);
 void refreshActivePanel(int16 panelId);

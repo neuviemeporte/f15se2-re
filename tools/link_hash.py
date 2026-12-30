@@ -9,6 +9,8 @@ Neither depends on the order of the declarations:
            hash of the public name. The library's buffers are among them. For
            equal hashes, the one created last comes first. They are created
            in link order, and within a file by the order of the declarations.
+           One with an even size starts at an even address, one with an odd
+           size directly after the one before.
   static   MSC 5.1 places them in _BSS of their file, by the sum of the letters
            modulo 256. For equal sums, the one declared last comes first.
 

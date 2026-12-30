@@ -29,6 +29,5 @@ extern char *regionFileName;
 extern char stringBuffer[];
 extern uint8 gridResWorld[];
 extern char objTargetKind[];
-extern uint16 menuSpritesSeg;
 
 #endif /* F15_SE2_STDATA */

@@ -13,31 +13,28 @@
 #include "enworld.h"
 
 int16 mcgaVgaDisplayOn;
-int16 auxGfxBufferSegment;
-int16 vgaBackSeg;
-int16 vgaBufOffset;
-int16 vgaBackScreenSeg;
 
 /* Private helpers for this translation unit. */
 void initGraphics(void);
 void checkQuitFlag(void);
 
 int main(void) {
-    int16 spriteSize, unused, auxBufSize;
-    uint16 FAR *lowmemPtr;
-    register int16 commSeg;
-    int16 unusedI;
+    uint16 FAR *sharedPtr;
+    int16 spriteSize, auxiliaryBufferSize;
+    uint16 vgaSize; /* never used, VGA_BUF_SIZE is passed directly */
+    uint8 waitLoop; /* never used, start has it for the splash screen */
+    register int16 commSegment;
 
-    (void)unused;
-    (void)unusedI;
+    (void)vgaSize;
+    (void)waitLoop;
 
     log_set_app("end");
-    FP_SEG(lowmemPtr) = SEG_LOWMEM;
-    FP_OFF(lowmemPtr) = OFF_IACA_START;
-    commSeg = *lowmemPtr;
-    FP_SEG(commonInfo) = commSeg;
+    FP_SEG(sharedPtr) = SEG_LOWMEM;
+    FP_OFF(sharedPtr) = OFF_IACA_START;
+    commSegment = *sharedPtr;
+    FP_SEG(commonInfo) = commSegment;
     FP_OFF(commonInfo) = 0;
-    FP_SEG(gameVars) = commSeg;
+    FP_SEG(gameVars) = commSegment;
     FP_OFF(gameVars) = COMM_GAMEDATA_OFFSET;
     setupOverlaySlots(commonInfo->gfxOvlAddr);
     setupOverlaySlots(commonInfo->miscOvlAddr);
@@ -52,15 +49,15 @@ int main(void) {
         joyAxes[0] = joyAxes[1] = JOY_CENTER;
     }
     loadWorld();
-    auxBufSize = gfx_getAuxBufSize();
+    auxiliaryBufferSize = gfx_getAuxBufSize();
     spriteSize = gfx_getBufSize();
-    auxGfxBufferSegment = allocBuffer(auxBufSize);
+    auxGfxBufferSegment = allocBuffer(auxiliaryBufferSize);
     if (mcgaVgaDisplayOn == 1) {
         vgaBackSeg = allocBuffer(VGA_BUF_SIZE);
         vgaBackScreenSeg = vgaBackSeg;
         vgaBufOffset = 0;
     }
-    spriteSheetBufPtr = allocBuffer(spriteSize);
+    spriteBitmapSegment = allocBuffer(spriteSize);
     endSide = 3;
     if (commonInfo->landingType == LANDING_EJECTED) {
         findEndTerritory();

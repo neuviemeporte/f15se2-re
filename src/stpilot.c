@@ -26,7 +26,7 @@ void drawPilotEntry(int16);
 void processPilotInput();
 void gameDataToPilot(struct Pilot *pilot);
 void pilotToGameData(const struct Pilot *pilot);
-void inputPilotName(struct PageDesc *page, int16 maxLength, int16 unused, int16 height, struct Pilot *pilot);
+void inputPilotName(struct PageDesc *page, int16 maxLength, int16 charWidth, int16 height, struct Pilot *pilot);
 void loadHallfame(void);
 void saveHallfame();
 int16 isKeyOrJoyPending();
@@ -67,14 +67,16 @@ const uint8 medalSpriteY[] = {128, 128, 179, 179, 145, 145, 162};
 const uint8 medalWidth[] = {9, 11, 11, 13, 47, 11, 15};
 
 void selectPilot(int16 needSplash) {
-    int16 unused;
+    char stackSpace[2];
+
+    (void)stackSpace;
     gfx_waitRetrace();
     loadHallfame();
     if (needSplash == 0) {
         updateHallfame();
     }
     gfx_setFadeSteps(4);
-    loadPic("ArmPiece.Pic", menuSpritesSeg);
+    loadPic("ArmPiece.Pic", spriteBitmapSegment);
     gfx_setFadeSteps(7);
     openShowPic("HiScore.Pic", screenBuf->page);
     drawPilotRoster();
@@ -172,9 +174,10 @@ void drawPilotEntry(int16 pilotIdx) {
 }
 
 void processPilotInput() {
-    int16 prevIdx, unusedF, pilotSlot, yPos, xPos;
+    char stackGapAfterPilotSlot[2];
+    int16 prevIdx, pilotSlot, yPos, xPos;
 
-    (void)unusedF;
+    (void)stackGapAfterPilotSlot;
 
     pilotSelectFlag = 1;
     setTimerIrqHandler();
@@ -192,7 +195,7 @@ void processPilotInput() {
             continue;
         case KEYCODE_ESC:
             hallOfFame[selectedPilotNo].theater = hallOfFame[selectedPilotNo].difficulty = hallOfFame[selectedPilotNo].totalScore = hallOfFame[selectedPilotNo].bestScore = hallOfFame[selectedPilotNo].medals = hallOfFame[selectedPilotNo].rank = 0;
-            inputPilotName(screenBuf, MAX_PILOT_NAME_LEN, PILOT_NAME_HEIGHT, PILOT_NAME_HEIGHT, &hallOfFame[selectedPilotNo]);
+            inputPilotName(screenBuf, MAX_PILOT_NAME_LEN, PILOT_NAME_MAX_CHAR_WIDTH, PILOT_NAME_HEIGHT, &hallOfFame[selectedPilotNo]);
             pilotToGameData(&hallOfFame[selectedPilotNo]);
             for (pilotSlot = selectedPilotNo; pilotSlot < HALLFAME_SLOTS - 1; pilotSlot++) {
                 hallOfFame[pilotSlot] = hallOfFame[pilotSlot + 1];
@@ -272,12 +275,13 @@ void pilotToGameData(const struct Pilot *pilot) {
 /* The cursor changes between these */
 const int16 pilotNameInputColors[] = {COLOR_BLACK, COLOR_DARKGRAY};
 
-void inputPilotName(struct PageDesc *page, int16 maxLength, int16 unused, int16 height, struct Pilot *pilot) {
+void inputPilotName(struct PageDesc *page, int16 maxLength, int16 charWidth, int16 height, struct Pilot *pilot) {
     int16 yPos, xPos, cursorOn, nameSize;
     uint16 keyCode;
     int16 nameWidth, cursorX, cursorY;
 
-    (void)unused;
+    /* Never read, probably the width of a character */
+    (void)charWidth;
     /* Likely a pair. Only cursorX is set, and neither coordinate is read. */
     (void)cursorY;
 

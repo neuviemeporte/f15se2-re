@@ -38,17 +38,23 @@ int16 projectileCanTrack(int16 slot, int16 targetX, int16 targetY, int16 targetA
 int16 markObjectiveDone(int16 objective);
 
 void updateProjectiles(void) {
-    int16 mode, scan, unusedA, bestIdx;
+    int16 seekerLocked;
     uint16 bestDist, impactDist;
-    int16 specIndex, turnBy, unused, unusedJ, groundNum, smokeNum, bear, unusedI, siteY, bestAlt, seekerLocked, quarryPosY;
-    char unusedN[6];
-    int16 newBearing, locked, flatRange, rocketNo, siteX, quarryPosX;
+    char stackGapAfterNewBearing[6];
+    int16 newBearing, locked, bestIdx, specIndex, turnBy;
+    char stackGapAfterFlatRange[2];
+    int16 flatRange, mode, scan;
+    char stackGapAfterRocketNo[2];
+    int16 rocketNo, bear;
+    int16 siteX, siteY;
+    int16 quarryPosX, groundNum, smokeNum, bestAlt, quarryPosY;
+    int16 unusedPosX, unusedPosY; /* never used, most likely another position */
 
-    (void)unusedN;
-    (void)unused;
-    (void)unusedA;
-    (void)unusedI;
-    (void)unusedJ;
+    (void)stackGapAfterNewBearing;
+    (void)stackGapAfterFlatRange;
+    (void)stackGapAfterRocketNo;
+    (void)unusedPosX;
+    (void)unusedPosY;
 
     switchIndicatorColor(LAMP_RADAR_MISSILE, COLOR_DARKGRAY);
     switchIndicatorColor(LAMP_HEAT_MISSILE, COLOR_DARKGRAY);
@@ -465,9 +471,9 @@ void destroyGroundTarget(int16 targetIdx) {
             symbol = getTargetShape(targetIdx);
         } else {
             if (isTargetOverWater(targetIdx) != 0) {
-                symbol = waterWreckShape[0];
+                symbol = waterWreckShape;
             } else {
-                symbol = groundWreckageObjectShape[0];
+                symbol = groundWreckageObjectShape;
             }
             if (symbol != placedTileResult->id) {
                 worldUnitFlags[placedTileResult->id]++;
