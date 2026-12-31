@@ -1,0 +1,2926 @@
+constant 1 slot 17: 64000
+constant 2 slot 1c: 21888
+constant 3 slot 1d: 6480
+constant 4 slot 31: 64000
+constant 5 slot 3f: 3
+constant 6 slot 42: 0
+constant 7 slot 43: 1
+constant 8 slot 4c: 1
+constant 9 slot 4d: 1
+constant 10 slot 4e: 0
+constant 11 free memory: 1
+constant 12 vector kept 1
+palette 1 000000 00002a 002a00 002a2a 2a0000 2a002a 2a1500 2a2a2a 151515 15153f 153f15 153f3f 3f1515 3f153f 3f3f15 3f3f3f
+palette 2 000000 00002a 002a00 002a2a 2a0000 000000 2a1500 2a2a2a 151515 15153f 153f15 153f3f 3f1515 3f153f 3f3f15 3f3f3f
+palette 3 000000 00002a 002a00 002a2a 2a0000 2a002a 2a1500 2a2a2a 151515 15153f 153f15 153f3f 3f1515 000000 3f3f15 3f3f3f
+palette 4 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000
+palette 5 000000 00002a 000000 002a2a 2a0000 2a002a 2a1500 2a2a2a 151515 15153f 000000 153f3f 3f1515 3f153f 3f3f15 3f3f3f
+cycle 1 3f3f15 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15
+cycle 2 shake 0
+cycle 3 3f1515 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515
+cycle 4 shake 0
+cycle 5 2a0000 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 2a0000 2a0000 2a0000 2a0000 2a0000 2a0000 2a0000 2a0000
+cycle 6 shake 0
+cycle 7 3f1515 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515
+cycle 8 shake 0
+cycle 9 3f3f15 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15
+cycle 10 shake 0
+cycle 11 3f1515 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515
+cycle 12 shake 0
+cycle 13 2a0000 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 2a0000 2a0000 2a0000 2a0000 2a0000 2a0000 2a0000 2a0000
+cycle 14 shake 0
+cycle 15 3f1515 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515
+cycle 16 shake 0
+cycle 17 3f3f15 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15
+cycle 18 shake 0
+cycle 19 3f1515 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515
+cycle 20 shake 1
+cycle 21 2a0000 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 2a0000 2a0000 2a0000 2a0000 2a0000 2a0000 2a0000 2a0000
+cycle 22 shake 1
+cycle 23 3f1515 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515
+cycle 24 shake 1
+cycle 25 3f3f15 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15
+cycle 26 shake 1
+cycle 27 3f1515 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515
+cycle 28 shake 1
+cycle 29 2a0000 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 2a0000 2a0000 2a0000 2a0000 2a0000 2a0000 2a0000 2a0000
+cycle 30 shake 0
+cycle 31 3f1515 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515
+cycle 32 shake 0
+cycle 33 3f3f15 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15
+cycle 34 shake 0
+cycle 35 3f1515 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515
+cycle 36 shake 0
+cycle 37 2a0000 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 2a0000 2a0000 2a0000 2a0000 2a0000 2a0000 2a0000 2a0000
+cycle 38 shake 0
+cycle 39 3f1515 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515
+cycle 40 shake 0
+cycle 41 3f3f15 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15 3f3f15
+cycle 42 shake 0
+cycle 43 3f1515 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515
+cycle 44 shake 0
+cycle 45 2a0000 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 2a0000 2a0000 2a0000 2a0000 2a0000 2a0000 2a0000 2a0000
+cycle 46 shake 0
+cycle 47 3f1515 323232 2f3f00 3f1f37 1f373f 3a3f2d 1c0015 00151c 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515 3f1515
+cycle 48 shake 0
+page 1 screen a000
+page 2 select 1
+page 3 keeps BX 1 ES 1 select 1
+page 4 select 1
+page 5 keeps BX 1 ES 1 select 1
+page 6 select 1
+page 7 keeps BX 1 ES 1 select 1
+page 8 segment 1
+page 9 segment 1
+page 10 back 1
+picture 1 page 1
+picture 2 page 1
+picture 3 page 1
+picture 4 sum 00000000 from 0,200
+picture 5 offset 0 0
+picture 6 sum 14b222e3 from 0,0
+picture 7 offset 10560 66
+picture 8 sum a9e5c058 from 0,0
+picture 9 offset 21120 132
+picture 10 sum 93817da7 from 0,0
+picture 11 offset 31680 198
+picture 12 sum 14a8d03f from 0,0
+picture 13 offset 42240 264
+picture 14 sum 4b60e08e from 0,0
+picture 15 offset 52800 330
+picture 16 sum a9bcef51 from 0,0
+picture 17 offset 63360 396
+picture 18 sum 19b0ac2c from 0,0
+picture 19 still on the screen 1
+present 1 sum f0ea5e0d from 0,0
+present 2 display page 1
+present 3 still on the screen 1
+present 4 sum 00000000 from 0,200
+present 5 sum fa55ed12 from 0,0
+copy 1 sum 8fed8afc from 0,0
+copy 2 sum 0c000c00 from 318,199
+copy 3 sum 4496c0a7 from 30,41
+copy 4 sum d8815e7f from 8,0
+copy 5 sum 936c928d from 0,100
+copy 6 sum 28c147c4 from 102,90
+switch color 1 sum c6cd5ff7 from 0,0
+switch color 2 sum d05b2e34 from 0,0
+switch color 3 sum 0c3e4b4e from 0,0
+switch color 4 sum 6259a500 from 0,0
+switch color 5 sum bb464705 from 0,0
+switch color 6 sum 3178d177 from 0,0
+switch color 7 sum e68acf15 from 0,0
+switch color 8 sum 331596e0 from 0,0
+switch color 9 sum c9f979f6 from 0,0
+switch color 10 sum f160e886 from 0,0
+sprite 1 sum 52e1cfba from 0,0
+sprite 2 size 16 16
+sprite 3 sum 52e1cfba from 0,0
+sprite 4 size 17 17
+sprite 5 sum 52e1cfba from 0,0
+sprite 6 size 1 1
+sprite 7 sum 52e1cfba from 0,0
+sprite 8 size 50 21
+sprite 9 sum 40dfc17f from 0,0
+sprite 10 size 16 16
+sprite 11 sum 52e1cfba from 0,0
+sprite 12 size 17 17
+sprite 13 sum 52e1cfba from 0,0
+sprite 14 size 1 1
+sprite 15 sum 337eeb45 from 0,0
+sprite 16 size 50 21
+sprite 17 sum 52e1cfba from 0,0
+sprite 18 size 16 16
+sprite 19 sum 52e1cfba from 0,0
+sprite 20 size 17 17
+sprite 21 sum a80e1951 from 0,0
+sprite 22 size 1 1
+sprite 23 sum 52e1cfba from 0,0
+sprite 24 size 50 21
+sprite 25 sum 89b4a50d from 0,0
+sprite 26 size 16 16
+sprite 27 sum 52e1cfba from 0,0
+sprite 28 size 17 17
+sprite 29 sum 52e1cfba from 0,0
+sprite 30 size 1 1
+sprite 31 sum 52e1cfba from 0,0
+sprite 32 size 50 21
+sprite 33 sum 52e1cfba from 0,0
+sprite 34 size 16 16
+sprite 35 sum 52e1cfba from 0,0
+sprite 36 size 17 17
+sprite 37 sum c692293a from 0,0
+sprite 38 size 1 1
+sprite 39 sum 52e1cfba from 0,0
+sprite 40 size 50 21
+clipped sprite 1 sum 52e1cfba from 0,0
+clipped sprite 2 size 7 7
+clipped sprite 3 sum 52e1cfba from 0,0
+clipped sprite 4 size 7 7
+clipped sprite 5 sum 52e1cfba from 0,0
+clipped sprite 6 size 7 7
+clipped sprite 7 sum 52e1cfba from 0,0
+clipped sprite 8 size 7 7
+clipped sprite 9 sum 52e1cfba from 0,0
+clipped sprite 10 size 7 7
+clipped sprite 11 sum 52e1cfba from 0,0
+clipped sprite 12 size 7 7
+clipped sprite 13 sum 52e1cfba from 0,0
+clipped sprite 14 size 7 7
+clipped sprite 15 sum 52e1cfba from 0,0
+clipped sprite 16 size 7 7
+clipped sprite 17 sum 52e1cfba from 0,0
+clipped sprite 18 size 7 7
+clipped sprite 19 sum 52e1cfba from 0,0
+clipped sprite 20 size 7 7
+clipped sprite 21 sum 52e1cfba from 0,0
+clipped sprite 22 size 7 7
+clipped sprite 23 sum e63d9697 from 0,0
+clipped sprite 24 size 7 7
+clipped sprite 25 sum 52e1cfba from 0,0
+clipped sprite 26 size 7 7
+clipped sprite 27 sum 52e1cfba from 0,0
+clipped sprite 28 size 7 7
+clipped sprite 29 sum 52e1cfba from 0,0
+clipped sprite 30 size 7 7
+clipped sprite 31 sum 52e1cfba from 0,0
+clipped sprite 32 size 7 7
+clipped sprite 33 sum 52e1cfba from 0,0
+clipped sprite 34 size 7 7
+clipped sprite 35 sum 2445e781 from 0,0
+clipped sprite 36 size 7 7
+clipped sprite 37 sum 52e1cfba from 0,0
+clipped sprite 38 size 7 7
+clipped sprite 39 sum 52e1cfba from 0,0
+clipped sprite 40 size 7 7
+clipped sprite 41 sum 52e1cfba from 0,0
+clipped sprite 42 size 7 7
+clipped sprite 43 sum 52e1cfba from 0,0
+clipped sprite 44 size 7 7
+clipped sprite 45 sum 52e1cfba from 0,0
+clipped sprite 46 size 7 7
+clipped sprite 47 sum aeadae0b from 0,0
+clipped sprite 48 size 7 7
+clipped sprite 49 sum 52e1cfba from 0,0
+clipped sprite 50 size 7 7
+clipped sprite 51 sum 52e1cfba from 0,0
+clipped sprite 52 size 7 7
+clipped sprite 53 sum 52e1cfba from 0,0
+clipped sprite 54 size 7 7
+clipped sprite 55 sum 52e1cfba from 0,0
+clipped sprite 56 size 7 7
+clipped sprite 57 sum 52e1cfba from 0,0
+clipped sprite 58 size 7 7
+clipped sprite 59 sum 52e1cfba from 0,0
+clipped sprite 60 size 7 7
+clipped sprite 61 sum 52e1cfba from 0,0
+clipped sprite 62 size 7 7
+clipped sprite 63 sum 52e1cfba from 0,0
+clipped sprite 64 size 7 7
+clipped sprite 65 sum c626c20c from 0,0
+clipped sprite 66 size 7 7
+clipped sprite 67 sum 04cf854e from 0,0
+clipped sprite 68 size 7 7
+clipped sprite 69 sum 52e1cfba from 0,0
+clipped sprite 70 size 7 7
+clipped sprite 71 sum 709c83e3 from 0,0
+clipped sprite 72 size 7 7
+clipped sprite 73 sum d46140b7 from 0,0
+clipped sprite 74 size 7 7
+clipped sprite 75 sum 52e1cfba from 0,0
+clipped sprite 76 size 7 7
+clipped sprite 77 sum 52e1cfba from 0,0
+clipped sprite 78 size 7 7
+clipped sprite 79 sum 52e1cfba from 0,0
+clipped sprite 80 size 7 7
+clipped sprite 81 sum fd42377b from 0,0
+clipped sprite 82 size 7 7
+clipped sprite 83 sum 52e1cfba from 0,0
+clipped sprite 84 size 7 7
+clipped sprite 85 sum 52e1cfba from 0,0
+clipped sprite 86 size 7 7
+clipped sprite 87 sum 52e1cfba from 0,0
+clipped sprite 88 size 7 7
+clipped sprite 89 sum 52e1cfba from 0,0
+clipped sprite 90 size 7 7
+clipped sprite 91 sum 52e1cfba from 0,0
+clipped sprite 92 size 7 7
+clipped sprite 93 sum 52e1cfba from 0,0
+clipped sprite 94 size 7 7
+clipped sprite 95 sum 52e1cfba from 0,0
+clipped sprite 96 size 7 7
+clipped sprite 97 sum 52e1cfba from 0,0
+clipped sprite 98 size 7 7
+clipped sprite 99 sum 52e1cfba from 0,0
+clipped sprite 100 size 7 7
+clipped sprite 101 sum fc68c3a4 from 0,0
+clipped sprite 102 size 7 7
+clipped sprite 103 sum 52e1cfba from 0,0
+clipped sprite 104 size 7 7
+clipped sprite 105 sum 52e1cfba from 0,0
+clipped sprite 106 size 7 7
+clipped sprite 107 sum 52e1cfba from 0,0
+clipped sprite 108 size 7 7
+clipped sprite 109 sum 1baf128e from 0,0
+clipped sprite 110 size 7 7
+clipped sprite 111 sum 52e1cfba from 0,0
+clipped sprite 112 size 7 7
+clipped sprite 113 sum 52e1cfba from 0,0
+clipped sprite 114 size 7 7
+clipped sprite 115 sum 52e1cfba from 0,0
+clipped sprite 116 size 7 7
+clipped sprite 117 sum 52e1cfba from 0,0
+clipped sprite 118 size 7 7
+clipped sprite 119 sum 45c7104d from 0,0
+clipped sprite 120 size 7 7
+clipped sprite 121 sum 52e1cfba from 0,0
+clipped sprite 122 size 7 7
+clipped sprite 123 sum 52e1cfba from 0,0
+clipped sprite 124 size 7 7
+clipped sprite 125 sum 52e1cfba from 0,0
+clipped sprite 126 size 7 7
+clipped sprite 127 sum 52e1cfba from 0,0
+clipped sprite 128 size 7 7
+clipped sprite 129 sum 52e1cfba from 0,0
+clipped sprite 130 size 7 7
+clipped sprite 131 sum 52e1cfba from 0,0
+clipped sprite 132 size 7 7
+clipped sprite 133 sum 2fdae154 from 0,0
+clipped sprite 134 size 7 7
+clipped sprite 135 sum 52e1cfba from 0,0
+clipped sprite 136 size 7 7
+clipped sprite 137 sum 52e1cfba from 0,0
+clipped sprite 138 size 7 7
+clipped sprite 139 sum 52e1cfba from 0,0
+clipped sprite 140 size 7 7
+clipped sprite 141 sum 52e1cfba from 0,0
+clipped sprite 142 size 7 7
+clipped sprite 143 sum 52e1cfba from 0,0
+clipped sprite 144 size 7 7
+clipped sprite 145 sum 52e1cfba from 0,0
+clipped sprite 146 size 7 7
+clipped sprite 147 sum 86a2946f from 0,0
+clipped sprite 148 size 7 7
+clipped sprite 149 sum 52e1cfba from 0,0
+clipped sprite 150 size 7 7
+clipped sprite 151 sum 52e1cfba from 0,0
+clipped sprite 152 size 7 7
+clipped sprite 153 sum 52e1cfba from 0,0
+clipped sprite 154 size 7 7
+clipped sprite 155 sum 52e1cfba from 0,0
+clipped sprite 156 size 7 7
+clipped sprite 157 sum af215df6 from 0,0
+clipped sprite 158 size 7 7
+clipped sprite 159 sum 52e1cfba from 0,0
+clipped sprite 160 size 7 7
+clipped sprite 161 sum 52e1cfba from 0,0
+clipped sprite 162 size 7 7
+clipped sprite 163 sum 52e1cfba from 0,0
+clipped sprite 164 size 7 7
+clipped sprite 165 sum addffd26 from 0,0
+clipped sprite 166 size 7 7
+clipped sprite 167 sum 52e1cfba from 0,0
+clipped sprite 168 size 7 7
+clipped sprite 169 sum 52e1cfba from 0,0
+clipped sprite 170 size 7 7
+clipped sprite 171 sum 52e1cfba from 0,0
+clipped sprite 172 size 7 7
+clipped sprite 173 sum 52e1cfba from 0,0
+clipped sprite 174 size 7 7
+clipped sprite 175 sum 21b836da from 0,0
+clipped sprite 176 size 7 7
+clipped sprite 177 sum 52e1cfba from 0,0
+clipped sprite 178 size 7 7
+clipped sprite 179 sum 52e1cfba from 0,0
+clipped sprite 180 size 7 7
+clipped sprite 181 sum d6e9e616 from 0,0
+clipped sprite 182 size 7 7
+clipped sprite 183 sum 9392b1e0 from 0,0
+clipped sprite 184 size 7 7
+clipped sprite 185 sum 52e1cfba from 0,0
+clipped sprite 186 size 7 7
+clipped sprite 187 sum 52e1cfba from 0,0
+clipped sprite 188 size 7 7
+clipped sprite 189 sum 52e1cfba from 0,0
+clipped sprite 190 size 7 7
+clipped sprite 191 sum 52e1cfba from 0,0
+clipped sprite 192 size 7 7
+clipped sprite 193 sum 52e1cfba from 0,0
+clipped sprite 194 size 7 7
+clipped sprite 195 sum 52e1cfba from 0,0
+clipped sprite 196 size 7 7
+clipped sprite 197 sum 52e1cfba from 0,0
+clipped sprite 198 size 7 7
+clipped sprite 199 sum 3f38ad59 from 0,0
+clipped sprite 200 size 7 7
+clipped sprite 201 sum 52e1cfba from 0,0
+clipped sprite 202 size 7 7
+clipped sprite 203 sum 52e1cfba from 0,0
+clipped sprite 204 size 7 7
+clipped sprite 205 sum 52e1cfba from 0,0
+clipped sprite 206 size 7 7
+clipped sprite 207 sum bb13555a from 0,0
+clipped sprite 208 size 7 7
+clipped sprite 209 sum 52e1cfba from 0,0
+clipped sprite 210 size 7 7
+clipped sprite 211 sum 52e1cfba from 0,0
+clipped sprite 212 size 7 7
+clipped sprite 213 sum 52e1cfba from 0,0
+clipped sprite 214 size 7 7
+clipped sprite 215 sum 2f8a6d51 from 0,0
+clipped sprite 216 size 7 7
+clipped sprite 217 sum 52e1cfba from 0,0
+clipped sprite 218 size 7 7
+clipped sprite 219 sum 52e1cfba from 0,0
+clipped sprite 220 size 7 7
+clipped sprite 221 sum 52e1cfba from 0,0
+clipped sprite 222 size 7 7
+clipped sprite 223 sum 64d3ffbd from 0,0
+clipped sprite 224 size 7 7
+clipped sprite 225 sum 52e1cfba from 0,0
+clipped sprite 226 size 7 7
+clipped sprite 227 sum 52e1cfba from 0,0
+clipped sprite 228 size 7 7
+clipped sprite 229 sum 1f47d901 from 0,0
+clipped sprite 230 size 7 7
+clipped sprite 231 sum 52e1cfba from 0,0
+clipped sprite 232 size 7 7
+clipped sprite 233 sum 52e1cfba from 0,0
+clipped sprite 234 size 7 7
+clipped sprite 235 sum 52e1cfba from 0,0
+clipped sprite 236 size 7 7
+clipped sprite 237 sum 788a5442 from 0,0
+clipped sprite 238 size 7 7
+clipped sprite 239 sum 52e1cfba from 0,0
+clipped sprite 240 size 7 7
+clipped sprite 241 sum 52e1cfba from 0,0
+clipped sprite 242 size 7 7
+clipped sprite 243 sum 52e1cfba from 0,0
+clipped sprite 244 size 7 7
+clipped sprite 245 sum 52e1cfba from 0,0
+clipped sprite 246 size 7 7
+clipped sprite 247 sum 52e1cfba from 0,0
+clipped sprite 248 size 7 7
+clipped sprite 249 sum 0b2de854 from 0,0
+clipped sprite 250 size 7 7
+clipped sprite 251 sum 52e1cfba from 0,0
+clipped sprite 252 size 7 7
+clipped sprite 253 sum 52e1cfba from 0,0
+clipped sprite 254 size 7 7
+clipped sprite 255 sum 52e1cfba from 0,0
+clipped sprite 256 size 7 7
+clipped sprite 257 sum 52e1cfba from 0,0
+clipped sprite 258 size 7 7
+clipped sprite 259 sum cc7c789a from 0,0
+clipped sprite 260 size 7 7
+clipped sprite 261 sum 52e1cfba from 0,0
+clipped sprite 262 size 7 7
+clipped sprite 263 sum 52e1cfba from 0,0
+clipped sprite 264 size 7 7
+clipped sprite 265 sum 52e1cfba from 0,0
+clipped sprite 266 size 7 7
+clipped sprite 267 sum 52e1cfba from 0,0
+clipped sprite 268 size 7 7
+clipped sprite 269 sum 52e1cfba from 0,0
+clipped sprite 270 size 7 7
+clipped sprite 271 sum 52e1cfba from 0,0
+clipped sprite 272 size 7 7
+clipped sprite 273 sum 52e1cfba from 0,0
+clipped sprite 274 size 7 7
+clipped sprite 275 sum 52e1cfba from 0,0
+clipped sprite 276 size 7 7
+clipped sprite 277 sum 52e1cfba from 0,0
+clipped sprite 278 size 7 7
+clipped sprite 279 sum 52e1cfba from 0,0
+clipped sprite 280 size 7 7
+clipped sprite 281 sum 52e1cfba from 0,0
+clipped sprite 282 size 7 7
+clipped sprite 283 sum d83ab995 from 0,0
+clipped sprite 284 size 7 7
+clipped sprite 285 sum 52e1cfba from 0,0
+clipped sprite 286 size 7 7
+clipped sprite 287 sum 52e1cfba from 0,0
+clipped sprite 288 size 7 7
+clipped sprite 289 sum 52e1cfba from 0,0
+clipped sprite 290 size 7 7
+clipped sprite 291 sum 52e1cfba from 0,0
+clipped sprite 292 size 7 7
+clipped sprite 293 sum 52e1cfba from 0,0
+clipped sprite 294 size 7 7
+clipped sprite 295 sum 52e1cfba from 0,0
+clipped sprite 296 size 7 7
+clipped sprite 297 sum 52e1cfba from 0,0
+clipped sprite 298 size 7 7
+clipped sprite 299 sum 52e1cfba from 0,0
+clipped sprite 300 size 7 7
+clipped sprite 301 sum 52e1cfba from 0,0
+clipped sprite 302 size 7 7
+clipped sprite 303 sum 52e1cfba from 0,0
+clipped sprite 304 size 7 7
+clipped sprite 305 sum 52e1cfba from 0,0
+clipped sprite 306 size 7 7
+clipped sprite 307 sum 52e1cfba from 0,0
+clipped sprite 308 size 7 7
+clipped sprite 309 sum 52e1cfba from 0,0
+clipped sprite 310 size 7 7
+clipped sprite 311 sum 52e1cfba from 0,0
+clipped sprite 312 size 7 7
+clipped sprite 313 sum 52e1cfba from 0,0
+clipped sprite 314 size 7 7
+clipped sprite 315 sum 52e1cfba from 0,0
+clipped sprite 316 size 7 7
+clipped sprite 317 sum 52e1cfba from 0,0
+clipped sprite 318 size 7 7
+clipped sprite 319 sum 52e1cfba from 0,0
+clipped sprite 320 size 7 7
+clipped sprite 321 sum 52e1cfba from 0,0
+clipped sprite 322 size 7 7
+clipped sprite 323 sum 52e1cfba from 0,0
+clipped sprite 324 size 7 7
+clipped sprite 325 sum 52e1cfba from 0,0
+clipped sprite 326 size 7 7
+clipped sprite 327 sum 52e1cfba from 0,0
+clipped sprite 328 size 7 7
+clipped sprite 329 sum 1271a968 from 0,0
+clipped sprite 330 size 7 7
+clipped sprite 331 sum 52e1cfba from 0,0
+clipped sprite 332 size 7 7
+clipped sprite 333 sum 7ed94000 from 0,0
+clipped sprite 334 size 7 7
+clipped sprite 335 sum 52e1cfba from 0,0
+clipped sprite 336 size 7 7
+clipped sprite 337 sum 52e1cfba from 0,0
+clipped sprite 338 size 7 7
+clipped sprite 339 sum 52e1cfba from 0,0
+clipped sprite 340 size 7 7
+clipped sprite 341 sum b2c68fa2 from 0,0
+clipped sprite 342 size 7 7
+clipped sprite 343 sum 52e1cfba from 0,0
+clipped sprite 344 size 7 7
+clipped sprite 345 sum 52e1cfba from 0,0
+clipped sprite 346 size 7 7
+clipped sprite 347 sum d588cc62 from 0,0
+clipped sprite 348 size 7 7
+clipped sprite 349 sum 52e1cfba from 0,0
+clipped sprite 350 size 7 7
+clipped sprite 351 sum 33529cad from 0,0
+clipped sprite 352 size 7 7
+clipped sprite 353 sum 52e1cfba from 0,0
+clipped sprite 354 size 7 7
+clipped sprite 355 sum 52e1cfba from 0,0
+clipped sprite 356 size 7 7
+clipped sprite 357 sum 24659b28 from 0,0
+clipped sprite 358 size 7 7
+clipped sprite 359 sum 136d0455 from 0,0
+clipped sprite 360 size 7 7
+clipped sprite 361 sum 52e1cfba from 0,0
+clipped sprite 362 size 7 7
+clipped sprite 363 sum 52e1cfba from 0,0
+clipped sprite 364 size 7 7
+clipped sprite 365 sum 52e1cfba from 0,0
+clipped sprite 366 size 7 7
+clipped sprite 367 sum 52e1cfba from 0,0
+clipped sprite 368 size 7 7
+clipped sprite 369 sum 52e1cfba from 0,0
+clipped sprite 370 size 7 7
+clipped sprite 371 sum 52e1cfba from 0,0
+clipped sprite 372 size 7 7
+clipped sprite 373 sum 52e1cfba from 0,0
+clipped sprite 374 size 7 7
+clipped sprite 375 sum 52e1cfba from 0,0
+clipped sprite 376 size 7 7
+clipped sprite 377 sum 52e1cfba from 0,0
+clipped sprite 378 size 7 7
+clipped sprite 379 sum 52e1cfba from 0,0
+clipped sprite 380 size 7 7
+clipped sprite 381 sum 52e1cfba from 0,0
+clipped sprite 382 size 7 7
+clipped sprite 383 sum 52e1cfba from 0,0
+clipped sprite 384 size 7 7
+clipped sprite 385 sum 6eb2cb1c from 0,0
+clipped sprite 386 size 7 7
+clipped sprite 387 sum 52e1cfba from 0,0
+clipped sprite 388 size 7 7
+clipped sprite 389 sum 52e1cfba from 0,0
+clipped sprite 390 size 7 7
+clipped sprite 391 sum 52e1cfba from 0,0
+clipped sprite 392 size 7 7
+clipped sprite 393 sum 52e1cfba from 0,0
+clipped sprite 394 size 7 7
+clipped sprite 395 sum 52e1cfba from 0,0
+clipped sprite 396 size 7 7
+clipped sprite 397 sum 52e1cfba from 0,0
+clipped sprite 398 size 7 7
+clipped sprite 399 sum 52e1cfba from 0,0
+clipped sprite 400 size 7 7
+clipped sprite 401 sum 84e09b6a from 0,0
+clipped sprite 402 size 7 7
+clipped sprite 403 sum 3d678717 from 0,0
+clipped sprite 404 size 7 7
+clipped sprite 405 sum 08692e13 from 0,0
+clipped sprite 406 size 7 7
+clipped sprite 407 sum 52e1cfba from 0,0
+clipped sprite 408 size 7 7
+clipped sprite 409 sum dbc7406a from 0,0
+clipped sprite 410 size 7 7
+clipped sprite 411 sum 52e1cfba from 0,0
+clipped sprite 412 size 7 7
+clipped sprite 413 sum 52e1cfba from 0,0
+clipped sprite 414 size 7 7
+clipped sprite 415 sum 52e1cfba from 0,0
+clipped sprite 416 size 7 7
+clipped sprite 417 sum 52e1cfba from 0,0
+clipped sprite 418 size 7 7
+clipped sprite 419 sum 52e1cfba from 0,0
+clipped sprite 420 size 7 7
+clipped sprite 421 sum 46e1034f from 0,0
+clipped sprite 422 size 7 7
+clipped sprite 423 sum 52e1cfba from 0,0
+clipped sprite 424 size 7 7
+clipped sprite 425 sum 52e1cfba from 0,0
+clipped sprite 426 size 7 7
+clipped sprite 427 sum 52e1cfba from 0,0
+clipped sprite 428 size 7 7
+clipped sprite 429 sum 908f838b from 0,0
+clipped sprite 430 size 7 7
+clipped sprite 431 sum 52e1cfba from 0,0
+clipped sprite 432 size 7 7
+clipped sprite 433 sum 52e1cfba from 0,0
+clipped sprite 434 size 7 7
+clipped sprite 435 sum 52e1cfba from 0,0
+clipped sprite 436 size 7 7
+clipped sprite 437 sum 52e1cfba from 0,0
+clipped sprite 438 size 7 7
+clipped sprite 439 sum 52e1cfba from 0,0
+clipped sprite 440 size 7 7
+clipped sprite 441 sum 52e1cfba from 0,0
+clipped sprite 442 size 7 7
+clipped sprite 443 sum 52e1cfba from 0,0
+clipped sprite 444 size 7 7
+clipped sprite 445 sum 52e1cfba from 0,0
+clipped sprite 446 size 7 7
+clipped sprite 447 sum 52e1cfba from 0,0
+clipped sprite 448 size 7 7
+clipped sprite 449 sum 03cb79da from 0,0
+clipped sprite 450 size 7 7
+clipped sprite 451 sum 71a68fa3 from 0,0
+clipped sprite 452 size 7 7
+clipped sprite 453 sum 52e1cfba from 0,0
+clipped sprite 454 size 7 7
+clipped sprite 455 sum 52e1cfba from 0,0
+clipped sprite 456 size 7 7
+clipped sprite 457 sum 52e1cfba from 0,0
+clipped sprite 458 size 7 7
+clipped sprite 459 sum 52e1cfba from 0,0
+clipped sprite 460 size 7 7
+clipped sprite 461 sum 52e1cfba from 0,0
+clipped sprite 462 size 7 7
+clipped sprite 463 sum 9f2bd14a from 0,0
+clipped sprite 464 size 7 7
+clipped sprite 465 sum 52e1cfba from 0,0
+clipped sprite 466 size 7 7
+clipped sprite 467 sum 52e1cfba from 0,0
+clipped sprite 468 size 7 7
+clipped sprite 469 sum 52e1cfba from 0,0
+clipped sprite 470 size 7 7
+clipped sprite 471 sum 52e1cfba from 0,0
+clipped sprite 472 size 7 7
+clipped sprite 473 sum 52e1cfba from 0,0
+clipped sprite 474 size 7 7
+clipped sprite 475 sum 1e90e6d5 from 0,0
+clipped sprite 476 size 7 7
+clipped sprite 477 sum a614ebdb from 0,0
+clipped sprite 478 size 7 7
+clipped sprite 479 sum 52e1cfba from 0,0
+clipped sprite 480 size 7 7
+clipped sprite 481 sum 461bd0ca from 0,0
+clipped sprite 482 size 7 7
+clipped sprite 483 sum 7fa83a99 from 0,0
+clipped sprite 484 size 7 7
+clipped sprite 485 sum 52e1cfba from 0,0
+clipped sprite 486 size 7 7
+clipped sprite 487 sum 52e1cfba from 0,0
+clipped sprite 488 size 7 7
+clipped sprite 489 sum 0dc9a6ca from 0,0
+clipped sprite 490 size 7 7
+clipped sprite 491 sum 52e1cfba from 0,0
+clipped sprite 492 size 7 7
+clipped sprite 493 sum 52e1cfba from 0,0
+clipped sprite 494 size 7 7
+clipped sprite 495 sum 52e1cfba from 0,0
+clipped sprite 496 size 7 7
+clipped sprite 497 sum 52e1cfba from 0,0
+clipped sprite 498 size 7 7
+clipped sprite 499 sum 52e1cfba from 0,0
+clipped sprite 500 size 7 7
+clipped sprite 501 sum 52e1cfba from 0,0
+clipped sprite 502 size 7 7
+clipped sprite 503 sum 52e1cfba from 0,0
+clipped sprite 504 size 7 7
+clipped sprite 505 sum 52e1cfba from 0,0
+clipped sprite 506 size 7 7
+clipped sprite 507 sum 52e1cfba from 0,0
+clipped sprite 508 size 7 7
+clipped sprite 509 sum 52e1cfba from 0,0
+clipped sprite 510 size 7 7
+clipped sprite 511 sum 52e1cfba from 0,0
+clipped sprite 512 size 7 7
+clipped sprite 513 sum 52e1cfba from 0,0
+clipped sprite 514 size 7 7
+clipped sprite 515 sum 52e1cfba from 0,0
+clipped sprite 516 size 7 7
+clipped sprite 517 sum 497ae548 from 0,0
+clipped sprite 518 size 7 7
+clipped sprite 519 sum 031aaa12 from 0,0
+clipped sprite 520 size 7 7
+clipped sprite 521 sum 52e1cfba from 0,0
+clipped sprite 522 size 7 7
+clipped sprite 523 sum 52e1cfba from 0,0
+clipped sprite 524 size 7 7
+clipped sprite 525 sum 52e1cfba from 0,0
+clipped sprite 526 size 7 7
+clipped sprite 527 sum 52e1cfba from 0,0
+clipped sprite 528 size 7 7
+clipped sprite 529 sum 52e1cfba from 0,0
+clipped sprite 530 size 7 7
+clipped sprite 531 sum 52e1cfba from 0,0
+clipped sprite 532 size 7 7
+clipped sprite 533 sum 4d97d74d from 0,0
+clipped sprite 534 size 7 7
+clipped sprite 535 sum 52e1cfba from 0,0
+clipped sprite 536 size 7 7
+clipped sprite 537 sum 52e1cfba from 0,0
+clipped sprite 538 size 7 7
+clipped sprite 539 sum 52e1cfba from 0,0
+clipped sprite 540 size 7 7
+clipped sprite 541 sum 27649b45 from 0,0
+clipped sprite 542 size 7 7
+clipped sprite 543 sum 3488603c from 0,0
+clipped sprite 544 size 7 7
+clipped sprite 545 sum d20ad3a1 from 0,0
+clipped sprite 546 size 7 7
+clipped sprite 547 sum 52e1cfba from 0,0
+clipped sprite 548 size 7 7
+clipped sprite 549 sum 52e1cfba from 0,0
+clipped sprite 550 size 7 7
+clipped sprite 551 sum 52e1cfba from 0,0
+clipped sprite 552 size 7 7
+clipped sprite 553 sum 52e1cfba from 0,0
+clipped sprite 554 size 7 7
+clipped sprite 555 sum 52e1cfba from 0,0
+clipped sprite 556 size 7 7
+clipped sprite 557 sum 52e1cfba from 0,0
+clipped sprite 558 size 7 7
+clipped sprite 559 sum 52e1cfba from 0,0
+clipped sprite 560 size 7 7
+clipped sprite 561 sum 483343c7 from 0,0
+clipped sprite 562 size 7 7
+clipped sprite 563 sum 52e1cfba from 0,0
+clipped sprite 564 size 7 7
+clipped sprite 565 sum 52e1cfba from 0,0
+clipped sprite 566 size 7 7
+clipped sprite 567 sum 52e1cfba from 0,0
+clipped sprite 568 size 7 7
+clipped sprite 569 sum 52e1cfba from 0,0
+clipped sprite 570 size 7 7
+clipped sprite 571 sum 52e1cfba from 0,0
+clipped sprite 572 size 7 7
+clipped sprite 573 sum 52e1cfba from 0,0
+clipped sprite 574 size 7 7
+clipped sprite 575 sum 7cd6186c from 0,0
+clipped sprite 576 size 7 7
+clipped sprite 577 sum 52e1cfba from 0,0
+clipped sprite 578 size 7 7
+clipped sprite 579 sum 52e1cfba from 0,0
+clipped sprite 580 size 7 7
+clipped sprite 581 sum 448e5883 from 0,0
+clipped sprite 582 size 7 7
+clipped sprite 583 sum 52e1cfba from 0,0
+clipped sprite 584 size 7 7
+clipped sprite 585 sum 52e1cfba from 0,0
+clipped sprite 586 size 7 7
+clipped sprite 587 sum 33517bcd from 0,0
+clipped sprite 588 size 7 7
+clipped sprite 589 sum 52e1cfba from 0,0
+clipped sprite 590 size 7 7
+clipped sprite 591 sum 52e1cfba from 0,0
+clipped sprite 592 size 7 7
+clipped sprite 593 sum 274e223d from 0,0
+clipped sprite 594 size 7 7
+clipped sprite 595 sum 52e1cfba from 0,0
+clipped sprite 596 size 7 7
+clipped sprite 597 sum b9a6eba6 from 0,0
+clipped sprite 598 size 7 7
+clipped sprite 599 sum 52e1cfba from 0,0
+clipped sprite 600 size 7 7
+clipped sprite 601 sum 52e1cfba from 0,0
+clipped sprite 602 size 7 7
+clipped sprite 603 sum 52e1cfba from 0,0
+clipped sprite 604 size 7 7
+clipped sprite 605 sum 52e1cfba from 0,0
+clipped sprite 606 size 7 7
+clipped sprite 607 sum 52e1cfba from 0,0
+clipped sprite 608 size 7 7
+clipped sprite 609 sum c71a6a60 from 0,0
+clipped sprite 610 size 7 7
+clipped sprite 611 sum 52e1cfba from 0,0
+clipped sprite 612 size 7 7
+clipped sprite 613 sum 52e1cfba from 0,0
+clipped sprite 614 size 7 7
+clipped sprite 615 sum 6b6c90fb from 0,0
+clipped sprite 616 size 7 7
+clipped sprite 617 sum 52e1cfba from 0,0
+clipped sprite 618 size 7 7
+clipped sprite 619 sum 52e1cfba from 0,0
+clipped sprite 620 size 7 7
+clipped sprite 621 sum 52e1cfba from 0,0
+clipped sprite 622 size 7 7
+clipped sprite 623 sum 52e1cfba from 0,0
+clipped sprite 624 size 7 7
+clipped sprite 625 sum 52e1cfba from 0,0
+clipped sprite 626 size 7 7
+clipped sprite 627 sum 52e1cfba from 0,0
+clipped sprite 628 size 7 7
+clipped sprite 629 sum 52e1cfba from 0,0
+clipped sprite 630 size 7 7
+clipped sprite 631 sum 52e1cfba from 0,0
+clipped sprite 632 size 7 7
+clipped sprite 633 sum 52e1cfba from 0,0
+clipped sprite 634 size 7 7
+clipped sprite 635 sum 52e1cfba from 0,0
+clipped sprite 636 size 7 7
+clipped sprite 637 sum 52e1cfba from 0,0
+clipped sprite 638 size 7 7
+clipped sprite 639 sum 52e1cfba from 0,0
+clipped sprite 640 size 7 7
+clipped sprite 641 sum 52e1cfba from 0,0
+clipped sprite 642 size 7 7
+clipped sprite 643 sum 52e1cfba from 0,0
+clipped sprite 644 size 7 7
+clipped sprite 645 sum 52e1cfba from 0,0
+clipped sprite 646 size 7 7
+clipped sprite 647 sum 52e1cfba from 0,0
+clipped sprite 648 size 7 7
+clipped sprite 649 sum 52e1cfba from 0,0
+clipped sprite 650 size 7 7
+clipped sprite 651 sum 52e1cfba from 0,0
+clipped sprite 652 size 7 7
+clipped sprite 653 sum 52e1cfba from 0,0
+clipped sprite 654 size 7 7
+clipped sprite 655 sum 52e1cfba from 0,0
+clipped sprite 656 size 7 7
+clipped sprite 657 sum 52e1cfba from 0,0
+clipped sprite 658 size 7 7
+clipped sprite 659 sum 52e1cfba from 0,0
+clipped sprite 660 size 7 7
+clipped sprite 661 sum 52e1cfba from 0,0
+clipped sprite 662 size 7 7
+clipped sprite 663 sum 52e1cfba from 0,0
+clipped sprite 664 size 7 7
+clipped sprite 665 sum 52e1cfba from 0,0
+clipped sprite 666 size 7 7
+clipped sprite 667 sum 52e1cfba from 0,0
+clipped sprite 668 size 7 7
+clipped sprite 669 sum 52e1cfba from 0,0
+clipped sprite 670 size 7 7
+clipped sprite 671 sum 52e1cfba from 0,0
+clipped sprite 672 size 7 7
+clipped sprite 673 sum 52e1cfba from 0,0
+clipped sprite 674 size 7 7
+clipped sprite 675 sum 52e1cfba from 0,0
+clipped sprite 676 size 7 7
+clipped sprite 677 sum 52e1cfba from 0,0
+clipped sprite 678 size 7 7
+clipped sprite 679 sum 52e1cfba from 0,0
+clipped sprite 680 size 7 7
+clipped sprite 681 sum 52e1cfba from 0,0
+clipped sprite 682 size 7 7
+clipped sprite 683 sum 52e1cfba from 0,0
+clipped sprite 684 size 7 7
+clipped sprite 685 sum 52e1cfba from 0,0
+clipped sprite 686 size 7 7
+clipped sprite 687 sum 52e1cfba from 0,0
+clipped sprite 688 size 7 7
+clipped sprite 689 sum 52e1cfba from 0,0
+clipped sprite 690 size 7 7
+clipped sprite 691 sum 52e1cfba from 0,0
+clipped sprite 692 size 7 7
+clipped sprite 693 sum 52e1cfba from 0,0
+clipped sprite 694 size 7 7
+clipped sprite 695 sum 52e1cfba from 0,0
+clipped sprite 696 size 7 7
+clipped sprite 697 sum 52e1cfba from 0,0
+clipped sprite 698 size 7 7
+clipped sprite 699 sum 52e1cfba from 0,0
+clipped sprite 700 size 7 7
+clipped sprite 701 sum 52e1cfba from 0,0
+clipped sprite 702 size 7 7
+clipped sprite 703 sum 52e1cfba from 0,0
+clipped sprite 704 size 7 7
+clipped sprite 705 sum 52e1cfba from 0,0
+clipped sprite 706 size 7 7
+clipped sprite 707 sum 52e1cfba from 0,0
+clipped sprite 708 size 7 7
+clipped sprite 709 sum 52e1cfba from 0,0
+clipped sprite 710 size 7 7
+clipped sprite 711 sum 52e1cfba from 0,0
+clipped sprite 712 size 120 100
+clipped sprite 713 sum 52e1cfba from 0,0
+clipped sprite 714 size 20 20
+clipped sprite 715 sum 52e1cfba from 0,0
+clipped sprite 716 size 20 20
+clipped sprite 717 sum 52e1cfba from 0,0
+clipped sprite 718 size 32 20
+clipped sprite 719 sum 52e1cfba from 0,0
+clipped sprite 720 size 32 20
+clipped sprite 721 sum 52e1cfba from 0,0
+clipped sprite 722 size 32 20
+line 1 sum 1f81f5f6 from 0,0
+line 2 sum ee7c8bfb from 318,0
+line 3 sum 0000000f from 0,0
+line 4 sum 1e001e00 from 318,199
+line 5 sum e0842fc0 from 4,10
+line 6 sum e0842fc0 from 4,10
+line 7 sum fa3c251c from 8,50
+line 8 sum fa3c251c from 8,50
+line 9 sum 447670a4 from 10,10
+line 10 sum c3a270b4 from 60,10
+line 11 sum 6745d7e7 from 296,38
+line 12 sum 50567878 from 48,42
+line 13 sum 129cc1ab from 66,29
+line 14 sum 735107f8 from 266,51
+line 15 sum 08384747 from 212,5
+line 16 sum 9e790215 from 294,75
+line 17 sum 90aaf0f0 from 46,49
+line 18 sum c686fd3d from 276,42
+line 19 sum 964beaa6 from 268,100
+line 20 sum 2110663b from 210,34
+line 21 sum d96e9539 from 120,59
+line 22 sum 9fc307ac from 32,41
+line 23 sum 1461fbc7 from 12,43
+line 24 sum c4182f2b from 62,49
+line 25 sum ba933515 from 84,119
+line 26 sum 18cbc77f from 168,144
+line 27 sum dc20dcdd from 232,34
+line 28 sum 02cc83bc from 124,78
+line 29 sum 136a5e0a from 110,17
+line 30 sum 27bcbc9f from 118,159
+line 31 sum c28b67e5 from 66,9
+line 32 sum a126a4a8 from 254,61
+line 33 sum cd88a1ae from 40,96
+line 34 sum 67abe0f4 from 64,182
+line 35 sum 85743842 from 90,64
+line 36 sum 37f8d9db from 318,38
+line 37 sum 19f32d39 from 36,7
+line 38 sum 870764b9 from 312,72
+line 39 sum 94a0771e from 56,7
+line 40 sum 11885a52 from 106,85
+line 41 sum 75fc8d45 from 222,54
+line 42 sum ba9d9b9f from 286,119
+line 43 sum c5612b29 from 212,30
+line 44 sum 1696b629 from 262,138
+line 45 sum 37aedfe2 from 50,18
+line 46 sum e6715673 from 130,38
+line 47 sum 9c616080 from 46,37
+line 48 sum 25669a9a from 200,1
+line 49 sum bd917aeb from 262,25
+line 50 sum b182523d from 292,125
+line 51 sum 438e451f from 138,28
+line 52 sum 2f576f8d from 206,88
+line 53 sum 92f78d42 from 152,24
+line 54 sum e1050d3d from 72,84
+line 55 sum 637763d6 from 228,99
+line 56 sum 8c881e84 from 16,95
+line 57 sum f9e0ccdd from 202,58
+line 58 sum 98065ad5 from 170,115
+line 59 sum 7d4f8567 from 76,122
+line 60 sum 1af493fd from 212,22
+line 61 sum ad138ecd from 62,110
+line 62 sum 09c13bed from 142,114
+line 63 sum 9b5d6b10 from 64,73
+line 64 sum 099a8cf7 from 214,69
+line 65 sum 5e4157fd from 256,8
+line 66 sum 1012cdc7 from 48,81
+line 67 sum 19181ad7 from 242,72
+line 68 sum 01264c53 from 26,36
+line 69 sum 8b605a8e from 36,180
+line 70 sum 5e27acfd from 258,24
+line 71 offset 13775 13775
+line 72 sum 8296a143 from 294,103
+line 73 offset 5242 5242
+line 74 sum 98d50669 from 126,94
+line 75 offset 11332 11332
+line 76 sum 0369d934 from 220,42
+line 77 offset 1695 1695
+line 78 sum 0604e2a7 from 282,79
+line 79 offset 28598 28598
+line 80 sum 4712626e from 162,89
+line 81 offset 2265 2265
+line 82 sum bd9cf08e from 236,24
+line 83 offset 12946 12946
+line 84 sum cb457c58 from 182,163
+line 85 offset 11394 11394
+line 86 sum ccc33006 from 314,160
+line 87 offset 26885 26885
+line 88 sum bf7f9a43 from 216,92
+line 89 offset 27300 27300
+line 90 sum d548def4 from 204,91
+line 91 offset 12663 12663
+line 92 sum 7bb58655 from 224,103
+line 93 offset 28297 28297
+line 94 sum bd7e03a1 from 252,129
+line 95 offset 26343 26343
+line 96 sum c524bf21 from 294,96
+line 97 offset 3931 3931
+line 98 sum 06bb5050 from 242,18
+line 99 offset 15423 15423
+line 100 sum 165a955c from 200,88
+line 101 offset 23159 23159
+line 102 sum 8eb95f13 from 196,90
+line 103 offset 28164 28164
+line 104 sum 287380ca from 94,113
+line 105 offset 30917 30917
+line 106 sum cb6f96ce from 256,109
+line 107 offset 6461 6461
+line 108 sum 44f10b33 from 218,50
+line 109 offset 26280 26280
+line 110 sum e9f0b9ea from 298,86
+line 111 offset 0
+spans 1 sum 15883af3 from 216,42
+spans 2 sum bcce9a2d from 288,19
+spans 3 sum 8860cd6e from 304,58
+spans 4 sum a19bf4cb from 30,15
+spans 5 sum 2ce1bcd8 from 6,192
+spans 6 sum a3df44a5 from 288,134
+spans 7 sum 422331ba from 134,41
+spans 8 sum e3da1d0e from 232,185
+spans 9 sum d41297c3 from 144,22
+spans 10 sum d2dab56c from 0,104
+spans 11 sum a658ee6f from 46,183
+spans 12 sum 27a7545f from 126,45
+spans 13 sum 978aee04 from 0,93
+spans 14 sum e781387b from 18,91
+spans 15 sum 45ad96d5 from 162,47
+spans 16 sum dee7a4aa from 302,152
+spans 17 sum 8db88b60 from 232,163
+spans 18 sum bff5dfed from 236,159
+spans 19 sum 4c3da814 from 0,92
+spans 20 sum f18e1bf6 from 178,169
+spans 21 sum 20b44eb4 from 0,2
+spans 22 sum ab5b960d from 90,64
+spans 23 sum fe1da22c from 6,86
+spans 24 sum d8318bcf from 0,59
+spans 25 sum a908a652 from 28,65
+spans 26 sum 506ef1bc from 10,178
+spans 27 sum 87832afc from 140,185
+spans 28 sum 6f67e1c3 from 310,86
+spans 29 sum 44a5fcdf from 108,121
+spans 30 sum 086b627e from 240,61
+spans 31 sum 480a5e61 from 318,1
+spans 32 sum 00000000 from 0,200
+spans 33 sum 00000000 from 0,200
+spans 34 sum e3cd51ca from 130,43
+ticks 1 sum 4756d0e3 from 70,27
+ticks 2 sum 9696d2c3 from 70,26
+ticks 3 sum 9696d2c3 from 70,27
+ticks 4 sum b0d6d4a3 from 70,26
+ticks 5 sum b0d6d4a3 from 70,27
+ticks 6 sum 6116d683 from 70,26
+ticks 7 sum 6116d683 from 70,27
+ticks 8 sum 11f0bc25 from 68,26
+ticks 9 sum 11f0bc25 from 68,27
+ticks 10 sum 7430be05 from 70,26
+ticks 11 sum 7430be05 from 70,27
+ticks 12 sum 7f70bfe5 from 70,26
+ticks 13 sum 7f70bfe5 from 70,27
+ticks 14 sum b2b1a1c5 from 70,26
+ticks 15 sum b2b1a1c5 from 70,27
+ticks 16 sum 0cf3c3a5 from 70,26
+ticks 17 sum 0cf3c3a5 from 70,27
+ticks 18 sum b12a6587 from 70,26
+ticks 19 sum b12a6587 from 70,27
+ticks 20 sum 286c8767 from 70,26
+ticks 21 sum 286c8767 from 70,27
+ticks 22 sum b5ac8947 from 70,26
+ticks 23 sum b5ac8947 from 70,27
+ticks 24 sum ebec8b27 from 70,26
+ticks 25 sum ebec8b27 from 70,27
+ticks 26 sum 062c8d07 from 70,26
+ticks 27 sum 062c8d07 from 70,27
+ticks 28 sum 2cbd72a9 from 68,26
+ticks 29 sum 2cbd72a9 from 68,27
+ticks 30 sum 7d7d7489 from 70,26
+ticks 31 sum 7d7d7489 from 70,27
+ticks 32 sum a43d7669 from 70,26
+ticks 33 sum a43d7669 from 70,27
+ticks 34 sum 8dfd7849 from 70,26
+ticks 35 sum 8dfd7849 from 70,27
+ticks 36 sum 73b89a29 from 70,26
+ticks 37 sum 73b89a29 from 70,27
+ticks 38 sum ca613c0b from 70,26
+ticks 39 sum ca613c0b from 70,27
+ticks 40 sum 01205deb from 70,26
+ticks 41 sum 01205deb from 70,27
+ticks 42 sum c8e05fcb from 70,26
+ticks 43 sum c8e05fcb from 70,27
+ticks 44 sum 1ea341ab from 70,26
+ticks 45 sum 1ea341ab from 70,27
+ticks 46 sum 7762238b from 70,26
+ticks 47 sum 7762238b from 70,27
+ticks 48 sum 0f85292d from 68,26
+ticks 49 sum 0363438b from 68,27
+ticks 50 sum 5623456b from 70,26
+ticks 51 sum 7763438b from 70,27
+ticks 52 sum 9623456b from 70,26
+ticks 53 sum b763438b from 70,27
+ticks 54 sum ea23456b from 70,26
+ticks 55 sum cb63438b from 70,27
+ticks 56 sum 8a22656b from 70,26
+ticks 57 sum ab62638b from 70,27
+ticks 58 sum 9605056d from 70,26
+ticks 59 sum 7760238b from 70,27
+ticks 60 sum 9623456b from 70,26
+ticks 61 sum b763438b from 70,27
+ticks 62 sum 4223456b from 70,26
+ticks 63 sum 6363438b from 70,27
+ticks 64 sum 2223456b from 70,26
+ticks 65 sum 0363438b from 70,27
+ticks 66 sum 5622256b from 70,26
+ticks 67 sum 7762238b from 70,27
+ticks 68 sum 0f85292d from 68,26
+ticks 69 sum 0363438b from 68,27
+ticks 70 sum 5623456b from 70,26
+ticks 71 sum 7763438b from 70,27
+ticks 72 sum 9623456b from 70,26
+ticks 73 sum b763438b from 70,27
+ticks 74 sum ea23456b from 70,26
+ticks 75 sum cb63438b from 70,27
+ticks 76 sum 8a22656b from 70,26
+ticks 77 sum ab62638b from 70,27
+ticks 78 sum 9605056d from 70,26
+ticks 79 sum 7760238b from 70,27
+ticks 80 sum 9623456b from 70,26
+ticks 81 sum b763438b from 70,27
+ticks 82 sum 4223456b from 70,26
+ticks 83 sum 6363438b from 70,27
+ticks 84 sum 2223456b from 70,26
+ticks 85 sum 0363438b from 70,27
+ticks 86 sum 5622256b from 70,26
+ticks 87 sum 7762238b from 70,27
+ticks 88 sum 0f85292d from 68,26
+ticks 89 sum 0363438b from 68,27
+ticks 90 sum 5623456b from 70,26
+ticks 91 sum 7763438b from 70,27
+ticks 92 sum 9623456b from 70,26
+ticks 93 sum b763438b from 70,27
+ticks 94 sum ea23456b from 70,26
+ticks 95 sum cb63438b from 70,27
+ticks 96 sum 8a22656b from 70,26
+ticks 97 sum ab62638b from 70,27
+ticks 98 sum 9605056d from 70,26
+ticks 99 sum 7760238b from 70,27
+ticks 100 sum 9623456b from 70,26
+ticks 101 sum b763438b from 70,27
+ticks 102 sum 4223456b from 70,26
+ticks 103 sum 6363438b from 70,27
+ticks 104 sum 2223456b from 70,26
+ticks 105 sum 0363438b from 70,27
+ticks 106 sum 00000000 from 0,200
+ticks 107 sum 00000000 from 0,200
+ticks 108 sum 00000000 from 0,200
+ticks 109 sum 4f0be781 from 70,26
+ticks 110 sum 1e4be961 from 70,27
+ticks 111 sum 61cbed21 from 70,26
+ticks 112 sum f816cf03 from 70,27
+ticks 113 sum 9696d2c3 from 70,26
+ticks 114 sum b0d6d4a3 from 70,27
+ticks 115 sum 11f0bc25 from 68,26
+ticks 116 sum 7430be05 from 70,27
+ticks 117 sum b2b1a1c5 from 70,26
+ticks 118 sum 0cf3c3a5 from 70,27
+ticks 119 sum 286c8767 from 70,26
+ticks 120 sum b5ac8947 from 70,27
+ticks 121 sum 062c8d07 from 70,26
+ticks 122 sum 2cbd72a9 from 68,27
+ticks 123 sum a43d7669 from 70,26
+ticks 124 sum 8dfd7849 from 70,27
+ticks 125 sum ca613c0b from 70,26
+ticks 126 sum 01205deb from 70,27
+ticks 127 sum 1ea341ab from 70,26
+ticks 128 sum 7762238b from 70,27
+ticks 129 sum 5623456b from 70,26
+ticks 130 sum b763438b from 70,27
+ticks 131 sum 8a22656b from 70,26
+ticks 132 sum 7760238b from 70,27
+ticks 133 sum 4223456b from 70,26
+ticks 134 sum 0363438b from 70,27
+ticks 135 sum 0f85292d from 68,26
+ticks 136 sum 7763438b from 70,27
+ticks 137 sum ea23456b from 70,26
+ticks 138 sum ab62638b from 70,27
+ticks 139 sum 9623456b from 70,26
+ticks 140 sum 6363438b from 70,27
+ticks 141 sum 00000000 from 0,200
+ticks 142 sum 00000000 from 0,200
+ticks 143 sum 00000000 from 0,200
+ticks 144 sum 00000000 from 0,200
+ticks 145 sum 00000000 from 0,200
+ticks 146 sum 00000000 from 0,200
+ticks 147 sum 00000000 from 0,200
+ticks 148 sum 00000000 from 0,200
+ticks 149 sum 00000000 from 0,200
+ticks 150 sum 00000000 from 0,200
+ticks 151 sum 00000000 from 0,200
+ticks 152 sum 00000000 from 0,200
+ticks 153 sum 00000000 from 0,200
+ticks 154 sum 00000000 from 0,200
+ticks 155 sum 00000000 from 0,200
+ticks 156 sum 00000000 from 0,200
+ticks 157 sum 00000000 from 0,200
+ticks 158 sum 00000000 from 0,200
+ticks 159 sum 00000000 from 0,200
+ticks 160 sum 00000000 from 0,200
+ticks 161 sum 00000000 from 0,200
+ticks 162 sum 00000000 from 0,200
+ticks 163 sum 00000000 from 0,200
+ticks 164 sum 00000000 from 0,200
+ticks 165 sum 00000000 from 0,200
+ticks 166 sum 00000000 from 0,200
+ticks 167 sum 00000000 from 0,200
+ticks 168 sum 00000000 from 0,200
+ticks 169 sum 4aabe0f1 from 118,68
+ticks 170 sum 4aabe0f1 from 118,69
+ticks 171 sum 4b55e1e1 from 120,68
+ticks 172 sum 4b55e1e1 from 120,69
+ticks 173 sum 4957e2d1 from 120,68
+ticks 174 sum 4957e2d1 from 120,69
+ticks 175 sum 48a9e3c1 from 120,68
+ticks 176 sum 48a9e3c1 from 120,69
+ticks 177 sum 4d53e4b1 from 120,68
+ticks 178 sum 4d53e4b1 from 120,69
+ticks 179 sum 92aec5a3 from 118,68
+ticks 180 sum 92aec5a3 from 118,69
+ticks 181 sum 90acc693 from 120,68
+ticks 182 sum 90acc693 from 120,69
+ticks 183 sum 9152c783 from 120,68
+ticks 184 sum 9152c783 from 120,69
+ticks 185 sum 9b58c873 from 120,68
+ticks 186 sum 9b58c873 from 120,69
+ticks 187 sum 9aa6c963 from 120,68
+ticks 188 sum 9aa6c963 from 120,69
+ticks 189 sum faa0aa55 from 118,68
+ticks 190 sum faa0aa55 from 118,69
+ticks 191 sum fb5eab45 from 120,68
+ticks 192 sum fb5eab45 from 120,69
+ticks 193 sum fea4ac35 from 120,68
+ticks 194 sum fea4ac35 from 120,69
+ticks 195 sum ff5aad25 from 120,68
+ticks 196 sum ff5aad25 from 120,69
+ticks 197 sum fd58ae15 from 120,68
+ticks 198 sum fd58ae15 from 120,69
+ticks 199 sum 22a58f07 from 118,68
+ticks 200 sum fd58ae15 from 118,69
+ticks 201 sum fca6af05 from 120,68
+ticks 202 sum fd58ae15 from 120,69
+ticks 203 sum fca6af05 from 120,68
+ticks 204 sum fd58ae15 from 120,69
+ticks 205 sum fca6af05 from 120,68
+ticks 206 sum fd58ae15 from 120,69
+ticks 207 sum fca6af05 from 120,68
+ticks 208 sum fd58ae15 from 120,69
+ticks 209 sum 22a58f07 from 118,68
+ticks 210 sum fd58ae15 from 118,69
+ticks 211 sum fca6af05 from 120,68
+ticks 212 sum fd58ae15 from 120,69
+ticks 213 sum fca6af05 from 120,68
+ticks 214 sum fd58ae15 from 120,69
+ticks 215 sum fca6af05 from 120,68
+ticks 216 sum fd58ae15 from 120,69
+ticks 217 sum fca6af05 from 120,68
+ticks 218 sum fd58ae15 from 120,69
+ticks 219 sum 22a58f07 from 118,68
+ticks 220 sum fd58ae15 from 118,69
+ticks 221 sum fca6af05 from 120,68
+ticks 222 sum fd58ae15 from 120,69
+ticks 223 sum fca6af05 from 120,68
+ticks 224 sum fd58ae15 from 120,69
+ticks 225 sum fca6af05 from 120,68
+ticks 226 sum fd58ae15 from 120,69
+ticks 227 sum fca6af05 from 120,68
+ticks 228 sum fd58ae15 from 120,69
+ticks 229 sum 22a58f07 from 118,68
+ticks 230 sum fd58ae15 from 118,69
+ticks 231 sum fca6af05 from 120,68
+ticks 232 sum fd58ae15 from 120,69
+ticks 233 sum fca6af05 from 120,68
+ticks 234 sum fd58ae15 from 120,69
+ticks 235 sum fca6af05 from 120,68
+ticks 236 sum fd58ae15 from 120,69
+ticks 237 sum fca6af05 from 120,68
+ticks 238 sum fd58ae15 from 120,69
+ticks 239 sum 22a58f07 from 118,68
+ticks 240 sum fd58ae15 from 118,69
+ticks 241 sum fca6af05 from 120,68
+ticks 242 sum fd58ae15 from 120,69
+ticks 243 sum fca6af05 from 120,68
+ticks 244 sum fd58ae15 from 120,69
+ticks 245 sum fca6af05 from 120,68
+ticks 246 sum 00000000 from 0,200
+ticks 247 sum 00000000 from 0,200
+ticks 248 sum 00000000 from 0,200
+ticks 249 sum 00000000 from 0,200
+ticks 250 sum 00000000 from 0,200
+ticks 251 sum 00000000 from 0,200
+ticks 252 sum 00000000 from 0,200
+ticks 253 sum 00000000 from 0,200
+ticks 254 sum 00000000 from 0,200
+ticks 255 sum 00000000 from 0,200
+ticks 256 sum 00000000 from 0,200
+ticks 257 sum 00000000 from 0,200
+ticks 258 sum 00000000 from 0,200
+ticks 259 sum 00000000 from 0,200
+ticks 260 sum 00000000 from 0,200
+ticks 261 sum 00000000 from 0,200
+ticks 262 sum 4aabe0f1 from 118,68
+ticks 263 sum 4b55e1e1 from 120,69
+ticks 264 sum 48a9e3c1 from 120,68
+ticks 265 sum 4d53e4b1 from 120,69
+ticks 266 sum 90acc693 from 120,68
+ticks 267 sum 9152c783 from 120,69
+ticks 268 sum 9aa6c963 from 120,68
+ticks 269 sum faa0aa55 from 118,69
+ticks 270 sum fea4ac35 from 120,68
+ticks 271 sum ff5aad25 from 120,69
+ticks 272 sum 22a58f07 from 118,68
+ticks 273 sum fd58ae15 from 120,69
+ticks 274 sum fca6af05 from 120,68
+ticks 275 sum fd58ae15 from 120,69
+ticks 276 sum fca6af05 from 120,68
+ticks 277 sum fd58ae15 from 120,69
+ticks 278 sum fca6af05 from 120,68
+ticks 279 sum fd58ae15 from 118,69
+ticks 280 sum fca6af05 from 120,68
+ticks 281 sum 519de709 from 248,27
+ticks 282 sum 510be7f9 from 248,26
+ticks 283 sum 510be7f9 from 248,27
+ticks 284 sum 5ba9e8e9 from 248,26
+ticks 285 sum 5ba9e8e9 from 248,27
+ticks 286 sum 5a6fe9d9 from 248,26
+ticks 287 sum 5a6fe9d9 from 248,27
+ticks 288 sum 5b59db42 from 248,26
+ticks 289 sum 5b59db42 from 248,27
+ticks 290 sum 5e27dc32 from 248,26
+ticks 291 sum 5e27dc32 from 248,27
+ticks 292 sum 5f5ddd22 from 248,26
+ticks 293 sum 5f5ddd22 from 248,27
+ticks 294 sum 5dd3de12 from 248,26
+ticks 295 sum 5dd3de12 from 248,27
+ticks 296 sum 5ca1df02 from 248,26
+ticks 297 sum 5ca1df02 from 248,27
+ticks 298 sum a26ecff3 from 248,26
+ticks 299 sum a26ecff3 from 248,27
+ticks 300 sum b694d0e3 from 248,26
+ticks 301 sum b694d0e3 from 248,27
+ticks 302 sum b76ad1d3 from 248,26
+ticks 303 sum b76ad1d3 from 248,27
+ticks 304 sum b548d2c3 from 248,26
+ticks 305 sum b548d2c3 from 248,27
+ticks 306 sum b4f6d3b3 from 248,26
+ticks 307 sum b4f6d3b3 from 248,27
+ticks 308 sum 0e43c51c from 248,26
+ticks 309 sum 0e43c51c from 248,27
+ticks 310 sum 0cbdc60c from 248,26
+ticks 311 sum 0cbdc60c from 248,27
+ticks 312 sum 0cefc6fc from 248,26
+ticks 313 sum 0cefc6fc from 248,27
+ticks 314 sum 0d81c7ec from 248,26
+ticks 315 sum 0d81c7ec from 248,27
+ticks 316 sum 078bc8dc from 248,26
+ticks 317 sum 078bc8dc from 248,27
+ticks 318 sum bc14b9cd from 248,26
+ticks 319 sum bc14b9cd from 248,27
+ticks 320 sum be26babd from 248,26
+ticks 321 sum be26babd from 248,27
+ticks 322 sum bfe8bbad from 248,26
+ticks 323 sum bfe8bbad from 248,27
+ticks 324 sum ba72bc9d from 248,26
+ticks 325 sum ba72bc9d from 248,27
+ticks 326 sum bb8cbd8d from 248,26
+ticks 327 sum bb8cbd8d from 248,27
+ticks 328 sum 87caaef6 from 248,26
+ticks 329 sum bbacbd8d from 248,27
+ticks 330 sum b9e6be7d from 248,26
+ticks 331 sum bb6cbd8d from 248,27
+ticks 332 sum b91ebe7d from 248,26
+ticks 333 sum bb94bd8d from 248,27
+ticks 334 sum b98ebe7d from 248,26
+ticks 335 sum bb04bd8d from 248,27
+ticks 336 sum b906be7d from 248,26
+ticks 337 sum bb8cbd8d from 248,27
+ticks 338 sum 8764ae7e from 248,26
+ticks 339 sum bbecbd8d from 248,27
+ticks 340 sum b92ebe7d from 248,26
+ticks 341 sum bba4bd8d from 248,27
+ticks 342 sum b91ebe7d from 248,26
+ticks 343 sum bb94bd8d from 248,27
+ticks 344 sum b906be7d from 248,26
+ticks 345 sum bb8cbd8d from 248,27
+ticks 346 sum b906be7d from 248,26
+ticks 347 sum bb8cbd8d from 248,27
+ticks 348 sum 87caaef6 from 248,26
+ticks 349 sum bbacbd8d from 248,27
+ticks 350 sum b9e6be7d from 248,26
+ticks 351 sum bb6cbd8d from 248,27
+ticks 352 sum b91ebe7d from 248,26
+ticks 353 sum bb94bd8d from 248,27
+ticks 354 sum b98ebe7d from 248,26
+ticks 355 sum bb04bd8d from 248,27
+ticks 356 sum b906be7d from 248,26
+ticks 357 sum bb8cbd8d from 248,27
+ticks 358 sum 8764ae7e from 248,26
+ticks 359 sum bbecbd8d from 248,27
+ticks 360 sum b92ebe7d from 248,26
+ticks 361 sum bba4bd8d from 248,27
+ticks 362 sum b91ebe7d from 248,26
+ticks 363 sum bb94bd8d from 248,27
+ticks 364 sum b906be7d from 248,26
+ticks 365 sum bb8cbd8d from 248,27
+ticks 366 sum b906be7d from 248,26
+ticks 367 sum bb8cbd8d from 248,27
+ticks 368 sum 87caaef6 from 248,26
+ticks 369 sum bbacbd8d from 248,27
+ticks 370 sum b9e6be7d from 248,26
+ticks 371 sum bb6cbd8d from 248,27
+ticks 372 sum b91ebe7d from 248,26
+ticks 373 sum bb94bd8d from 248,27
+ticks 374 sum b98ebe7d from 248,26
+ticks 375 sum bb04bd8d from 248,27
+ticks 376 sum b906be7d from 248,26
+ticks 377 sum bb8cbd8d from 248,27
+ticks 378 sum 8764ae7e from 248,26
+ticks 379 sum bbecbd8d from 248,27
+ticks 380 sum b92ebe7d from 248,26
+ticks 381 sum bba4bd8d from 248,27
+ticks 382 sum b91ebe7d from 248,26
+ticks 383 sum bb94bd8d from 248,27
+ticks 384 sum b906be7d from 248,26
+ticks 385 sum bb8cbd8d from 248,27
+ticks 386 sum 00000000 from 0,200
+ticks 387 sum 00000000 from 0,200
+ticks 388 sum 00000000 from 0,200
+ticks 389 sum a9def258 from 248,26
+ticks 390 sum a864f348 from 248,27
+ticks 391 sum ac60f528 from 248,26
+ticks 392 sum 5027e619 from 248,27
+ticks 393 sum 510be7f9 from 248,26
+ticks 394 sum 5ba9e8e9 from 248,27
+ticks 395 sum 5b59db42 from 248,26
+ticks 396 sum 5e27dc32 from 248,27
+ticks 397 sum 5dd3de12 from 248,26
+ticks 398 sum 5ca1df02 from 248,27
+ticks 399 sum b694d0e3 from 248,26
+ticks 400 sum b76ad1d3 from 248,27
+ticks 401 sum b4f6d3b3 from 248,26
+ticks 402 sum 0e43c51c from 248,27
+ticks 403 sum 0cefc6fc from 248,26
+ticks 404 sum 0d81c7ec from 248,27
+ticks 405 sum bc14b9cd from 248,26
+ticks 406 sum be26babd from 248,27
+ticks 407 sum ba72bc9d from 248,26
+ticks 408 sum bb8cbd8d from 248,27
+ticks 409 sum b9e6be7d from 248,26
+ticks 410 sum bb94bd8d from 248,27
+ticks 411 sum b906be7d from 248,26
+ticks 412 sum bbecbd8d from 248,27
+ticks 413 sum b91ebe7d from 248,26
+ticks 414 sum bb8cbd8d from 248,27
+ticks 415 sum 87caaef6 from 248,26
+ticks 416 sum bb6cbd8d from 248,27
+ticks 417 sum b98ebe7d from 248,26
+ticks 418 sum bb8cbd8d from 248,27
+ticks 419 sum b92ebe7d from 248,26
+ticks 420 sum bb94bd8d from 248,27
+ticks 421 sum 00000000 from 0,200
+ticks 422 sum 00000000 from 0,200
+ticks 423 sum 00000000 from 0,200
+ticks 424 sum 00000000 from 0,200
+ticks 425 sum 00000000 from 0,200
+ticks 426 sum 00000000 from 0,200
+ticks 427 sum 00000000 from 0,200
+ticks 428 sum 00000000 from 0,200
+ticks 429 sum 00000000 from 0,200
+ticks 430 sum 00000000 from 0,200
+ticks 431 sum 00000000 from 0,200
+ticks 432 sum 00000000 from 0,200
+ticks 433 sum 00000000 from 0,200
+ticks 434 sum 00000000 from 0,200
+ticks 435 sum 00000000 from 0,200
+ticks 436 sum 00000000 from 0,200
+ticks 437 sum 00000000 from 0,200
+ticks 438 sum 00000000 from 0,200
+ticks 439 sum 00000000 from 0,200
+ticks 440 sum 00000000 from 0,200
+ticks 441 sum 00000000 from 0,200
+ticks 442 sum 00000000 from 0,200
+ticks 443 sum 00000000 from 0,200
+ticks 444 sum 00000000 from 0,200
+ticks 445 sum 00000000 from 0,200
+ticks 446 sum 00000000 from 0,200
+ticks 447 sum 00000000 from 0,200
+ticks 448 sum 00000000 from 0,200
+ticks 449 sum aaaaf0f0 from 200,68
+ticks 450 sum aaaaf0f0 from 200,69
+ticks 451 sum 4ab5e0f1 from 200,68
+ticks 452 sum 4ab5e0f1 from 200,69
+ticks 453 sum 6a95d0f2 from 200,68
+ticks 454 sum 6a95d0f2 from 200,69
+ticks 455 sum 8a8ac0f3 from 200,68
+ticks 456 sum 8a8ac0f3 from 200,69
+ticks 457 sum 2ad5b0f4 from 200,68
+ticks 458 sum 2ad5b0f4 from 200,69
+ticks 459 sum d52aa1e5 from 200,68
+ticks 460 sum d52aa1e5 from 200,69
+ticks 461 sum f50a91e6 from 200,68
+ticks 462 sum f50a91e6 from 200,69
+ticks 463 sum 151581e7 from 200,68
+ticks 464 sum 151581e7 from 200,69
+ticks 465 sum b5b571e8 from 200,68
+ticks 466 sum b5b571e8 from 200,69
+ticks 467 sum 55aa61e9 from 200,68
+ticks 468 sum 55aa61e9 from 200,69
+ticks 469 sum 55aa52da from 200,68
+ticks 470 sum 55aa52da from 200,69
+ticks 471 sum b5b542db from 200,68
+ticks 472 sum b5b542db from 200,69
+ticks 473 sum 15ea32dc from 200,68
+ticks 474 sum 15ea32dc from 200,69
+ticks 475 sum f5f522dd from 200,68
+ticks 476 sum f5f522dd from 200,69
+ticks 477 sum d5d512de from 200,68
+ticks 478 sum d5d512de from 200,69
+ticks 479 sum 2a2a03cf from 200,68
+ticks 480 sum d5d512de from 200,69
+ticks 481 sum 35ca02df from 200,68
+ticks 482 sum d5d512de from 200,69
+ticks 483 sum 35ca02df from 200,68
+ticks 484 sum d5d512de from 200,69
+ticks 485 sum 35ca02df from 200,68
+ticks 486 sum d5d512de from 200,69
+ticks 487 sum 35ca02df from 200,68
+ticks 488 sum d5d512de from 200,69
+ticks 489 sum 2a2a03cf from 200,68
+ticks 490 sum d5d512de from 200,69
+ticks 491 sum 35ca02df from 200,68
+ticks 492 sum d5d512de from 200,69
+ticks 493 sum 35ca02df from 200,68
+ticks 494 sum d5d512de from 200,69
+ticks 495 sum 35ca02df from 200,68
+ticks 496 sum d5d512de from 200,69
+ticks 497 sum 35ca02df from 200,68
+ticks 498 sum d5d512de from 200,69
+ticks 499 sum 2a2a03cf from 200,68
+ticks 500 sum d5d512de from 200,69
+ticks 501 sum 35ca02df from 200,68
+ticks 502 sum d5d512de from 200,69
+ticks 503 sum 35ca02df from 200,68
+ticks 504 sum d5d512de from 200,69
+ticks 505 sum 35ca02df from 200,68
+ticks 506 sum d5d512de from 200,69
+ticks 507 sum 35ca02df from 200,68
+ticks 508 sum d5d512de from 200,69
+ticks 509 sum 2a2a03cf from 200,68
+ticks 510 sum d5d512de from 200,69
+ticks 511 sum 35ca02df from 200,68
+ticks 512 sum d5d512de from 200,69
+ticks 513 sum 35ca02df from 200,68
+ticks 514 sum d5d512de from 200,69
+ticks 515 sum 35ca02df from 200,68
+ticks 516 sum d5d512de from 200,69
+ticks 517 sum 35ca02df from 200,68
+ticks 518 sum d5d512de from 200,69
+ticks 519 sum 2a2a03cf from 200,68
+ticks 520 sum d5d512de from 200,69
+ticks 521 sum 35ca02df from 200,68
+ticks 522 sum d5d512de from 200,69
+ticks 523 sum 35ca02df from 200,68
+ticks 524 sum d5d512de from 200,69
+ticks 525 sum 35ca02df from 200,68
+ticks 526 sum 00000000 from 0,200
+ticks 527 sum 00000000 from 0,200
+ticks 528 sum 00000000 from 0,200
+ticks 529 sum 00000000 from 0,200
+ticks 530 sum 00000000 from 0,200
+ticks 531 sum 00000000 from 0,200
+ticks 532 sum 00000000 from 0,200
+ticks 533 sum 00000000 from 0,200
+ticks 534 sum 00000000 from 0,200
+ticks 535 sum 00000000 from 0,200
+ticks 536 sum 00000000 from 0,200
+ticks 537 sum 00000000 from 0,200
+ticks 538 sum 00000000 from 0,200
+ticks 539 sum 00000000 from 0,200
+ticks 540 sum 00000000 from 0,200
+ticks 541 sum 00000000 from 0,200
+ticks 542 sum aaaaf0f0 from 200,68
+ticks 543 sum 4ab5e0f1 from 200,69
+ticks 544 sum 8a8ac0f3 from 200,68
+ticks 545 sum 2ad5b0f4 from 200,69
+ticks 546 sum f50a91e6 from 200,68
+ticks 547 sum 151581e7 from 200,69
+ticks 548 sum 55aa61e9 from 200,68
+ticks 549 sum 55aa52da from 200,69
+ticks 550 sum 15ea32dc from 200,68
+ticks 551 sum f5f522dd from 200,69
+ticks 552 sum 2a2a03cf from 200,68
+ticks 553 sum d5d512de from 200,69
+ticks 554 sum 35ca02df from 200,68
+ticks 555 sum d5d512de from 200,69
+ticks 556 sum 35ca02df from 200,68
+ticks 557 sum d5d512de from 200,69
+ticks 558 sum 35ca02df from 200,68
+ticks 559 sum d5d512de from 200,69
+ticks 560 sum 35ca02df from 200,68
+char width 1 5 2 4 7 6 8 8 2 3 3 6 6 3 4 2 8 8 3 6 6 7 6 6 6 6 6 2 3 5 5 5 6 8 8 6 7 8 6 6 8 8 2 6 6 6 8 8 8 6 8 6 6 6 6 6 8 8 8 8 4 8 4 6 8 2 6 6 5 6 6 4 6 6 2 3 6 2 8 6 6 6 6 5 6 4 6 6 8 6 6 6 4 2 4 5 8 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+char width 2 3 2 4 5 4 5 5 2 3 3 6 4 3 4 2 4 5 3 5 5 5 5 5 5 5 5 2 3 4 4 4 5 5 5 5 5 5 5 5 5 5 2 5 5 5 6 5 5 5 5 5 5 4 5 6 6 6 6 6 3 6 3 4 5 2 4 4 4 4 4 3 4 4 2 3 4 2 6 4 4 4 4 4 4 4 4 4 6 4 4 4 4 2 3 3 5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+char width 3 4 2 4 6 4 7 6 2 3 4 4 4 3 5 2 7 5 3 5 5 6 5 5 5 5 5 2 3 4 5 4 5 7 6 5 6 6 5 5 7 7 2 5 5 5 6 6 7 5 7 5 5 4 5 6 8 7 8 7 3 7 3 6 6 2 5 5 4 5 5 3 5 5 2 3 5 2 8 5 5 5 5 5 5 4 5 6 8 5 5 5 4 2 4 5 7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+char width 4 3 2 4 5 4 5 5 2 3 3 6 4 3 4 2 4 5 3 5 5 5 5 5 5 5 5 2 3 4 4 4 5 5 5 5 5 5 5 5 5 5 2 5 5 5 6 5 5 5 5 5 5 4 5 6 6 6 6 6 3 6 3 4 5 2 4 4 4 4 4 3 4 4 2 3 4 2 6 4 4 4 4 4 4 4 4 4 6 4 4 4 4 2 3 3 5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+text 1 sum 00000000 from 0,200
+text 2 x 105 color 3
+text 3 sum 00140006 from 100,50
+text 4 x 102 color 4
+text 5 sum 800ac003 from 100,50
+text 6 x 104 color 5
+text 7 sum fd84cb46 from 100,51
+text 8 x 107 color 6
+text 9 sum fa8287ea from 102,50
+text 10 x 106 color 7
+text 11 sum 9fad488b from 100,50
+text 12 x 108 color 8
+text 13 sum f59ceb47 from 102,50
+text 14 x 108 color 9
+text 15 sum 001e0005 from 100,50
+text 16 x 102 color 10
+text 17 sum 9d2cc58d from 100,50
+text 18 x 103 color 11
+text 19 sum 22140f06 from 100,50
+text 20 x 103 color 12
+text 21 sum 97115eb4 from 100,51
+text 22 x 106 color 13
+text 23 sum 160a254d from 102,51
+text 24 x 106 color 14
+text 25 sum 8888c3c3 from 100,56
+text 26 x 103 color 15
+text 27 sum be7f6040 from 100,53
+text 28 x 104 color 1
+text 29 sum fffc8000 from 100,56
+text 30 x 102 color 2
+text 31 sum 4f9a6951 from 106,50
+text 32 x 108 color 3
+text 33 sum a2c8e384 from 102,50
+text 34 x 108 color 4
+text 35 sum 4d7848c1 from 100,50
+text 36 x 103 color 5
+text 37 sum 449466c6 from 100,50
+text 38 x 106 color 6
+text 39 sum a210e627 from 100,50
+text 40 x 106 color 7
+text 41 sum f4fa8687 from 104,50
+text 42 x 107 color 8
+text 43 sum 282c1a2e from 100,50
+text 44 x 106 color 9
+text 45 sum 35b60b4f from 102,50
+text 46 x 106 color 10
+text 47 sum 6bb6584a from 100,50
+text 48 x 106 color 11
+text 49 sum 69758d93 from 100,50
+text 50 x 106 color 12
+text 51 sum c0b2aeae from 100,50
+text 52 x 106 color 13
+text 53 sum ffed0007 from 100,52
+text 54 x 102 color 14
+text 55 sum 9108c783 from 100,52
+text 56 x 103 color 15
+text 57 sum ff7a80c0 from 102,50
+text 58 x 105 color 1
+text 59 sum 01018181 from 100,52
+text 60 x 105 color 2
+text 61 sum 8b4741e2 from 100,50
+text 62 x 105 color 3
+text 63 sum ebdd0203 from 100,50
+text 64 x 106 color 4
+text 65 sum 0ca5adf7 from 102,50
+text 66 x 108 color 5
+text 67 sum c03af603 from 102,50
+text 68 x 108 color 6
+text 69 sum 3a07a7f0 from 100,50
+text 70 x 106 color 7
+text 71 sum c5a10709 from 102,50
+text 72 x 107 color 8
+text 73 sum 4015fff3 from 100,50
+text 74 x 108 color 9
+text 75 sum 0a762b57 from 100,50
+text 76 x 106 color 10
+text 77 sum 33c86857 from 100,50
+text 78 x 106 color 11
+text 79 sum 188a0ccf from 102,50
+text 80 x 108 color 12
+text 81 sum 34180dcc from 100,50
+text 82 x 108 color 13
+text 83 sum ffac8018 from 100,50
+text 84 x 102 color 14
+text 85 sum ae9d45ab from 104,50
+text 86 x 106 color 15
+text 87 sum 3af62082 from 100,50
+text 88 x 106 color 1
+text 89 sum bf76e0c3 from 100,50
+text 90 x 106 color 2
+text 91 sum a7937956 from 100,50
+text 92 x 108 color 3
+text 93 sum c680a1c8 from 100,50
+text 94 x 108 color 4
+text 95 sum e38f1c66 from 102,50
+text 96 x 108 color 5
+text 97 sum bf2cc48c from 100,50
+text 98 x 106 color 6
+text 99 sum d4593629 from 102,50
+text 100 x 108 color 7
+text 101 sum 0af38712 from 100,50
+text 102 x 106 color 8
+text 103 sum a800da2b from 100,50
+text 104 x 106 color 9
+text 105 sum 4289e3cb from 100,50
+text 106 x 106 color 10
+text 107 sum d0310436 from 100,50
+text 108 x 106 color 11
+text 109 sum fe0b490e from 100,50
+text 110 x 106 color 12
+text 111 sum aa76a36f from 100,50
+text 112 x 108 color 13
+text 113 sum 788e2a8d from 100,50
+text 114 x 108 color 14
+text 115 sum cf7a1437 from 100,50
+text 116 x 108 color 15
+text 117 sum 339a2151 from 100,50
+text 118 x 108 color 1
+text 119 sum 06240104 from 100,50
+text 120 x 104 color 2
+text 121 sum 43966951 from 100,50
+text 122 x 108 color 3
+text 123 sum 0c318205 from 100,50
+text 124 x 104 color 4
+text 125 sum aaa8f3c5 from 102,50
+text 126 x 106 color 5
+text 127 sum 872cd2a2 from 100,57
+text 128 x 108 color 6
+text 129 sum fff68003 from 100,50
+text 130 x 102 color 7
+text 131 sum fb8c860a from 100,52
+text 132 x 106 color 8
+text 133 sum 25fdb6d3 from 100,50
+text 134 x 106 color 9
+text 135 sum 1520078a from 100,52
+text 136 x 105 color 10
+text 137 sum ec76d84f from 104,50
+text 138 x 106 color 11
+text 139 sum 690a0d8f from 100,52
+text 140 x 106 color 12
+text 141 sum 96f69386 from 102,50
+text 142 x 104 color 13
+text 143 sum 646e4a93 from 100,52
+text 144 x 106 color 14
+text 145 sum 6e85e5bf from 100,50
+text 146 x 106 color 15
+text 147 sum 00058001 from 100,50
+text 148 x 102 color 1
+text 149 sum f5fc8300 from 100,50
+text 150 x 103 color 2
+text 151 sum 03080186 from 100,50
+text 152 x 106 color 3
+text 153 sum ffed0007 from 100,50
+text 154 x 102 color 4
+text 155 sum 5fe7d417 from 100,52
+text 156 x 108 color 5
+text 157 sum 93c6c249 from 100,52
+text 158 x 106 color 6
+text 159 sum 6dc85548 from 100,52
+text 160 x 106 color 7
+text 161 sum fb5a860f from 100,52
+text 162 x 106 color 8
+text 163 sum 449266cc from 100,52
+text 164 x 106 color 9
+text 165 sum 7d59c3cd from 100,52
+text 166 x 105 color 10
+text 167 sum afab0c6b from 100,52
+text 168 x 106 color 11
+text 169 sum 6c279204 from 100,51
+text 170 x 104 color 12
+text 171 sum f974b4f2 from 100,52
+text 172 x 106 color 13
+text 173 sum 1be78a8a from 100,52
+text 174 x 106 color 14
+text 175 sum 9c394d2b from 100,52
+text 176 x 108 color 15
+text 177 sum 8086c0c0 from 100,52
+text 178 x 106 color 1
+text 179 sum 009600c3 from 100,52
+text 180 x 106 color 2
+text 181 sum 02500363 from 100,52
+text 182 x 106 color 3
+text 183 sum 18140402 from 102,50
+text 184 x 104 color 4
+text 185 sum 7fcdc008 from 100,50
+text 186 x 102 color 5
+text 187 sum 9416c603 from 100,50
+text 188 x 104 color 6
+text 189 sum d4d4a2a2 from 100,53
+text 190 x 105 color 7
+text 191 sum ebf50e0f from 100,50
+text 192 x 108 color 8
+text 193 sum 4d42b55f from 4,0
+text 194 x 101 color 15
+text 195 sum cc38970c from 38,190
+text 196 x 104 color 15
+text 197 sum 949ed899 from 8,100
+text 198 sum 00000000 from 0,200
+text 199 x 8 color 9
+text 200 sum 00000000 from 0,200
+text 201 x 103 color 3
+text 202 sum ffe70004 from 100,50
+text 203 x 102 color 4
+text 204 sum 800ac003 from 100,50
+text 205 x 104 color 5
+text 206 sum 1dbf8b44 from 100,50
+text 207 x 105 color 6
+text 208 sum b2c2c8c8 from 100,50
+text 209 x 104 color 7
+text 210 sum 4e3c090a from 100,50
+text 211 x 105 color 8
+text 212 sum 487e0909 from 100,50
+text 213 x 105 color 9
+text 214 sum 001e0005 from 100,50
+text 215 x 102 color 10
+text 216 sum 62ce4588 from 100,50
+text 217 x 103 color 11
+text 218 sum 36140906 from 100,50
+text 219 x 103 color 12
+text 220 sum 97115eb4 from 100,50
+text 221 x 106 color 13
+text 222 sum bf294a85 from 100,51
+text 223 x 104 color 14
+text 224 sum 8888c3c3 from 100,54
+text 225 x 103 color 15
+text 226 sum be7f6040 from 100,52
+text 227 x 104 color 1
+text 228 sum fffc8000 from 100,54
+text 229 x 102 color 2
+text 230 sum 828b40c2 from 102,50
+text 231 x 104 color 3
+text 232 sum 15200384 from 100,50
+text 233 x 105 color 4
+text 234 sum 6a784641 from 100,50
+text 235 x 103 color 5
+text 236 sum 9004c606 from 100,50
+text 237 x 105 color 6
+text 238 sum c01d2706 from 100,50
+text 239 x 105 color 7
+text 240 sum 81d70904 from 102,50
+text 241 x 105 color 8
+text 242 sum 646e690c from 100,50
+text 243 x 105 color 9
+text 244 sum 574a48cb from 100,50
+text 245 x 105 color 10
+text 246 sum 8b8b4848 from 100,50
+text 247 x 105 color 11
+text 248 sum 9fc48c0a from 100,50
+text 249 x 105 color 12
+text 250 sum 3f642ea8 from 100,50
+text 251 x 105 color 13
+text 252 sum ffed0007 from 100,51
+text 253 x 102 color 14
+text 254 sum 9108c783 from 100,51
+text 255 x 103 color 15
+text 256 sum 03058080 from 102,50
+text 257 x 104 color 1
+text 258 sum f9fe8101 from 100,51
+text 259 x 104 color 2
+text 260 sum 450be181 from 100,50
+text 261 x 104 color 3
+text 262 sum 0d140382 from 100,50
+text 263 x 105 color 4
+text 264 sum eac6a5a5 from 100,50
+text 265 x 105 color 5
+text 266 sum 242d8607 from 100,50
+text 267 x 105 color 6
+text 268 sum 4026670b from 100,50
+text 269 x 105 color 7
+text 270 sum dbbf0608 from 100,50
+text 271 x 105 color 8
+text 272 sum 2f6b87ed from 100,50
+text 273 x 105 color 9
+text 274 sum b5074b50 from 100,50
+text 275 x 105 color 10
+text 276 sum 73c18850 from 100,50
+text 277 x 105 color 11
+text 278 sum 1e59890d from 100,50
+text 279 x 105 color 12
+text 280 sum 0e31eb71 from 100,50
+text 281 x 105 color 13
+text 282 sum ff9a8011 from 100,50
+text 283 x 102 color 14
+text 284 sum c7aeab45 from 102,50
+text 285 x 105 color 15
+text 286 sum faf88081 from 100,50
+text 287 x 105 color 1
+text 288 sum 7f73c0c2 from 100,50
+text 289 x 105 color 2
+text 290 sum 16781125 from 100,50
+text 291 x 106 color 3
+text 292 sum 1d198385 from 100,50
+text 293 x 105 color 4
+text 294 sum f5af0465 from 100,50
+text 295 x 105 color 5
+text 296 sum 16b203c9 from 100,50
+text 297 x 105 color 6
+text 298 sum 89e6e707 from 100,50
+text 299 x 105 color 7
+text 300 sum f5a7070c from 100,50
+text 301 x 105 color 8
+text 302 sum 642fe907 from 100,50
+text 303 x 105 color 9
+text 304 sum 54fdcc83 from 100,50
+text 305 x 104 color 10
+text 306 sum 5d92684c from 100,50
+text 307 x 105 color 11
+text 308 sum 7e560909 from 100,50
+text 309 x 106 color 12
+text 310 sum 27d584f3 from 100,50
+text 311 x 106 color 13
+text 312 sum 1b478a8a from 100,50
+text 313 x 106 color 14
+text 314 sum 4ec655aa from 100,50
+text 315 x 106 color 15
+text 316 sum fe2f0121 from 100,50
+text 317 x 106 color 1
+text 318 sum f9f08102 from 100,50
+text 319 x 103 color 2
+text 320 sum 96335121 from 100,50
+text 321 x 106 color 3
+text 322 sum e1f30502 from 100,50
+text 323 x 103 color 4
+text 324 sum aa7ee641 from 100,50
+text 325 x 104 color 5
+text 326 sum 666c4542 from 100,51
+text 327 x 105 color 6
+text 328 sum 7ffbc001 from 100,50
+text 329 x 102 color 7
+text 330 sum 18700408 from 100,51
+text 331 x 104 color 8
+text 332 sum 1b2f848d from 100,50
+text 333 x 104 color 9
+text 334 sum 1e158507 from 100,51
+text 335 x 104 color 10
+text 336 sum a2f5658c from 102,50
+text 337 x 104 color 11
+text 338 sum 367e0909 from 100,51
+text 339 x 104 color 12
+text 340 sum 172e068d from 100,50
+text 341 x 103 color 13
+text 342 sum 6de9c70f from 100,51
+text 343 x 104 color 14
+text 344 sum 488463d8 from 100,50
+text 345 x 104 color 15
+text 346 sum fff90001 from 100,51
+text 347 x 102 color 1
+text 348 sum 0c038200 from 100,51
+text 349 x 103 color 2
+text 350 sum 051d8184 from 100,50
+text 351 x 104 color 3
+text 352 sum 001e0005 from 100,50
+text 353 x 102 color 4
+text 354 sum 6151d1e7 from 100,51
+text 355 x 106 color 5
+text 356 sum 85534188 from 100,51
+text 357 x 104 color 6
+text 358 sum 890d4385 from 100,51
+text 359 x 104 color 7
+text 360 sum e7a7040c from 100,51
+text 361 x 104 color 8
+text 362 sum 2492248a from 100,51
+text 363 x 104 color 9
+text 364 sum 8f31428b from 100,51
+text 365 x 104 color 10
+text 366 sum b1b74848 from 100,51
+text 367 x 104 color 11
+text 368 sum 22278f04 from 100,50
+text 369 x 104 color 12
+text 370 sum 74c64350 from 100,51
+text 371 x 104 color 13
+text 372 sum 121b870a from 100,51
+text 373 x 104 color 14
+text 374 sum 0e97b5b3 from 100,51
+text 375 x 106 color 15
+text 376 sum 7cffc080 from 100,51
+text 377 x 104 color 1
+text 378 sum 830cc082 from 100,51
+text 379 x 104 color 2
+text 380 sum 4d826243 from 100,51
+text 381 x 104 color 3
+text 382 sum f5eb0302 from 102,50
+text 383 x 104 color 4
+text 384 sum 7fea4006 from 100,50
+text 385 x 102 color 5
+text 386 sum 1b0a0483 from 100,50
+text 387 x 103 color 6
+text 388 sum 8484c1c1 from 100,52
+text 389 x 103 color 7
+text 390 sum 2e2e0909 from 100,50
+text 391 x 105 color 8
+text 392 sum 04de25de from 4,0
+text 393 x 79 color 15
+text 394 sum a1281c24 from 26,190
+text 395 x 73 color 15
+text 396 sum 4b1890bd from 8,100
+text 397 sum 00000000 from 0,200
+text 398 x 8 color 9
+text 399 sum 00000000 from 0,200
+text 400 x 104 color 3
+text 401 sum 001e0005 from 100,50
+text 402 x 102 color 4
+text 403 sum 800ac003 from 100,50
+text 404 x 104 color 5
+text 405 sum 7ee64d85 from 100,50
+text 406 x 106 color 6
+text 407 sum 80faea87 from 100,50
+text 408 x 104 color 7
+text 409 sum bf1f8888 from 100,50
+text 410 x 107 color 8
+text 411 sum 997547eb from 100,50
+text 412 x 106 color 9
+text 413 sum 001e0005 from 100,50
+text 414 x 102 color 10
+text 415 sum 1d3a058b from 100,50
+text 416 x 103 color 11
+text 417 sum 28140c06 from 100,50
+text 418 x 104 color 12
+text 419 sum 8b1ee9d1 from 100,51
+text 420 x 104 color 13
+text 421 sum bf294a85 from 100,52
+text 422 x 104 color 14
+text 423 sum 8888c3c3 from 100,55
+text 424 x 103 color 15
+text 425 sum 40406060 from 100,53
+text 426 x 105 color 1
+text 427 sum fffc8000 from 100,55
+text 428 x 102 color 2
+text 429 sum 60605151 from 104,50
+text 430 x 107 color 3
+text 431 sum f7e90405 from 100,50
+text 432 x 105 color 4
+text 433 sum 91074781 from 100,50
+text 434 x 103 color 5
+text 435 sum 7b6246c5 from 100,50
+text 436 x 105 color 6
+text 437 sum f9c12626 from 100,50
+text 438 x 105 color 7
+text 439 sum 4c278a04 from 102,50
+text 440 x 106 color 8
+text 441 sum 98516a2c from 100,50
+text 442 x 105 color 9
+text 443 sum 57ddca0d from 100,50
+text 444 x 105 color 10
+text 445 sum 16a78dc5 from 100,50
+text 446 x 105 color 11
+text 447 sum 79398d8d from 100,50
+text 448 x 105 color 12
+text 449 sum b5db3048 from 100,50
+text 450 x 105 color 13
+text 451 sum ffed0007 from 100,52
+text 452 x 102 color 14
+text 453 sum 9108c783 from 100,52
+text 454 x 103 color 15
+text 455 sum 03058080 from 102,51
+text 456 x 104 color 1
+text 457 sum 01018181 from 100,52
+text 458 x 105 color 2
+text 459 sum 450be181 from 100,51
+text 460 x 104 color 3
+text 461 sum 0d140382 from 100,50
+text 462 x 105 color 4
+text 463 sum c2cea5a5 from 102,50
+text 464 x 107 color 5
+text 465 sum 3f600486 from 102,50
+text 466 x 106 color 6
+text 467 sum d97727ed from 100,50
+text 468 x 105 color 7
+text 469 sum fbc50607 from 102,50
+text 470 x 106 color 8
+text 471 sum 6087e6d0 from 100,50
+text 472 x 106 color 9
+text 473 sum b5e8cb52 from 100,50
+text 474 x 105 color 10
+text 475 sum f3c94853 from 100,50
+text 476 x 105 color 11
+text 477 sum bd954b4b from 102,50
+text 478 x 107 color 12
+text 479 sum d83104fa from 100,50
+text 480 x 107 color 13
+text 481 sum ff810015 from 100,50
+text 482 x 102 color 14
+text 483 sum a5eead25 from 102,50
+text 484 x 105 color 15
+text 485 sum 7b39c0a1 from 100,50
+text 486 x 105 color 1
+text 487 sum 7f7640c3 from 100,50
+text 488 x 105 color 2
+text 489 sum 09ae0126 from 100,50
+text 490 x 106 color 3
+text 491 sum fe770188 from 100,50
+text 492 x 106 color 4
+text 493 sum 4c686464 from 102,50
+text 494 x 107 color 5
+text 495 sum e94483ca from 100,50
+text 496 x 105 color 6
+text 497 sum 03f99706 from 102,50
+text 498 x 107 color 7
+text 499 sum bfa5080f from 100,50
+text 500 x 105 color 8
+text 501 sum 642fe907 from 100,50
+text 502 x 105 color 9
+text 503 sum a202cf03 from 100,50
+text 504 x 104 color 10
+text 505 sum 3d0a29af from 100,50
+text 506 x 105 color 11
+text 507 sum 81bc890a from 100,50
+text 508 x 106 color 12
+text 509 sum c59f3b6c from 100,50
+text 510 x 108 color 13
+text 511 sum f77f4c4c from 100,50
+text 512 x 107 color 14
+text 513 sum e93a1257 from 100,50
+text 514 x 108 color 15
+text 515 sum e5811141 from 100,50
+text 516 x 107 color 1
+text 517 sum f9f50103 from 100,50
+text 518 x 103 color 2
+text 519 sum 6c6c5151 from 100,50
+text 520 x 107 color 3
+text 521 sum ebf30602 from 100,50
+text 522 x 103 color 4
+text 523 sum 6aae53c5 from 102,50
+text 524 x 106 color 5
+text 525 sum 2625a545 from 102,50
+text 526 x 106 color 6
+text 527 sum fff68003 from 100,50
+text 528 x 102 color 7
+text 529 sum 8ffb0806 from 100,52
+text 530 x 105 color 8
+text 531 sum a0a2c6cf from 100,50
+text 532 x 105 color 9
+text 533 sum 1e158507 from 100,52
+text 534 x 104 color 10
+text 535 sum 29304dc8 from 102,50
+text 536 x 105 color 11
+text 537 sum efc48c0a from 100,52
+text 538 x 105 color 12
+text 539 sum 689e4690 from 100,50
+text 540 x 103 color 13
+text 541 sum 995c8fca from 100,52
+text 542 x 105 color 14
+text 543 sum 22226978 from 100,50
+text 544 x 105 color 15
+text 545 sum fff90001 from 100,51
+text 546 x 102 color 1
+text 547 sum f0fc8280 from 100,50
+text 548 x 103 color 2
+text 549 sum 6c664245 from 100,50
+text 550 x 105 color 3
+text 551 sum 00140006 from 100,50
+text 552 x 102 color 4
+text 553 sum a7a96b76 from 100,52
+text 554 x 108 color 5
+text 555 sum 9a88c3c6 from 100,52
+text 556 x 105 color 6
+text 557 sum 8d914545 from 100,52
+text 558 x 105 color 7
+text 559 sum 2438060c from 100,52
+text 560 x 105 color 8
+text 561 sum 123bca26 from 100,52
+text 562 x 105 color 9
+text 563 sum 82b143cb from 100,52
+text 564 x 105 color 10
+text 565 sum 47c3ab09 from 100,52
+text 566 x 105 color 11
+text 567 sum 22278f04 from 100,51
+text 568 x 104 color 12
+text 569 sum a35169cb from 100,52
+text 570 x 105 color 13
+text 571 sum 2967854a from 100,52
+text 572 x 106 color 14
+text 573 sum 8f19469b from 100,52
+text 574 x 108 color 15
+text 575 sum 8084c0c0 from 100,52
+text 576 x 105 color 1
+text 577 sum 8686c1c1 from 100,52
+text 578 x 105 color 2
+text 579 sum 37fda302 from 100,52
+text 580 x 105 color 3
+text 581 sum f5eb0302 from 102,50
+text 582 x 104 color 4
+text 583 sum 00118007 from 100,50
+text 584 x 102 color 5
+text 585 sum 9b16c483 from 100,50
+text 586 x 104 color 6
+text 587 sum d4d4a2a2 from 100,53
+text 588 x 105 color 7
+text 589 sum 23238a8a from 100,50
+text 590 x 107 color 8
+text 591 sum 0f2425ce from 4,0
+text 592 x 88 color 15
+text 593 sum 82581ab8 from 32,190
+text 594 x 91 color 15
+text 595 sum 4832abc1 from 8,100
+text 596 sum 00000000 from 0,200
+text 597 x 8 color 9
+text 598 sum 00000000 from 0,200
+text 599 x 103 color 3
+text 600 sum ffe70004 from 100,50
+text 601 x 102 color 4
+text 602 sum 800ac003 from 100,50
+text 603 x 104 color 5
+text 604 sum 1dbf8b44 from 100,50
+text 605 x 105 color 6
+text 606 sum b2c2c8c8 from 100,50
+text 607 x 104 color 7
+text 608 sum 4e3c090a from 100,50
+text 609 x 105 color 8
+text 610 sum 487e0909 from 100,50
+text 611 x 105 color 9
+text 612 sum 001e0005 from 100,50
+text 613 x 102 color 10
+text 614 sum 62ce4588 from 100,50
+text 615 x 103 color 11
+text 616 sum 36140906 from 100,50
+text 617 x 103 color 12
+text 618 sum 97115eb4 from 100,50
+text 619 x 106 color 13
+text 620 sum bf294a85 from 100,51
+text 621 x 104 color 14
+text 622 sum 8888c3c3 from 100,54
+text 623 x 103 color 15
+text 624 sum be7f6040 from 100,52
+text 625 x 104 color 1
+text 626 sum fffc8000 from 100,54
+text 627 x 102 color 2
+text 628 sum 828b40c2 from 102,50
+text 629 x 104 color 3
+text 630 sum 0f0c0486 from 100,50
+text 631 x 105 color 4
+text 632 sum 6a784641 from 100,50
+text 633 x 103 color 5
+text 634 sum 816b4788 from 100,50
+text 635 x 105 color 6
+text 636 sum 012229a6 from 100,50
+text 637 x 105 color 7
+text 638 sum 1a1a0707 from 100,50
+text 639 x 105 color 8
+text 640 sum 6bee6b4c from 100,50
+text 641 x 105 color 9
+text 642 sum 14784c90 from 100,50
+text 643 x 105 color 10
+text 644 sum 00278b05 from 100,50
+text 645 x 105 color 11
+text 646 sum 9f6d9093 from 100,50
+text 647 x 105 color 12
+text 648 sum 2127f1f1 from 100,50
+text 649 x 105 color 13
+text 650 sum ffed0007 from 100,51
+text 651 x 102 color 14
+text 652 sum 9108c783 from 100,51
+text 653 x 103 color 15
+text 654 sum 03058080 from 102,50
+text 655 x 104 color 1
+text 656 sum f9fe8101 from 100,51
+text 657 x 104 color 2
+text 658 sum 450be181 from 100,50
+text 659 x 104 color 3
+text 660 sum f8eb0482 from 100,50
+text 661 x 105 color 4
+text 662 sum 18f026e8 from 100,50
+text 663 x 105 color 5
+text 664 sum 10b206c9 from 100,50
+text 665 x 105 color 6
+text 666 sum 02a668cb from 100,50
+text 667 x 105 color 7
+text 668 sum 0418060c from 100,50
+text 669 x 105 color 8
+text 670 sum 2f6b87ed from 100,50
+text 671 x 105 color 9
+text 672 sum b5074b50 from 100,50
+text 673 x 105 color 10
+text 674 sum 73c18850 from 100,50
+text 675 x 105 color 11
+text 676 sum 386d8c13 from 100,50
+text 677 x 105 color 12
+text 678 sum 0e31eb71 from 100,50
+text 679 x 105 color 13
+text 680 sum ff9a8011 from 100,50
+text 681 x 102 color 14
+text 682 sum 61806d29 from 102,50
+text 683 x 105 color 15
+text 684 sum bd7960c1 from 100,50
+text 685 x 105 color 1
+text 686 sum 7f73c0c2 from 100,50
+text 687 x 105 color 2
+text 688 sum 9624d125 from 100,50
+text 689 x 106 color 3
+text 690 sum 1d198385 from 100,50
+text 691 x 105 color 4
+text 692 sum 0cdf85a7 from 100,50
+text 693 x 105 color 5
+text 694 sum fa4d0549 from 100,50
+text 695 x 105 color 6
+text 696 sum 8ce967eb from 100,50
+text 697 x 105 color 7
+text 698 sum 8fa7080c from 100,50
+text 699 x 105 color 8
+text 700 sum 6bee6b4c from 100,50
+text 701 x 105 color 9
+text 702 sum 54fdcc83 from 100,50
+text 703 x 104 color 10
+text 704 sum 290a29af from 100,50
+text 705 x 105 color 11
+text 706 sum 7e560909 from 100,50
+text 707 x 106 color 12
+text 708 sum f87f34f9 from 100,50
+text 709 x 106 color 13
+text 710 sum 1b478a8a from 100,50
+text 711 x 106 color 14
+text 712 sum 0e07b5b3 from 100,50
+text 713 x 106 color 15
+text 714 sum fe2f0121 from 100,50
+text 715 x 106 color 1
+text 716 sum f9f08102 from 100,50
+text 717 x 103 color 2
+text 718 sum 96335121 from 100,50
+text 719 x 106 color 3
+text 720 sum e1f30502 from 100,50
+text 721 x 103 color 4
+text 722 sum aa7ee641 from 100,50
+text 723 x 104 color 5
+text 724 sum 666c4542 from 100,51
+text 725 x 105 color 6
+text 726 sum 7ffbc001 from 100,50
+text 727 x 102 color 7
+text 728 sum e7f7040c from 100,51
+text 729 x 104 color 8
+text 730 sum 9b6cc48f from 100,50
+text 731 x 104 color 9
+text 732 sum e1e0850c from 100,51
+text 733 x 104 color 10
+text 734 sum 5d6be591 from 102,50
+text 735 x 104 color 11
+text 736 sum 36d78910 from 100,51
+text 737 x 104 color 12
+text 738 sum 689e4690 from 100,50
+text 739 x 103 color 13
+text 740 sum 9270c716 from 100,51
+text 741 x 104 color 14
+text 742 sum 889943da from 100,50
+text 743 x 104 color 15
+text 744 sum fff90001 from 100,51
+text 745 x 102 color 1
+text 746 sum 0c038200 from 100,51
+text 747 x 103 color 2
+text 748 sum 051d8184 from 100,50
+text 749 x 104 color 3
+text 750 sum 001e0005 from 100,50
+text 751 x 102 color 4
+text 752 sum 7ef3c1e8 from 100,51
+text 753 x 106 color 5
+text 754 sum 051e0189 from 100,51
+text 755 x 104 color 6
+text 756 sum 0933838a from 100,51
+text 757 x 104 color 7
+text 758 sum 1804040e from 100,51
+text 759 x 104 color 8
+text 760 sum 24c5a48e from 100,51
+text 761 x 104 color 9
+text 762 sum 8f31428b from 100,51
+text 763 x 104 color 10
+text 764 sum 71d0684c from 100,51
+text 765 x 104 color 11
+text 766 sum 22278f04 from 100,50
+text 767 x 104 color 12
+text 768 sum f42a8353 from 100,51
+text 769 x 104 color 13
+text 770 sum 121b870a from 100,51
+text 771 x 104 color 14
+text 772 sum aefb45ba from 100,51
+text 773 x 106 color 15
+text 774 sum 7cffc080 from 100,51
+text 775 x 104 color 1
+text 776 sum 83014083 from 100,51
+text 777 x 104 color 2
+text 778 sum 4d826243 from 100,51
+text 779 x 104 color 3
+text 780 sum f5eb0302 from 102,50
+text 781 x 104 color 4
+text 782 sum 7fea4006 from 100,50
+text 783 x 102 color 5
+text 784 sum 1b0a0483 from 100,50
+text 785 x 103 color 6
+text 786 sum 8484c1c1 from 100,52
+text 787 x 103 color 7
+text 788 sum 2e2e0909 from 100,50
+text 789 x 105 color 8
+text 790 sum c9151372 from 2,0
+text 791 x 79 color 15
+text 792 sum cfe8a933 from 26,190
+text 793 x 73 color 15
+text 794 sum 0718abef from 8,100
+text 795 sum 00000000 from 0,200
+text 796 x 8 color 9
+text 797 sum 00000000 from 0,200
+text 798 x 104 color 3
+text 799 sum 00000000 from 0,200
+text 800 x 104 color 4
+text 801 sum de1aa505 from 100,50
+text 802 x 104 color 5
+text 803 sum 142b8604 from 100,51
+text 804 x 104 color 6
+text 805 sum 09158383 from 102,50
+text 806 x 104 color 7
+text 807 sum e7ed0403 from 100,51
+text 808 x 104 color 8
+text 809 sum 4d906243 from 102,51
+text 810 x 104 color 9
+text 811 sum 8016c003 from 102,50
+text 812 x 104 color 10
+text 813 sum 00000000 from 0,200
+text 814 x 104 color 11
+text 815 sum 0a120303 from 100,51
+text 816 x 104 color 12
+text 817 sum 68abc689 from 100,51
+text 818 x 104 color 13
+text 819 sum 890ac381 from 100,53
+text 820 x 104 color 14
+text 821 sum 00000000 from 0,200
+text 822 x 104 color 15
+text 823 sum 81814040 from 100,52
+text 824 x 104 color 1
+text 825 sum fcff0080 from 100,54
+text 826 x 104 color 2
+text 827 sum 4a1e6303 from 100,50
+text 828 x 104 color 3
+text 829 sum f3fa8207 from 100,50
+text 830 x 104 color 4
+text 831 sum ea7f0640 from 100,50
+text 832 x 104 color 5
+text 833 sum 1b260489 from 100,50
+text 834 x 104 color 6
+text 835 sum a04ce547 from 100,50
+text 836 x 104 color 7
+text 837 sum 0c32020b from 100,50
+text 838 x 104 color 8
+text 839 sum 16c586cd from 100,50
+text 840 x 104 color 9
+text 841 sum 9edf4510 from 100,50
+text 842 x 104 color 10
+text 843 sum 3a278b05 from 100,50
+text 844 x 104 color 11
+text 845 sum 363b8916 from 100,50
+text 846 x 104 color 12
+text 847 sum 57b1e691 from 100,50
+text 848 x 104 color 13
+text 849 sum edff0700 from 100,51
+text 850 x 104 color 14
+text 851 sum 9108c783 from 100,51
+text 852 x 104 color 15
+text 853 sum be7d6040 from 102,52
+text 854 x 104 color 1
+text 855 sum 83034080 from 100,52
+text 856 x 104 color 2
+text 857 sum 428260c0 from 100,50
+text 858 x 104 color 3
+text 859 sum 060e0101 from 102,51
+text 860 x 104 color 4
+text 861 sum 089b83c2 from 102,51
+text 862 x 104 color 5
+text 863 sum 8a1d430b from 100,50
+text 864 x 104 color 6
+text 865 sum 9f89454c from 100,50
+text 866 x 104 color 7
+text 867 sum e7e7040c from 100,50
+text 868 x 104 color 8
+text 869 sum 249fa48e from 100,50
+text 870 x 104 color 9
+text 871 sum 91874790 from 100,50
+text 872 x 104 color 10
+text 873 sum dd15258f from 100,50
+text 874 x 104 color 11
+text 875 sum 144d8613 from 100,50
+text 876 x 104 color 12
+text 877 sum b4676358 from 100,50
+text 878 x 104 color 13
+text 879 sum 651b918a from 100,50
+text 880 x 104 color 14
+text 881 sum 51a1e790 from 100,50
+text 882 x 104 color 15
+text 883 sum 8184c041 from 100,50
+text 884 x 104 color 1
+text 885 sum 830cc082 from 100,50
+text 886 x 104 color 2
+text 887 sum c28ea0c5 from 100,50
+text 888 x 104 color 3
+text 889 sum 06220107 from 100,50
+text 890 x 104 color 4
+text 891 sum 4f366289 from 100,50
+text 892 x 104 color 5
+text 893 sum 8a16c309 from 100,50
+text 894 x 104 color 6
+text 895 sum 8925438c from 100,50
+text 896 x 104 color 7
+text 897 sum 1824040e from 100,50
+text 898 x 104 color 8
+text 899 sum 16c586cd from 100,50
+text 900 x 104 color 9
+text 901 sum 54fdcc83 from 100,50
+text 902 x 104 color 10
+text 903 sum 31bfa2d4 from 100,50
+text 904 x 104 color 11
+text 905 sum 0a3c0312 from 100,50
+text 906 x 104 color 12
+text 907 sum a8e76698 from 100,50
+text 908 x 104 color 13
+text 909 sum 09660395 from 100,50
+text 910 x 104 color 14
+text 911 sum 7b3feb50 from 100,50
+text 912 x 104 color 15
+text 913 sum c28120c1 from 100,50
+text 914 x 104 color 1
+text 915 sum 00000000 from 0,200
+text 916 x 104 color 2
+text 917 sum 8504c180 from 100,51
+text 918 x 104 color 3
+text 919 sum 06078100 from 100,51
+text 920 x 104 color 4
+text 921 sum 878d4141 from 102,53
+text 922 x 104 color 5
+text 923 sum 00000000 from 0,200
+text 924 x 104 color 6
+text 925 sum 523a6704 from 102,50
+text 926 x 104 color 7
+text 927 sum ffe30002 from 102,52
+text 928 x 104 color 8
+text 929 sum 7bbdeb47 from 100,50
+text 930 x 104 color 9
+text 931 sum 9e16c503 from 102,52
+text 932 x 104 color 10
+text 933 sum 8e62e846 from 100,52
+text 934 x 104 color 11
+text 935 sum 143f8604 from 102,52
+text 936 x 104 color 12
+text 937 sum 0ba38346 from 102,51
+text 938 x 104 color 13
+text 939 sum 92354705 from 102,52
+text 940 x 104 color 14
+text 941 sum aed932cd from 100,50
+text 942 x 104 color 15
+text 943 sum 3ffe2000 from 102,52
+text 944 x 104 color 1
+text 945 sum 00000000 from 0,200
+text 946 x 104 color 2
+text 947 sum 3763a3c2 from 100,50
+text 948 x 104 color 3
+text 949 sum fff88000 from 102,50
+text 950 x 104 color 4
+text 951 sum 089803c5 from 100,52
+text 952 x 104 color 5
+text 953 sum 9b1ac483 from 100,52
+text 954 x 104 color 6
+text 955 sum c91aa382 from 102,52
+text 956 x 104 color 7
+text 957 sum 14260605 from 100,52
+text 958 x 104 color 8
+text 959 sum d694a6c5 from 100,52
+text 960 x 104 color 9
+text 961 sum 11220785 from 100,52
+text 962 x 104 color 10
+text 963 sum 314622c4 from 102,52
+text 964 x 104 color 11
+text 965 sum 0a098301 from 100,52
+text 966 x 104 color 12
+text 967 sum f4eb29c8 from 100,52
+text 968 x 104 color 13
+text 969 sum bf354a85 from 100,52
+text 970 x 104 color 14
+text 971 sum fb9d2b4d from 100,52
+text 972 x 104 color 15
+text 973 sum 81834040 from 100,52
+text 974 x 104 color 1
+text 975 sum 8504c180 from 100,52
+text 976 x 104 color 2
+text 977 sum 45026180 from 100,52
+text 978 x 104 color 3
+text 979 sum f3f68201 from 102,52
+text 980 x 104 color 4
+text 981 sum 00000000 from 0,200
+text 982 x 104 color 5
+text 983 sum 00000000 from 0,200
+text 984 x 104 color 6
+text 985 sum c49aa1c2 from 102,52
+text 986 x 104 color 7
+text 987 sum 00000000 from 0,200
+text 988 x 104 color 8
+text 989 sum 254d2fa8 from 2,0
+text 990 x 87 color 15
+text 991 sum 0bcb2a33 from 8,192
+text 992 x 75 color 15
+text 993 sum 89145db7 from 8,100
+text 994 sum 00000000 from 0,200
+text 995 x 8 color 9
+clipped text 1 sum 00000000 from 0,200
+clipped text 2 sum b48e48c6 from 208,5
+clipped text 3 sum 00000000 from 0,200
+clipped text 4 sum c024cc35 from 222,40
+clipped text 5 sum 00000000 from 0,200
+clipped text 6 sum 7260a638 from 208,5
+clipped text 7 sum 00000000 from 0,200
+clipped text 8 sum dd6b3686 from 224,40
+clipped text 9 sum 00000000 from 0,200
+clipped text 10 sum fc482463 from 210,5
+clipped text 11 sum 00000000 from 0,200
+clipped text 12 sum 0c11e61a from 224,40
+clipped text 13 sum 00000000 from 0,200
+clipped text 14 sum d458531c from 210,5
+clipped text 15 sum 00000000 from 0,200
+clipped text 16 sum ebed1b43 from 226,40
+clipped text 17 sum 00000000 from 0,200
+clipped text 18 sum d82b9231 from 212,5
+clipped text 19 sum 00000000 from 0,200
+clipped text 20 sum ea0b730d from 226,40
+clipped text 21 sum 00000000 from 0,200
+clipped text 22 sum 8744298e from 212,5
+clipped text 23 sum 00000000 from 0,200
+clipped text 24 sum f0ae8da1 from 228,40
+clipped text 25 sum 03e20258 from 90,5
+clipped text 26 sum 4a1ac918 from 214,5
+clipped text 27 sum d0173800 from 78,40
+clipped text 28 sum 9906b986 from 228,40
+clipped text 29 sum e2b758f2 from 90,5
+clipped text 30 sum aeca14c7 from 214,5
+clipped text 31 sum dbc92a38 from 78,40
+clipped text 32 sum 7d0fc6d0 from 230,40
+clipped text 33 sum b658f384 from 90,5
+clipped text 34 sum 8302648c from 216,5
+clipped text 35 sum 81f3542a from 78,40
+clipped text 36 sum 20805cc3 from 230,40
+clipped text 37 sum 5846847b from 90,5
+clipped text 38 sum ba0d8a63 from 216,5
+clipped text 39 sum d9811554 from 78,40
+clipped text 40 sum bbdf6368 from 232,40
+clipped text 41 sum 41727c1a from 90,5
+clipped text 42 sum e78e3246 from 218,5
+clipped text 43 sum b9937015 from 78,40
+clipped text 44 sum 7c43ae61 from 232,40
+clipped text 45 sum 8c551b26 from 90,5
+clipped text 46 sum 306ec531 from 218,5
+clipped text 47 sum 52d834f0 from 78,40
+clipped text 48 sum d8b731b4 from 234,40
+clipped text 49 sum ae532f76 from 90,5
+clipped text 50 sum dca5b919 from 220,5
+clipped text 51 sum e04ad434 from 78,40
+clipped text 52 sum 9a1ad714 from 234,40
+clipped text 53 sum 4a817598 from 90,5
+clipped text 54 sum 45a49935 from 220,5
+clipped text 55 sum 81631a94 from 78,40
+clipped text 56 sum 1ba60ac5 from 236,40
+clipped text 57 sum 82771a13 from 90,5
+clipped text 58 sum 1ec078c3 from 222,5
+clipped text 59 sum 347e6a1a from 80,40
+clipped text 60 sum 7b5c62ee from 236,40
+clipped text 61 sum 834013bb from 90,5
+clipped text 62 sum c051c33a from 222,5
+clipped text 63 sum 7faa1b4a from 80,40
+clipped text 64 sum b27b7762 from 238,40
+clipped text 65 sum a5d07f62 from 90,5
+clipped text 66 sum 1997fc5d from 224,5
+clipped text 67 sum 847d431b from 82,40
+clipped text 68 sum db8f3154 from 238,40
+clipped text 69 sum 753e61d9 from 90,5
+clipped text 70 sum 9752ddd6 from 224,5
+clipped text 71 sum 41a00d73 from 82,40
+clipped text 72 sum c9ed2a1c from 240,40
+clipped text 73 sum dab23fb1 from 92,5
+clipped text 74 sum 2d5a16ad from 226,5
+clipped text 75 sum c766a18d from 84,40
+clipped text 76 sum f1ed0e1c from 236,42
+clipped text 77 sum 14e7b0ec from 92,5
+clipped text 78 sum da3b6d0b from 226,5
+clipped text 79 sum 4cd386b9 from 84,40
+clipped text 80 sum f1f10e0e from 238,42
+clipped text 81 sum e5039fd8 from 94,5
+clipped text 82 sum 3ba20b4f from 228,5
+clipped text 83 sum 66ebd0c6 from 86,40
+clipped text 84 sum fff1070e from 238,42
+clipped text 85 sum a40b5876 from 94,5
+clipped text 86 sum 22000f00 from 228,5
+clipped text 87 sum ca6ac35c from 86,40
+clipped text 88 sum 05fa0700 from 240,42
+clipped text 89 sum 00000000 from 0,200
+clipped text 90 sum 58936a77 from 256,79
+clipped text 91 sum 00000000 from 0,200
+clipped text 92 sum f7fd73f5 from 100,91
+clipped text 93 sum 00000000 from 0,200
+clipped text 94 sum c9ed2a1c from 240,88
+clipped text 95 sum 00000000 from 0,200
+clipped text 96 sum 58936a77 from 256,80
+clipped text 97 sum 00000000 from 0,200
+clipped text 98 sum f7fd73f5 from 100,92
+clipped text 99 sum 00000000 from 0,200
+clipped text 100 sum c9ed2a1c from 240,89
+clipped text 101 sum 00000000 from 0,200
+clipped text 102 sum 58936a77 from 256,81
+clipped text 103 sum 00000000 from 0,200
+clipped text 104 sum f7fd73f5 from 100,93
+clipped text 105 sum 00000000 from 0,200
+clipped text 106 sum c9ed2a1c from 240,90
+clipped text 107 sum 39ef8a66 from 50,26
+clipped text 108 sum 58936a77 from 256,82
+clipped text 109 sum 9200a32f from 102,68
+clipped text 110 sum f7fd73f5 from 100,94
+clipped text 111 sum a638cd28 from 80,20
+clipped text 112 sum c9ed2a1c from 240,91
+clipped text 113 sum 45f55271 from 50,26
+clipped text 114 sum c3699c54 from 256,83
+clipped text 115 sum d27d4533 from 102,68
+clipped text 116 sum cd44d0c5 from 100,95
+clipped text 117 sum 4e87d188 from 82,20
+clipped text 118 sum c7e3231c from 240,92
+clipped text 119 sum 57dde366 from 48,26
+clipped text 120 sum 950991f5 from 256,84
+clipped text 121 sum 7df4aafa from 100,68
+clipped text 122 sum 994b2ec2 from 100,96
+clipped text 123 sum 613b97b1 from 80,20
+clipped text 124 sum c7e3231c from 240,93
+clipped text 125 sum 13e48c0a from 48,26
+clipped text 126 sum a6ccd4c1 from 256,85
+clipped text 127 sum 9dfb0d02 from 100,68
+clipped text 128 sum 3e97c8fa from 100,97
+clipped text 129 sum 6cb79cf1 from 82,20
+clipped text 130 sum 05fa0700 from 240,94
+clipped text 131 sum b13e15e8 from 48,26
+clipped text 132 sum a06cce22 from 256,86
+clipped text 133 sum f7fd73f5 from 100,68
+clipped text 134 sum f57166f3 from 100,98
+clipped text 135 sum 347e6a1a from 80,20
+clipped text 136 sum 05fa0700 from 240,95
+clipped text 137 sum b13e15e8 from 48,27
+clipped text 138 sum 00000000 from 0,200
+clipped text 139 sum f7fd73f5 from 100,69
+clipped text 140 sum 00000000 from 0,200
+clipped text 141 sum 347e6a1a from 80,21
+clipped text 142 sum 00000000 from 0,200
+clipped text 143 sum b13e15e8 from 48,28
+clipped text 144 sum 00000000 from 0,200
+clipped text 145 sum f7fd73f5 from 100,70
+clipped text 146 sum 00000000 from 0,200
+clipped text 147 sum 347e6a1a from 80,22
+clipped text 148 sum 00000000 from 0,200
+clipped text 149 sum b13e15e8 from 48,29
+clipped text 150 sum 00000000 from 0,200
+clipped text 151 sum f7fd73f5 from 100,71
+clipped text 152 sum 00000000 from 0,200
+clipped text 153 sum 347e6a1a from 80,23
+clipped text 154 sum 00000000 from 0,200
+clipped text 155 sum b13e15e8 from 48,30
+clipped text 156 sum 00000000 from 0,200
+clipped text 157 sum f7fd73f5 from 100,72
+clipped text 158 sum 00000000 from 0,200
+clipped text 159 sum 347e6a1a from 80,24
+clipped text 160 sum 00000000 from 0,200
+clipped text 161 sum b13e15e8 from 48,31
+clipped text 162 sum 00000000 from 0,200
+clipped text 163 sum f7fd73f5 from 100,73
+clipped text 164 sum 00000000 from 0,200
+clipped text 165 sum 347e6a1a from 80,25
+clipped text 166 sum 00000000 from 0,200
+clipped text 167 sum b13e15e8 from 48,32
+clipped text 168 sum 00000000 from 0,200
+clipped text 169 sum f7fd73f5 from 100,74
+clipped text 170 sum 00000000 from 0,200
+clipped text 171 sum 347e6a1a from 80,26
+clipped text 172 sum 00000000 from 0,200
+clipped text 173 sum 00000000 from 0,200
+clipped text 174 sum b48e48c6 from 208,5
+clipped text 175 sum 00000000 from 0,200
+clipped text 176 sum c024cc35 from 222,40
+clipped text 177 sum 00000000 from 0,200
+clipped text 178 sum 7260a638 from 208,5
+clipped text 179 sum 00000000 from 0,200
+clipped text 180 sum dd6b3686 from 224,40
+clipped text 181 sum 00000000 from 0,200
+clipped text 182 sum fc482463 from 210,5
+clipped text 183 sum 00000000 from 0,200
+clipped text 184 sum 0c11e61a from 224,40
+clipped text 185 sum 00000000 from 0,200
+clipped text 186 sum d458531c from 210,5
+clipped text 187 sum 00000000 from 0,200
+clipped text 188 sum ebed1b43 from 226,40
+clipped text 189 sum 00000000 from 0,200
+clipped text 190 sum d82b9231 from 212,5
+clipped text 191 sum 00000000 from 0,200
+clipped text 192 sum ea0b730d from 226,40
+clipped text 193 sum 00000000 from 0,200
+clipped text 194 sum 8744298e from 212,5
+clipped text 195 sum 00000000 from 0,200
+clipped text 196 sum f0ae8da1 from 228,40
+clipped text 197 sum 03e20258 from 90,5
+clipped text 198 sum 4a1ac918 from 214,5
+clipped text 199 sum d0173800 from 78,40
+clipped text 200 sum 9906b986 from 228,40
+clipped text 201 sum e2b758f2 from 90,5
+clipped text 202 sum aeca14c7 from 214,5
+clipped text 203 sum dbc92a38 from 78,40
+clipped text 204 sum 7d0fc6d0 from 230,40
+clipped text 205 sum b658f384 from 90,5
+clipped text 206 sum 8302648c from 216,5
+clipped text 207 sum 81f3542a from 78,40
+clipped text 208 sum 20805cc3 from 230,40
+clipped text 209 sum 5846847b from 90,5
+clipped text 210 sum ba0d8a63 from 216,5
+clipped text 211 sum d9811554 from 78,40
+clipped text 212 sum bbdf6368 from 232,40
+clipped text 213 sum 41727c1a from 90,5
+clipped text 214 sum e78e3246 from 218,5
+clipped text 215 sum b9937015 from 78,40
+clipped text 216 sum 7c43ae61 from 232,40
+clipped text 217 sum 8c551b26 from 90,5
+clipped text 218 sum 306ec531 from 218,5
+clipped text 219 sum 52d834f0 from 78,40
+clipped text 220 sum d8b731b4 from 234,40
+clipped text 221 sum ae532f76 from 90,5
+clipped text 222 sum dca5b919 from 220,5
+clipped text 223 sum e04ad434 from 78,40
+clipped text 224 sum 9a1ad714 from 234,40
+clipped text 225 sum 4a817598 from 90,5
+clipped text 226 sum 45a49935 from 220,5
+clipped text 227 sum 81631a94 from 78,40
+clipped text 228 sum 1ba60ac5 from 236,40
+clipped text 229 sum 82771a13 from 90,5
+clipped text 230 sum 1ec078c3 from 222,5
+clipped text 231 sum 347e6a1a from 80,40
+clipped text 232 sum 7b5c62ee from 236,40
+clipped text 233 sum 834013bb from 90,5
+clipped text 234 sum c051c33a from 222,5
+clipped text 235 sum 7faa1b4a from 80,40
+clipped text 236 sum b27b7762 from 238,40
+clipped text 237 sum a5d07f62 from 90,5
+clipped text 238 sum 1997fc5d from 224,5
+clipped text 239 sum 847d431b from 82,40
+clipped text 240 sum db8f3154 from 238,40
+clipped text 241 sum 753e61d9 from 90,5
+clipped text 242 sum 9752ddd6 from 224,5
+clipped text 243 sum 41a00d73 from 82,40
+clipped text 244 sum c9ed2a1c from 240,40
+clipped text 245 sum dab23fb1 from 92,5
+clipped text 246 sum 2d5a16ad from 226,5
+clipped text 247 sum c766a18d from 84,40
+clipped text 248 sum f1ed0e1c from 236,42
+clipped text 249 sum 14e7b0ec from 92,5
+clipped text 250 sum da3b6d0b from 226,5
+clipped text 251 sum 4cd386b9 from 84,40
+clipped text 252 sum f1f10e0e from 238,42
+clipped text 253 sum e5039fd8 from 94,5
+clipped text 254 sum 3ba20b4f from 228,5
+clipped text 255 sum 66ebd0c6 from 86,40
+clipped text 256 sum fff1070e from 238,42
+clipped text 257 sum a40b5876 from 94,5
+clipped text 258 sum 22000f00 from 228,5
+clipped text 259 sum ca6ac35c from 86,40
+clipped text 260 sum 05fa0700 from 240,42
+clipped text 261 sum 00000000 from 0,200
+clipped text 262 sum 58936a77 from 256,79
+clipped text 263 sum 00000000 from 0,200
+clipped text 264 sum f7fd73f5 from 100,91
+clipped text 265 sum 00000000 from 0,200
+clipped text 266 sum c9ed2a1c from 240,88
+clipped text 267 sum 00000000 from 0,200
+clipped text 268 sum 58936a77 from 256,80
+clipped text 269 sum 00000000 from 0,200
+clipped text 270 sum f7fd73f5 from 100,92
+clipped text 271 sum 00000000 from 0,200
+clipped text 272 sum c9ed2a1c from 240,89
+clipped text 273 sum 00000000 from 0,200
+clipped text 274 sum 58936a77 from 256,81
+clipped text 275 sum 00000000 from 0,200
+clipped text 276 sum f7fd73f5 from 100,93
+clipped text 277 sum 00000000 from 0,200
+clipped text 278 sum c9ed2a1c from 240,90
+clipped text 279 sum 39ef8a66 from 50,26
+clipped text 280 sum 58936a77 from 256,82
+clipped text 281 sum 9200a32f from 102,68
+clipped text 282 sum f7fd73f5 from 100,94
+clipped text 283 sum a638cd28 from 80,20
+clipped text 284 sum c9ed2a1c from 240,91
+clipped text 285 sum 45f55271 from 50,26
+clipped text 286 sum c3699c54 from 256,83
+clipped text 287 sum d27d4533 from 102,68
+clipped text 288 sum cd44d0c5 from 100,95
+clipped text 289 sum 4e87d188 from 82,20
+clipped text 290 sum c7e3231c from 240,92
+clipped text 291 sum 57dde366 from 48,26
+clipped text 292 sum 950991f5 from 256,84
+clipped text 293 sum 7df4aafa from 100,68
+clipped text 294 sum 994b2ec2 from 100,96
+clipped text 295 sum 613b97b1 from 80,20
+clipped text 296 sum c7e3231c from 240,93
+clipped text 297 sum 13e48c0a from 48,26
+clipped text 298 sum a6ccd4c1 from 256,85
+clipped text 299 sum 9dfb0d02 from 100,68
+clipped text 300 sum 3e97c8fa from 100,97
+clipped text 301 sum 6cb79cf1 from 82,20
+clipped text 302 sum 05fa0700 from 240,94
+clipped text 303 sum b13e15e8 from 48,26
+clipped text 304 sum a06cce22 from 256,86
+clipped text 305 sum f7fd73f5 from 100,68
+clipped text 306 sum f57166f3 from 100,98
+clipped text 307 sum 347e6a1a from 80,20
+clipped text 308 sum 05fa0700 from 240,95
+clipped text 309 sum b13e15e8 from 48,27
+clipped text 310 sum 00000000 from 0,200
+clipped text 311 sum f7fd73f5 from 100,69
+clipped text 312 sum 00000000 from 0,200
+clipped text 313 sum 347e6a1a from 80,21
+clipped text 314 sum 00000000 from 0,200
+clipped text 315 sum b13e15e8 from 48,28
+clipped text 316 sum 00000000 from 0,200
+clipped text 317 sum f7fd73f5 from 100,70
+clipped text 318 sum 00000000 from 0,200
+clipped text 319 sum 347e6a1a from 80,22
+clipped text 320 sum 00000000 from 0,200
+clipped text 321 sum b13e15e8 from 48,29
+clipped text 322 sum 00000000 from 0,200
+clipped text 323 sum f7fd73f5 from 100,71
+clipped text 324 sum 00000000 from 0,200
+clipped text 325 sum 347e6a1a from 80,23
+clipped text 326 sum 00000000 from 0,200
+clipped text 327 sum b13e15e8 from 48,30
+clipped text 328 sum 00000000 from 0,200
+clipped text 329 sum f7fd73f5 from 100,72
+clipped text 330 sum 00000000 from 0,200
+clipped text 331 sum 347e6a1a from 80,24
+clipped text 332 sum 00000000 from 0,200
+clipped text 333 sum b13e15e8 from 48,31
+clipped text 334 sum 00000000 from 0,200
+clipped text 335 sum f7fd73f5 from 100,73
+clipped text 336 sum 00000000 from 0,200
+clipped text 337 sum 347e6a1a from 80,25
+clipped text 338 sum 00000000 from 0,200
+clipped text 339 sum b13e15e8 from 48,32
+clipped text 340 sum 00000000 from 0,200
+clipped text 341 sum f7fd73f5 from 100,74
+clipped text 342 sum 00000000 from 0,200
+clipped text 343 sum 347e6a1a from 80,26
+clipped text 344 sum 00000000 from 0,200
+done

@@ -80,8 +80,8 @@ jobs:
       - name: Check the MD5 sums
         run: make verify-md5
 
-      - name: Compare the C graphics driver with the original
-        run: make -j$(nproc) test-driver
+      - name: Compare the C graphics driver with the recorded output of the original
+        run: make -j$(nproc) test-driver-recorded
 
   build-64bit:
     runs-on: ubuntu-latest

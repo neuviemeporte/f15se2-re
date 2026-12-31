@@ -47,7 +47,7 @@ HDRS := $(addprefix $(SRCDIR)/,$(HDRFILES))
 asmobj = $(addprefix $(1)/,$(2:.asm=.obj))
 cobj = $(addprefix $(1)/,$(2:.c=.obj))
 
-.PHONY: f15-se2 clean verify verify-start verify-egame verify-end verify-strict verify-exact verify-exact-start verify-exact-egame verify-exact-end verify-md5 test start debug debug-start debug-end debug-egame f15-tools noasm noasm-f15 noasm-start noasm-egame noasm-end release test-noasm test-driver
+.PHONY: f15-se2 clean verify verify-start verify-egame verify-end verify-strict verify-exact verify-exact-start verify-exact-egame verify-exact-end verify-md5 test start debug debug-start debug-end debug-egame f15-tools noasm noasm-f15 noasm-start noasm-egame noasm-end release test-noasm test-driver test-driver-recorded record-driver
 all: f15-se2
 
 #
@@ -457,6 +457,15 @@ $(foreach dir,$(BUILDDIR) $(NOASMDIR),$(eval $(call compare_rules,$(dir))))
 
 .SECONDARY: $(foreach test,$(COMPARE_TESTS) driver,$(BUILDDIR)/$(test).out $(NOASMDIR)/$(test).out)
 test-driver: test-noasm-driver
+# Without bin/mgraphic.exe: against what the original printed, which only has sums and coordinates in it.
+# Run record-driver after changing src/test/driver.c.
+DRIVER_RECORDED := src/test/driver.txt
+test-driver-recorded: $(NOASMDIR)/driver.out
+	@if tr -d '\r' < $< | diff -U 2 $(DRIVER_RECORDED) - > $(NOASMDIR)/driver.diff; then \
+	    echo "driver: the C gives the same results as the original did"; else \
+	    echo "driver: the C (+) differs from the original (-):"; head -n 60 $(NOASMDIR)/driver.diff; exit 1; fi
+record-driver: $(BUILDDIR)/driver.out
+	tr -d '\r' < $< > $(DRIVER_RECORDED)
 test-noasm: $(addprefix test-noasm-,$(COMPARE_TESTS))
 test-noasm-%: $(BUILDDIR)/%.out $(NOASMDIR)/%.out
 	@if cmp -s $^; then echo "$*: the C and the assembly give the same results"; else \
